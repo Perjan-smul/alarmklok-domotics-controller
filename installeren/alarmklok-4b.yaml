@@ -29,10 +29,10 @@
 substitutions:
   name: alarmklok-4b
   friendly_name: Alarmklok 4B
-  # Chiprevisie van je bord: "true" = v1.x, "false" = v3.x. Staat in de melding
-  # bij het flashen: "Chip type: ESP32-P4 (revision v1.3)". Met de verkeerde
+  # Chiprevisie van je bord: "false" = v3.x (nieuw), "true" = v1.x. Staat in de melding
+  # bij het flashen: "Chip type: ESP32-P4 (revision v3.1)". Met de verkeerde
   # waarde weigert de flasher of start de klok niet; pas hem aan en flash opnieuw.
-  vroege_chip: "true"
+  vroege_chip: "false"
   # Stand van het beeld: "270" = USB-C onderaan (standaard), "90" of "0"
   # draaiing: "270"
   # Alleen via deze regels in te stellen (haal het hekje weg):

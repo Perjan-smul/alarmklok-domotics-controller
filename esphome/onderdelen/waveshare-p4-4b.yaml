@@ -25,10 +25,10 @@
 # =============================================================================
 
 substitutions:
-  # Chiprevisie van de ESP32-P4: "true" = v1.x, "false" = v3.x. Beide zijn in
+  # Chiprevisie van de ESP32-P4: "false" = v3.x, "true" = v1.x. Beide zijn in
   # omloop en de firmware is niet uitwisselbaar. De juiste staat in de melding
-  # bij het flashen ("ESP32-P4 (revision v1.3)") en in het bootlog.
-  vroege_chip: "true"
+  # bij het flashen ("ESP32-P4 (revision v3.1)") en in het bootlog.
+  vroege_chip: "false"
   # Camerapagina (camera.yaml, alleen P4) en swipe-animatie standaard aan/uit
   # (in HA te wijzigen; de S3 is te traag voor een vloeiende animatie)
   heeft_camera: "true"

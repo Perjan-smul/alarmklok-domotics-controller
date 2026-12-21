@@ -769,13 +769,13 @@ Beide compileren met ESPHome 2026.12.2, maar zijn **niet op het bord getest**.
 
 **Vóór het flashen: chiprevisie.** De ESP32-P4 op dit bord is v1.x of v3.x, en de
 firmware daarvan is niet uitwisselbaar. De flasher toont hem bij het verbinden,
-bijvoorbeeld `Chip type: ESP32-P4 (revision v1.3)`, of vraag hem op met
+bijvoorbeeld `Chip type: ESP32-P4 (revision v3.1)`, of vraag hem op met
 `esptool chip-id`. Zet daarna in je klokbestand:
 
 | Revisie | `vroege_chip` |
 |---|---|
-| v1.x | `"true"` (standaard) |
-| v3.x | `"false"` |
+| v3.x (nieuwe borden) | `"false"` (standaard) |
+| v1.x (oudere borden) | `"true"` |
 
 - **Paneeltype:** het bord wordt geleverd met een ST7703- of een JD9365DA-paneel.
   De klok leest bij het opstarten uit welk het is (log: `Detected P4-86 LCD: ...`),
