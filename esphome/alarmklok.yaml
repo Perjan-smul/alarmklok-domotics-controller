@@ -16,7 +16,7 @@
 #    onderdelen/kern.yaml             <- wekkers, instellingen en logica (gedeeld)
 #    onderdelen/esp.yaml              <- wifi, internettijd, updates, diagnose
 #    onderdelen/waveshare-p4-7b.yaml  <- hardware 7" (scherm, touch, wifi)
-#    onderdelen/waveshare-p4-4b.yaml  <- hardware 4B (scherm, touch, wifi, relais)
+#    onderdelen/waveshare-p4-4b.yaml  <- hardware 4B (scherm, touch, wifi)
 #    onderdelen/audio-p4.yaml         <- speaker en microfoons van 7" en 4B
 #    onderdelen/spraak.yaml           <- spraakassistent (7" en 4B)
 #    onderdelen/waveshare-s3-4.yaml   <- hardware 4" (scherm, touch, zoemer, RTC)

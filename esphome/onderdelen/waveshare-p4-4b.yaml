@@ -1,26 +1,34 @@
 # =============================================================================
 #  Hardware: Waveshare ESP32-P4-WIFI6-Touch-LCD-4B
-#  (ook verkocht als ESP32-P4-86-Panel-ETH-2RO)
-#  4" IPS 720x720 (MIPI-DSI), GT911 touch, ESP32-C6 als wifi-coprocessor, twee
-#  relais. Audio (ES8311 + ES7210) staat in audio-p4.yaml: zelfde pinnen als de 7".
+#  (werkt ook op de ESP32-P4-86-Panel-ETH-2RO: zelfde hoofdbord met een
+#  onderbord eraan; de twee relais daarvan staan in relais-86-paneel.yaml)
+#  4" IPS 720x720 (MIPI-DSI), GT911 touch, ESP32-C6 als wifi-coprocessor.
+#  Audio (ES8311 + ES7210) staat in audio-p4.yaml: zelfde pinnen als de 7".
 #
 #  Pinnen volgens het schema van Waveshare (ESP32-P4-WIFI6-Touch-LCD-4B.pdf,
 #  pagina 1), EspControl (devices/esp32-p4-86) en Tessera (wavesharep4):
 #    I2C (touch + audio)   SDA GPIO7, SCL GPIO8
 #    Backlight             GPIO26 (PWM, geïnverteerd, max. 80%)
-#    Backlight aan (BL_EN) GPIO33
+#    Backlight aan (BL_EN) niet nodig: ligt via een weerstand vast aan 5 V.
+#                          Waveshare: GPIO33 niet gebruiken
 #    LCD reset             GPIO27 (zit in het ESPHome-model)
 #    Touch reset (TP_RST)  GPIO23; de touch-interrupt gaat naar een testpunt,
 #                          dus de touch wordt elke 20 ms uitgelezen
-#    Relais                GPIO32 en GPIO46
 #    ESP32-C6 (SDIO)       zelfde pinnen als de 7"
 #
-#  Netwerkpoort, RS485 en SD-kaart worden niet gebruikt. Er is een aansluiting
-#  voor een RTC-batterij, maar welke klokchip erop zit is niet bekend; de tijd
-#  komt via internet of Home Assistant.
+#  Er zijn twee paneeltypes in omloop (ST7703 en JD9365DA). Dit bestand kent
+#  alleen de ST7703; paneel-4b-herkennen.yaml kiest zelf het juiste type.
+#
+#  SD-kaart en camera-aansluiting worden niet gebruikt. De batterijaansluiting
+#  voedt de interne klok van de ESP32-P4 (er is geen losse klokchip); ESPHome
+#  gebruikt die niet, dus de tijd komt via internet of Home Assistant.
 # =============================================================================
 
 substitutions:
+  # Chiprevisie van de ESP32-P4: "true" = v1.x, "false" = v3.x. Beide zijn in
+  # omloop en de firmware is niet uitwisselbaar. De juiste staat in de melding
+  # bij het flashen ("ESP32-P4 (revision v1.3)") en in het bootlog.
+  vroege_chip: "true"
   # Camerapagina (camera.yaml, alleen P4) en swipe-animatie standaard aan/uit
   # (in HA te wijzigen; de S3 is te traag voor een vloeiende animatie)
   heeft_camera: "true"
@@ -35,9 +43,7 @@ esp32:
   # Het bord heeft 32 MB flash, maar OTA met 32 MB is in ESPHome nog
   # experimenteel. 16 MB is ruim voldoende.
   flash_size: 16MB
-  # De panelen die EspControl test hebben een vroege chip (rev 1.x). Toont het
-  # bootlog "chip revision: v3.x"? Zet dit dan op false.
-  engineering_sample: true
+  engineering_sample: ${vroege_chip}
   cpu_frequency: 360MHz
   framework:
     type: esp-idf
@@ -65,7 +71,6 @@ psram:
 
 esp32_hosted:
   variant: ESP32C6
-  active_high: true
   clk_pin: GPIO18
   cmd_pin: GPIO19
   d0_pin: GPIO14
@@ -99,8 +104,6 @@ display:
   - platform: mipi_dsi
     id: scherm
     model: WAVESHARE-P4-86-PANEL
-    # BL_EN: zonder dit blijft de backlight uit (schema: GPIO33 -> R32 -> BL_EN)
-    enable_pin: GPIO33
     update_interval: never
     auto_clear_enabled: false
 
@@ -137,24 +140,9 @@ light:
     restore_state: NONE
     default_transition_length: 500ms
 
-# ---- Relais ------------------------------------------------------------------
-switch:
-  - platform: gpio
-    id: relais_1
-    name: Relais 1
-    icon: mdi:electric-switch
-    pin: GPIO32
-    restore_mode: RESTORE_DEFAULT_OFF
-  - platform: gpio
-    id: relais_2
-    name: Relais 2
-    icon: mdi:electric-switch
-    pin: GPIO46
-    restore_mode: RESTORE_DEFAULT_OFF
-
 # ---- Wat de kern van de hardware verwacht (zie kern.yaml) --------------------
 script:
-  # Klokchip onbekend: niets te doen als de tijd binnenkomt
+  # Geen klokchip: niets te doen als de tijd binnenkomt
   - id: hw_tijd_gesynchroniseerd
     then:
       - logger.log:
