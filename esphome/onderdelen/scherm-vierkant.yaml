@@ -6,7 +6,7 @@
 #  k = 1.0 voor 480x480 (Waveshare ESP32-S3-Touch-LCD-4), 1.5 voor 720x720.
 #
 #     swipe links/rechts  ->  Klok | Verlichting | Klimaat | Muziek | Scènes | Wekker
-#     swipe omlaag/omhoog op de klok  ->  Digitaal / Analoog / Gestapeld / Info
+#     swipe omlaag/omhoog op de klok  ->  Digitaal / Zwevend / Maan / Vierkant
 #     op de pagina Wekker: omhoog vegen voor volume, wake-up light en testen
 # =============================================================================
 
@@ -128,6 +128,30 @@ font:
     bpp: ${letter_bpp | int}
     glyphs:
       - "\U000F036D"  # microphone-off (gedempt)
+
+  # Lcd-cijfers van het klokontwerp Digitaal (tools/lcd_letters.py); altijd zachte randen
+  - file: ../lettertypen/lcd.ttf
+    id: f_lcd_groot
+    size: '${(133 * (k | float)) | int}'
+    bpp: 4
+    glyphs: "0123456789:-"
+  - file: ../lettertypen/lcd.ttf
+    id: f_lcd_klein
+    size: '${(26 * (k | float)) | int}'
+    bpp: 4
+    glyphs: "0123456789:- °C"
+  - file: "gfonts://Inter@700"
+    id: f_lcd_tekst
+    size: '${(17 * (k | float)) | int}'
+    bpp: 4
+    glyphs: " 0123456789.ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+  - file: *mdi
+    id: f_lcd_icoon
+    size: '${(20 * (k | float)) | int}'
+    bpp: 4
+    glyphs:
+      - "\U000F009A"  # bell
+      - "\U000F050F"  # thermometer
 
   # Rond en dik voor het klokontwerp Zwevend
   - file: "gfonts://Nunito@900"
@@ -377,6 +401,16 @@ lvgl:
       text_color: 0xFFFFFF
     - id: klok_sub
       text_color: 0xB0B6C0
+    # Klokontwerp Digitaal: brandende en gedoofde segmenten, icoonvakjes
+    - id: lcd_aan
+      text_color: 0xDDF8FF
+    - id: lcd_uit
+      text_color: 0x1A2B2B
+    - id: lcd_vak
+      bg_color: 0xDDF8FF
+      bg_opa: COVER
+      border_width: 0
+      pad_all: 0
     - id: klok_accent
       text_color: 0xE8B23C
 
@@ -519,355 +553,10 @@ lvgl:
                             id: klokkleur
                             cycle: true
                       widgets:
-                        # ---- 1. Digitaal ------------------------------------
-                        - obj:
-                            id: ontwerp_digitaal
-                            width: 100%
-                            height: 100%
-                            styles: leeg
-                            widgets:
-                              - label:
-                                  id: lbl_datum
-                                  align: TOP_LEFT
-                                  x: '${(20 * (k | float)) | int}'
-                                  y: '${(18 * (k | float)) | int}'
-                                  text_font: f_midden
-                                  styles: klok_sub
-                                  text: ""
-                              - label:
-                                  id: lbl_temperatuur
-                                  align: TOP_RIGHT
-                                  x: '${(-30 * (k | float)) | int}'
-                                  y: '${(18 * (k | float)) | int}'
-                                  text_font: f_midden
-                                  styles: klok_sub
-                                  text: ""
-                              - label:
-                                  id: lbl_verbinding
-                                  align: TOP_MID
-                                  y: '${(56 * (k | float)) | int}'
-                                  text_font: f_klein
-                                  text_color: 0xE05050
-                                  text: ""
-                              - label:
-                                  id: lbl_tijd
-                                  align: CENTER
-                                  y: '${(-6 * (k | float)) | int}'
-                                  text_font: f_klok
-                                  styles: klok_tekst
-                                  text: "--:--"
-                              - label:
-                                  id: lbl_wekker_info
-                                  align: BOTTOM_MID
-                                  y: '${(-44 * (k | float)) | int}'
-                                  text_font: f_midden
-                                  styles: klok_accent
-                                  text: ""
+                        # ---- 1. Digitaal: lcd-wekker
+                        - !include { file: klok-lcd.yaml, vars: { s: '${k}', onder: '${(40 * (k | float)) | int}' } }
 
-                        # ---- 2. Analoog -------------------------------------
-                        - obj:
-                            id: ontwerp_analoog
-                            width: 100%
-                            height: 100%
-                            styles: leeg
-                            hidden: true
-                            widgets:
-                              - meter:
-                                  id: analoge_klok
-                                  align: TOP_MID
-                                  y: '${(14 * (k | float)) | int}'
-                                  width: '${(290 * (k | float)) | int}'
-                                  height: '${(290 * (k | float)) | int}'
-                                  bg_color: 0x0E1014
-                                  border_width: 0
-                                  text_color: 0xE8EAED
-                                  text_font: f_klein
-                                  scales:
-                                    # Minuutstreepjes + minuten- en secondewijzer
-                                    - range_from: 0
-                                      range_to: 60
-                                      angle_range: 360
-                                      rotation: 270
-                                      ticks:
-                                        count: 61
-                                        width: '${(2 * (k | float) + 0.5) | int}'
-                                        length: '${(8 * (k | float)) | int}'
-                                        color: 0x4A4F58
-                                      indicators:
-                                        - line:
-                                            id: wijzer_minuut
-                                            width: '${(5 * (k | float)) | int}'
-                                            color: 0xFFFFFF
-                                            length: '${(119 * (k | float)) | int}'
-                                        - line:
-                                            id: wijzer_seconde
-                                            width: '${(2 * (k | float) + 0.5) | int}'
-                                            color: 0xE8B23C
-                                            length: '${(131 * (k | float)) | int}'
-                                    # Uurcijfers
-                                    - range_from: 1
-                                      range_to: 12
-                                      angle_range: 330
-                                      rotation: 300
-                                      ticks:
-                                        count: 12
-                                        width: 1
-                                        length: 1
-                                        color: 0x000000
-                                        major:
-                                          stride: 1
-                                          width: '${(3 * (k | float)) | int}'
-                                          length: '${(14 * (k | float)) | int}'
-                                          color: 0xE8EAED
-                                          label_gap: '${(14 * (k | float)) | int}'
-                                    # Uurwijzer (0..720 minuten = 12 uur)
-                                    - range_from: 0
-                                      range_to: 720
-                                      angle_range: 360
-                                      rotation: 270
-                                      indicators:
-                                        - line:
-                                            id: wijzer_uur
-                                            width: '${(8 * (k | float)) | int}'
-                                            color: 0xFFFFFF
-                                            length: '${(73 * (k | float)) | int}'
-                              - obj:
-                                  x: 0
-                                  y: '${(318 * (k | float)) | int}'
-                                  width: '${(480 * (k | float)) | int}'
-                                  height: '${(140 * (k | float)) | int}'
-                                  styles: leeg
-                                  layout:
-                                    type: FLEX
-                                    flex_flow: COLUMN
-                                    flex_align_main: CENTER
-                                    flex_align_cross: CENTER
-                                    flex_align_track: CENTER
-                                    pad_row: '${(4 * (k | float)) | int}'
-                                  widgets:
-                                    - obj:
-                                        width: SIZE_CONTENT
-                                        height: SIZE_CONTENT
-                                        styles: leeg
-                                        layout:
-                                          type: FLEX
-                                          flex_flow: ROW
-                                          pad_column: '${(24 * (k | float)) | int}'
-                                        widgets:
-                                          - label:
-                                              id: lbl_a_tijd
-                                              text_font: f_groot
-                                              styles: klok_tekst
-                                              text: ""
-                                          - label:
-                                              id: lbl_a_temp
-                                              text_font: f_groot
-                                              styles: klok_sub
-                                              text: ""
-                                    - label:
-                                        id: lbl_a_datum
-                                        text_font: f_midden
-                                        styles: klok_sub
-                                        text: ""
-                                    - label:
-                                        id: lbl_a_wekker
-                                        text_font: f_klein
-                                        styles: klok_accent
-                                        text: ""
-
-                        # ---- 3. Gestapeld -----------------------------------
-                        - obj:
-                            id: ontwerp_gestapeld
-                            width: 100%
-                            height: 100%
-                            styles: leeg
-                            hidden: true
-                            widgets:
-                              - label:
-                                  id: lbl_s_uur
-                                  x: '${(24 * (k | float)) | int}'
-                                  y: '${(-6 * (k | float)) | int}'
-                                  text_font: f_klok
-                                  styles: klok_accent
-                                  text: "--"
-                              - label:
-                                  id: lbl_s_min
-                                  x: '${(24 * (k | float)) | int}'
-                                  y: '${(164 * (k | float)) | int}'
-                                  text_font: f_klok
-                                  styles: klok_tekst
-                                  text: "--"
-                              - label:
-                                  id: lbl_s_datum
-                                  x: '${(28 * (k | float)) | int}'
-                                  y: '${(356 * (k | float)) | int}'
-                                  width: '${(420 * (k | float)) | int}'
-                                  text_font: f_midden
-                                  styles: klok_sub
-                                  long_mode: WRAP
-                                  text: ""
-                              - label:
-                                  id: lbl_s_wekker
-                                  x: '${(28 * (k | float)) | int}'
-                                  y: '${(398 * (k | float)) | int}'
-                                  text_font: f_midden
-                                  styles: klok_accent
-                                  text: ""
-
-                        # ---- 4. Info ----------------------------------------
-                        - obj:
-                            id: ontwerp_info
-                            width: 100%
-                            height: 100%
-                            styles: leeg
-                            hidden: true
-                            widgets:
-                              - label:
-                                  id: lbl_i_tijd
-                                  x: '${(20 * (k | float)) | int}'
-                                  y: '${(10 * (k | float)) | int}'
-                                  text_font: f_klok_mid
-                                  styles: klok_tekst
-                                  text: "--:--"
-                              - label:
-                                  id: lbl_i_datum
-                                  x: '${(24 * (k | float)) | int}'
-                                  y: '${(118 * (k | float)) | int}'
-                                  text_font: f_midden
-                                  styles: klok_sub
-                                  text: ""
-                              - obj:
-                                  x: '${(12 * (k | float)) | int}'
-                                  y: '${(170 * (k | float)) | int}'
-                                  width: '${(456 * (k | float)) | int}'
-                                  height: '${(262 * (k | float)) | int}'
-                                  styles: leeg
-                                  layout:
-                                    type: GRID
-                                    grid_rows: [FR(1)]
-                                    grid_columns: [FR(1), FR(1), FR(1)]
-                                    pad_column: '${(8 * (k | float)) | int}'
-                                  widgets:
-                                    - obj:
-                                        grid_cell_row_pos: 0
-                                        grid_cell_column_pos: 0
-                                        grid_cell_x_align: STRETCH
-                                        grid_cell_y_align: STRETCH
-                                        styles: kaart
-                                        widgets:
-                                          - label: { text: "\U000F0595", text_font: f_icoon, styles: klok_sub }
-                                          - label: { text: "Buiten", y: '${(58 * (k | float)) | int}', styles: klok_sub }
-                                          - label: { id: lbl_i_temp, text: "--", y: '${(86 * (k | float)) | int}', text_font: f_groot, styles: klok_tekst }
-                                    - obj:
-                                        grid_cell_row_pos: 0
-                                        grid_cell_column_pos: 1
-                                        grid_cell_x_align: STRETCH
-                                        grid_cell_y_align: STRETCH
-                                        styles: kaart
-                                        widgets:
-                                          - label: { text: "\U000F0020", text_font: f_icoon, styles: klok_accent }
-                                          - label: { text: "Wekker", y: '${(58 * (k | float)) | int}', styles: klok_sub }
-                                          - label: { id: lbl_i_wekker, text: "", y: '${(86 * (k | float)) | int}', width: 100%, long_mode: WRAP, styles: klok_tekst }
-                                    - obj:
-                                        grid_cell_row_pos: 0
-                                        grid_cell_column_pos: 2
-                                        grid_cell_x_align: STRETCH
-                                        grid_cell_y_align: STRETCH
-                                        styles: kaart
-                                        widgets:
-                                          - label: { text: "\U000F059C", text_font: f_icoon, styles: klok_sub }
-                                          - label: { text: "Wake-up light", y: '${(58 * (k | float)) | int}', styles: klok_sub }
-                                          - label: { id: lbl_i_wakeup, text: "", y: '${(86 * (k | float)) | int}', width: 100%, long_mode: WRAP, styles: klok_tekst }
-
-                        # ---- 5. Zon: zon of maan over een boog, lucht kleurt mee
-                        - obj:
-                            id: ontwerp_zon
-                            width: 100%
-                            height: 100%
-                            styles: leeg
-                            hidden: true
-                            widgets:
-                              - obj:
-                                  id: zon_lucht
-                                  width: 100%
-                                  height: 100%
-                                  border_width: 0
-                                  radius: 0
-                                  bg_opa: COVER
-                                  bg_color: 0x0B1230
-                                  bg_grad_color: 0x2A2550
-                                  bg_grad_dir: VER
-                              - obj:
-                                  y: '${(400 * (k | float)) | int}'
-                                  width: 100%
-                                  height: '${(2 * (k | float) + 0.5) | int}'
-                                  border_width: 0
-                                  radius: 0
-                                  bg_color: 0xFFFFFF
-                                  bg_opa: 25%
-                              - arc:
-                                  id: zon_boog
-                                  x: '${(60 * (k | float)) | int}'
-                                  y: '${(220 * (k | float)) | int}'
-                                  width: '${(360 * (k | float)) | int}'
-                                  height: '${(360 * (k | float)) | int}'
-                                  rotation: 180
-                                  start_angle: 0
-                                  end_angle: 180
-                                  value: 0
-                                  adjustable: false
-                                  clickable: false
-                                  arc_color: 0xFFFFFF
-                                  arc_opa: 30%
-                                  arc_width: '${(3 * (k | float) + 0.5) | int}'
-                                  indicator:
-                                    arc_opa: TRANSP
-                                  knob:
-                                    bg_opa: TRANSP
-                              - obj:
-                                  id: zon_bol
-                                  width: '${(44 * (k | float)) | int}'
-                                  height: '${(44 * (k | float)) | int}'
-                                  radius: '${(22 * (k | float)) | int}'
-                                  border_width: 0
-                                  bg_opa: COVER
-                                  bg_color: 0xFFD36B
-                                  shadow_color: 0xFFB347
-                                  shadow_width: '${(40 * (k | float)) | int}'
-                                  shadow_spread: '${(4 * (k | float)) | int}'
-                                  shadow_opa: 60%
-                              - label:
-                                  id: lbl_z_tijd
-                                  x: '${(24 * (k | float)) | int}'
-                                  y: '${(14 * (k | float)) | int}'
-                                  text_font: f_klok_mid
-                                  styles: klok_tekst
-                                  text: "--:--"
-                              - label:
-                                  id: lbl_z_datum
-                                  x: '${(28 * (k | float)) | int}'
-                                  y: '${(108 * (k | float)) | int}'
-                                  text_font: f_midden
-                                  styles: klok_sub
-                                  text: ""
-                              - label:
-                                  id: lbl_z_wekker
-                                  # Donker pilletje: leesbaar op een lichte lucht
-                                  bg_color: 0x000000
-                                  bg_opa: 35%
-                                  radius: '${(14 * (k | float)) | int}'
-                                  pad_left: '${(12 * (k | float)) | int}'
-                                  pad_right: '${(12 * (k | float)) | int}'
-                                  pad_top: '${(4 * (k | float)) | int}'
-                                  pad_bottom: '${(4 * (k | float)) | int}'
-                                  align: BOTTOM_MID
-                                  x: 0
-                                  y: '${(-24 * (k | float)) | int}'
-                                  text_font: f_midden
-                                  styles: klok_accent
-                                  text: ""
-
-                        # ---- 6. Zwevend: dikke ronde cijfers in de klokkleur
+                        # ---- 2. Zwevend: dikke ronde cijfers in de klokkleur
                         - obj:
                             id: ontwerp_zwevend
                             width: 100%
@@ -898,7 +587,7 @@ lvgl:
                                   styles: klok_sub
                                   text: ""
 
-                        # ---- 7. Maan: de maan in de fase van vandaag (ook de nachtstand)
+                        # ---- 3. Maan: de maan in de fase van vandaag (ook de nachtstand)
                         - obj:
                             id: ontwerp_maan
                             width: 100%
@@ -947,7 +636,7 @@ lvgl:
                                   styles: klok_accent
                                   text: ""
 
-                        # ---- 8. Vierkant: analoge klok over het hele scherm
+                        # ---- 4. Vierkant: analoge klok over het hele scherm
                         - !include { file: klok-vierkant.yaml, vars: { x0: 0 } }
 
                         # Stippen onderaan: welk klokontwerp? (links/rechts vegen)

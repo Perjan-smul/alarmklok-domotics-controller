@@ -291,52 +291,10 @@ inline uint32_t meng(uint32_t a, uint32_t b, float t) {
   return uit;
 }
 
-// Luchtkleuren (boven en onder) voor het ontwerp Zon, uit de zonnehoogte in graden
-inline void lucht_kleur(float elevatie, uint32_t &boven, uint32_t &onder) {
-  struct Stap { float hoogte; uint32_t boven, onder; };
-  static const Stap STAPPEN[] = {
-      {-18, 0x03050B, 0x0A0F1E},  // nacht
-      {-6, 0x0B1230, 0x2A2550},   // blauwe uur
-      {0, 0x1F2A5A, 0xC0563A},    // zonsopkomst/-ondergang
-      {8, 0x2C5FA8, 0xF0A35A},    // laag
-      {25, 0x1E6FD0, 0x8CC4F2},   // dag
-  };
-  const int n = sizeof(STAPPEN) / sizeof(STAPPEN[0]);
-  if (std::isnan(elevatie) || elevatie <= STAPPEN[0].hoogte) {
-    boven = STAPPEN[0].boven;
-    onder = STAPPEN[0].onder;
-    return;
-  }
-  for (int i = 1; i < n; i++) {
-    if (elevatie <= STAPPEN[i].hoogte) {
-      const float t = (elevatie - STAPPEN[i - 1].hoogte) / (STAPPEN[i].hoogte - STAPPEN[i - 1].hoogte);
-      boven = meng(STAPPEN[i - 1].boven, STAPPEN[i].boven, t);
-      onder = meng(STAPPEN[i - 1].onder, STAPPEN[i].onder, t);
-      return;
-    }
-  }
-  boven = STAPPEN[n - 1].boven;
-  onder = STAPPEN[n - 1].onder;
-}
-
-// Waar staat de zon (overdag) of de maan ('s nachts) op de boog? 0 = links
-// (opkomst), 1 = rechts (ondergang). Tijden als minuut van de dag.
-inline float zon_fractie(int nu, int op, int onder, bool &dag) {
-  dag = nu >= op && nu < onder;
-  if (onder <= op)
-    return 0.5f;
-  if (dag)
-    return float(nu - op) / float(onder - op);
-  const int nacht = op + 1440 - onder;
-  const int sinds = nu >= onder ? nu - onder : nu + 1440 - onder;
-  return float(sinds) / float(nacht);
-}
-
-// Punt op een halve cirkel (boven het middelpunt cx, cy) bij fractie 0..1
-inline void boog_punt(float fractie, int cx, int cy, int r, int &x, int &y) {
-  const float hoek = 3.14159265f * (1.0f - fractie);
-  x = cx + (int) std::lround(r * std::cos(hoek));
-  y = cy - (int) std::lround(r * std::sin(hoek));
+// Klokkleur op de lcd-klok (Digitaal): "Wit" is daar koel, zoals een echte lcd
+inline uint32_t lcd_kleur(const std::string &naam) {
+  const uint32_t kleur = klok_kleur(naam);
+  return kleur == 0xFFFFFF ? 0xDDF8FF : kleur;
 }
 
 // ---- Maan ------------------------------------------------------------------------

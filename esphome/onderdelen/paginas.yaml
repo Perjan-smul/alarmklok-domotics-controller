@@ -55,11 +55,11 @@ esphome:
               else if (id(pag_index) == 0 && richting == LV_DIR_RIGHT)
                 id(ontwerp_wisselen).execute(-1);
             };
-            // Vegen op een schuif of draaiknop is bedienen, geen pagina
+            // Vegen op een schuif of keuzewiel is bedienen, geen pagina
             // wisselen; op de wekker-laag van de nachtstand alleen wekken
             static auto mag_vegen = [](lv_obj_t *actief) {
               for (lv_obj_t *o = actief; o != nullptr; o = lv_obj_get_parent(o)) {
-                if (lv_obj_check_type(o, &lv_slider_class) || lv_obj_check_type(o, &lv_arc_class) ||
+                if (lv_obj_check_type(o, &lv_slider_class) ||
                     lv_obj_check_type(o, &lv_roller_class) || o == id(wek_laag))
                   return false;
               }
@@ -268,34 +268,6 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
   - platform: template
-    id: ontwerp_aan_analoog
-    name: Klokontwerp Analoog
-    icon: mdi:clock-outline
-    entity_category: config
-    optimistic: true
-    restore_mode: RESTORE_DEFAULT_ON
-  - platform: template
-    id: ontwerp_aan_gestapeld
-    name: Klokontwerp Gestapeld
-    icon: mdi:format-line-spacing
-    entity_category: config
-    optimistic: true
-    restore_mode: RESTORE_DEFAULT_ON
-  - platform: template
-    id: ontwerp_aan_info
-    name: Klokontwerp Info
-    icon: mdi:card-text-outline
-    entity_category: config
-    optimistic: true
-    restore_mode: RESTORE_DEFAULT_ON
-  - platform: template
-    id: ontwerp_aan_zon
-    name: Klokontwerp Zon
-    icon: mdi:weather-sunny
-    entity_category: config
-    optimistic: true
-    restore_mode: RESTORE_DEFAULT_ON
-  - platform: template
     id: ontwerp_aan_zwevend
     name: Klokontwerp Zwevend
     icon: mdi:clock-fast
@@ -411,17 +383,14 @@ script:
       richting: int
     then:
       - lambda: |-
-          static const char *const NAMEN[8] = {"Digitaal", "Analoog", "Gestapeld", "Info",
-                                               "Zon", "Zwevend", "Maan", "Vierkant"};
-          const bool aan[8] = {id(ontwerp_aan_digitaal).state, id(ontwerp_aan_analoog).state,
-                               id(ontwerp_aan_gestapeld).state, id(ontwerp_aan_info).state,
-                               id(ontwerp_aan_zon).state, id(ontwerp_aan_zwevend).state,
+          static const char *const NAMEN[4] = {"Digitaal", "Zwevend", "Maan", "Vierkant"};
+          const bool aan[4] = {id(ontwerp_aan_digitaal).state, id(ontwerp_aan_zwevend).state,
                                id(ontwerp_aan_maan).state, id(ontwerp_aan_vierkant).state};
           const std::string huidig = id(klokontwerp).current_option().str();
           int i = 0;
-          while (i < 8 && huidig != NAMEN[i])
+          while (i < 4 && huidig != NAMEN[i])
             i++;
-          const int nieuw = alarmklok::ontwerp_stap(i < 8 ? i : 0, richting, aan, 8);
+          const int nieuw = alarmklok::ontwerp_stap(i < 4 ? i : 0, richting, aan, 4);
           if (nieuw == i)
             ESP_LOGW("vegen", "Klokontwerp blijft %s: zet in HA meer klokontwerpen aan "
                      "(Klokontwerp Digitaal ... Vierkant)", NAMEN[nieuw]);

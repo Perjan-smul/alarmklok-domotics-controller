@@ -36,7 +36,7 @@ substitutions:
   # weer_entiteit: weather.forecast_home           # weericoon (klok Vierkant)
   # werkdag_sensor: binary_sensor.workday_sensor   # "Niet op feestdagen"
   # tijdzone: Europe/Amsterdam
-  # breedtegraad: "52.09"                          # plaats voor klok Zon
+  # breedtegraad: "52.09"                          # plaats voor zonsondergang
   # lengtegraad: "5.12"
 
 packages:

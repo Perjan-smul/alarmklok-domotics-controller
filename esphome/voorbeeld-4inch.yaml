@@ -131,12 +131,6 @@ script:
       # ---- Klokontwerpen, 's avonds (21:15) ----
       - script.execute: {id: klokontwerp_afdruk, ontwerp: Digitaal, naam: 01-klok-digitaal}
       - script.wait: klokontwerp_afdruk
-      - script.execute: {id: klokontwerp_afdruk, ontwerp: Analoog, naam: 02-klok-analoog}
-      - script.wait: klokontwerp_afdruk
-      - script.execute: {id: klokontwerp_afdruk, ontwerp: Gestapeld, naam: 03-klok-gestapeld}
-      - script.wait: klokontwerp_afdruk
-      - script.execute: {id: klokontwerp_afdruk, ontwerp: Info, naam: 04-klok-info}
-      - script.wait: klokontwerp_afdruk
       - script.execute: {id: klokontwerp_afdruk, ontwerp: Zwevend, naam: 06-klok-zwevend}
       - script.wait: klokontwerp_afdruk
       - script.execute: {id: klokontwerp_afdruk, ontwerp: Maan, naam: 07-klok-maan}
@@ -159,11 +153,6 @@ script:
       - script.execute: {id: afdruk, naam: 08d-klok-vierkant-zalm}
       - script.wait: afdruk
       - select.set: {id: wijzerplaat, option: Blauw}
-      # Zon overdag (10:15)
-      - script.execute: {id: demo_tijd_zetten, tijdstip: 1792656900}
-      - script.execute: {id: klokontwerp_afdruk, ontwerp: Zon, naam: 05-klok-zon}
-      - script.wait: klokontwerp_afdruk
-      - script.execute: {id: demo_tijd_zetten, tijdstip: 1792696500}
       - select.set: {id: klokontwerp, option: Digitaal}
 
       # ---- Bedieningspagina's ----
