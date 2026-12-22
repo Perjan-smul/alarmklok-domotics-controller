@@ -1,0 +1,30 @@
+# =============================================================================
+#  Paneeltype van de 4B zelf herkennen: ST7703 of JD9365DA
+#
+#  Waveshare levert de ESP32-P4-WIFI6-Touch-LCD-4B met twee verschillende
+#  panelen. ESPHome zelf kent alleen de ST7703; met een JD9365DA blijft het
+#  scherm dan zwart. De schermdriver hieronder leest bij het opstarten het
+#  type uit en kiest de goede instellingen. In het log staat dan:
+#    Detected P4-86 LCD: ST7703   (of JD9365DA)
+#
+#  De driver is ESPHome's eigen mipi_dsi met herkenning erbij, uit EspControl
+#  (github.com/jtenniswood/espcontrol, components/mipi_dsi, ESPHome-licentie),
+#  vastgezet op één commit.
+#
+#  Problemen met het beeld en staat er ST7703 in het log? Zet dan in je
+#  klokbestand een # voor de regel met dit bestand: dan gebruikt de klok de
+#  driver van ESPHome zelf. Hoort bij waveshare-p4-4b.yaml.
+# =============================================================================
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/jtenniswood/espcontrol
+      ref: ca77ad79d4e7910ed0d75ec9da9ca12fb787e0d8
+      path: components
+    components: [mipi_dsi]
+    refresh: never
+
+display:
+  - id: !extend scherm
+    jd9365_init_sequence: !include paneel-jd9365.yaml

@@ -5,13 +5,13 @@ Gebouwd met [ESPHome](https://esphome.io) en LVGL. Er zijn drie versies:
 
 | | 7" | 4B | 4" (Bosun-bord) |
 |---|---|---|---|
-| Bord | Waveshare **ESP32-P4-WIFI6-Touch-LCD-7B** | Waveshare **ESP32-P4-WIFI6-Touch-LCD-4B** (ook: ESP32-P4-86-Panel-ETH-2RO) | Waveshare **ESP32-S3-Touch-LCD-4** (zoals in de Bosun-bootmonitor) |
+| Bord | Waveshare **ESP32-P4-WIFI6-Touch-LCD-7B** | Waveshare **ESP32-P4-WIFI6-Touch-LCD-4B** (werkt ook op de ESP32-P4-86-Panel-ETH-2RO) | Waveshare **ESP32-S3-Touch-LCD-4** (zoals in de Bosun-bootmonitor) |
 | Scherm | 1024×600, liggend | 720×720, vierkant | 480×480, vierkant |
 | Geluid | Speaker: melodieën, radio, TTS, langzaam luider | Speaker, zoals de 7" | Zoemer; radio via een speaker in HA |
-| Spraakassistent | ✅ microfoons | ✅ microfoons | ❌ geen microfoon |
+| Spraakassistent | ✅ microfoons | ✅ aparte versie, of zonder | ❌ geen microfoon |
 | Tijd zonder wifi | Pas weer met wifi of HA | Pas weer met wifi of HA | Klokchip (RTC) houdt de tijd vast |
-| Extra | | Twee relais | |
-| Configuratie | `esphome/alarmklok.yaml` | `esphome/alarmklok-4b.yaml` | `esphome/alarmklok-4inch.yaml` |
+| Extra | | Twee relais (alleen op de ETH-2RO) | |
+| Configuratie | `esphome/alarmklok.yaml` | `esphome/alarmklok-4b.yaml`, met spraak: `esphome/alarmklok-4b-spraak.yaml` | `esphome/alarmklok-4inch.yaml` |
 
 **De 4"-klok is het primaire scherm** (nu het Bosun-bord, later de 4B): nieuwe
 functies worden eerst voor het vierkante scherm ontworpen en getest, de 7"
@@ -184,9 +184,9 @@ Verder:
 
 | Onderdeel | Opmerking |
 |---|---|
-| Waveshare ESP32-P4-WIFI6-Touch-LCD-4B | Ook verkocht als ESP32-P4-86-Panel-ETH-2RO |
+| Waveshare ESP32-P4-WIFI6-Touch-LCD-4B | De ESP32-P4-86-Panel-ETH-2RO is hetzelfde bord met een onderbord (relais, netwerk) |
 | Speaker 8 Ω, 2 W met MX1.25-stekker | Op de speakeraansluiting |
-| Voeding 6–30 V of USB-C | |
+| USB-C-voeding (5 V, 2 A) | De ETH-2RO kan ook op 6–30 V |
 
 ## Mappen
 
@@ -200,17 +200,21 @@ esphome/
   wijzerplaat_textuur.h          Plaat van de klok Vierkant (gemaakt met tools/wijzerplaat.py)
   afbeeldingen/                  Wijzers en asje van de klok Vierkant
   secrets.yaml.example           Voorbeeld voor je wifi-gegevens en sleutels
-  alarmklok-4b.yaml              De 4B-klok (dit flash je)
+  alarmklok-4b.yaml              De 4B-klok zonder spraak (dit flash je eerst)
+  alarmklok-4b-spraak.yaml       De 4B-klok met spraakassistent
   voorbeeld-4inch.yaml           De 4"-schermen op de computer, voor schermafdrukken
   onderdelen/
     kern.yaml                    Wekkers, instellingen en logica (gedeeld door alle klokken)
     esp.yaml                     Wifi, internettijd, updates en diagnose (alleen op de ESP32)
     voorbeeld-host.yaml          "Hardware" voor de computer-build: geheugenscherm, demotijd
     waveshare-p4-7b.yaml         Hardware 7": scherm, touch, backlight, wifi
-    waveshare-p4-4b.yaml         Hardware 4B: scherm, touch, backlight, wifi, relais
+    waveshare-p4-4b.yaml         Hardware 4B: scherm, touch, backlight, wifi
+    paneel-4b-herkennen.yaml     4B: herkent zelf het paneeltype (ST7703 of JD9365DA)
+    paneel-jd9365.yaml           Opstartreeks van het JD9365DA-paneel (van Waveshare)
+    relais-86-paneel.yaml        De twee relais van de ETH-2RO (niet op de 4B)
     audio-p4.yaml                Speaker, mixer, mediaspeler en wekgeluid van de 7" en de 4B
-    audio-p4-i2s.yaml            Audiotransport zonder echo-onderdrukking (7")
-    audio-p4-aec.yaml            Audiotransport met echo-onderdrukking (4B, experimenteel)
+    audio-p4-i2s.yaml            Audiotransport zonder echo-onderdrukking (7", 4B zonder spraak)
+    audio-p4-aec.yaml            Audiotransport met echo-onderdrukking (4B met spraak, experimenteel)
     spraak.yaml                  Spraakassistent: wekwoord, Assist, balk op het scherm
     bluetooth-proxy.yaml         Bluetooth-proxy voor HA (o.a. SwitchBot Curtain 3)
     waveshare-s3-4.yaml/.h       Hardware 4": scherm, touch, hulpchip, zoemer, klokchip
@@ -257,6 +261,7 @@ GitHub (*remote package*) en houdt het dagelijks bij.
 4. Klik bij het nieuwe apparaat op **Edit**, vervang alles door de inhoud van
    [`installeren/alarmklok-4inch.yaml`](installeren/alarmklok-4inch.yaml)
    (of [`-4b`](installeren/alarmklok-4b.yaml) /
+   [`-4b-spraak`](installeren/alarmklok-4b-spraak.yaml) /
    [7"](installeren/alarmklok.yaml)). Pas alleen `name`/`friendly_name` aan
    (en eventueel de draaiing); de rest stel je na de installatie in HA in, zie
    [Substitutions of Home Assistant?](#substitutions-of-home-assistant).
@@ -391,6 +396,9 @@ meer. Pas die dingen dus altijd in HA aan.
   werken alleen als de ID's precies de standaardnamen hebben.)
 
 ## Spraakassistent (7" en 4B)
+
+De 7" heeft hem altijd; voor de 4B is er een aparte versie,
+`alarmklok-4b-spraak.yaml`. Zie [4B](#4b-waveshare-esp32-p4-wifi6-touch-lcd-4b).
 
 Zeg **"Hey Jarvis"** en stel je vraag, bijvoorbeeld *"doe de bedlamp uit"*. Het
 wekwoord wordt op de klok zelf herkend; pas daarna gaat het geluid naar Home
@@ -620,7 +628,7 @@ Wat er in de configuratie staat om de klok betrouwbaar te houden, en waarom:
 | Geen herstart als Home Assistant weg is (`api: reboot_timeout: 0s`) | ESPHome herstart standaard na 15 min zonder HA. De wekker werkt zonder HA, en een herstart rond het wekken wil je niet. | [EspControl](https://github.com/jtenniswood/espcontrol) |
 | Wifi zonder stroombesparing, herstart pas na 30 min zonder wifi | Stroombesparing maakt wifi op deze borden onbetrouwbaar | [ESPHome #13636](https://github.com/esphome/esphome/issues/13636), [HA-forum](https://community.home-assistant.io/t/guition-esp32-p4-jc1060p470/959144?page=3), EspControl |
 | 7" en 4B: `fast_connect`, en geheugeninstellingen voor de wifi-chip | Wifi via de ESP32-C6 viel weg of liep vast | #13636, EspControl |
-| 4B: touch-reset GPIO23, backlight aan via GPIO33 | Volgens het schema; zonder BL_EN mogelijk een zwart scherm | Waveshare-schema, [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) |
+| 4B: het paneeltype (ST7703 of JD9365DA) bij het opstarten uitlezen | Er zijn twee panelen in omloop; met de verkeerde instellingen blijft het scherm zwart | [Waveshare](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B), [EspControl](https://github.com/jtenniswood/espcontrol) |
 | 7" en 4B: update **Wifi-chip (C6)** in HA | Een oude C6-firmware gaf wegvallende wifi of herstarts elke ~10 minuten. Installeren doe je zelf, met de knop in HA. | #13636, [ESPHome #14313](https://github.com/esphome/esphome/issues/14313) |
 | 4" (Bosun-bord): beeldinstellingen voor het RGB-scherm, wifi eerst starten | Verschoven of flikkerend beeld en wifi-geheugentekort op hetzelfde type paneel | EspControl (4848S040) |
 | Instellingenbuffer in PSRAM (`nvs_cache_in_psram`, ESPHome 2026.10) | Ca. 10 kB meer intern geheugen voor scherm, wifi en audio; vooral fijn op de S3 | [ESPHome 2026.10](https://esphome.io/blog/2026/10/21/esphome-2026-10/) |
@@ -632,8 +640,9 @@ Wat er in de configuratie staat om de klok betrouwbaar te houden, en waarom:
 - **Wifi valt weg (7"/4B):** kijk of er een update is voor *Wifi-chip (C6)* en
   installeer die. Helpt dat niet, dan meldde één 4B-gebruiker dat
   `voltage: 2.7V` bij `esp_ldo` in `onderdelen/waveshare-p4-4b.yaml` hielp (#13636).
-- **"Illegal instruction" of een herstartlus bij het opstarten (P4):** zet
-  `engineering_sample` op de andere waarde; dat hangt af van de chiprevisie.
+- **Flashen geweigerd, "Illegal instruction" of een herstartlus bij het
+  opstarten (P4):** de firmware is voor de andere chiprevisie. Zet op de 4B
+  `vroege_chip` op de andere waarde, op de 7" `engineering_sample`.
 - **Flikkerend of verschoven beeld (4" Bosun-bord):** zet bij `display:` in
   `onderdelen/waveshare-s3-4.yaml` `pclk_frequency: 10MHz`.
 - **Backlight van de 4" (V4) bij lage helderheid:** de LED-driver gaat onder
@@ -643,8 +652,7 @@ Wat er in de configuratie staat om de klok betrouwbaar te houden, en waarom:
   uit. Blijft het scherm bij 1 % toch uit, zet in je klokbestand bij
   `substitutions:` een lager getal (bijvoorbeeld `"234"`); is 1 % nog te fel,
   een hoger getal (max. 238).
-- **Gebruik ESPHome 2026.10 of nieuwer** (de versie van de ESPHome-add-on in
-  HA). De backlight gebruikt `restore_state`, dat pas sinds 2026.10 bestaat; met
+- **Gebruik ESPHome 2026.10 of nieuwer** (de 4B met spraak: 2026.12 of nieuwer). De backlight gebruikt `restore_state`, dat pas sinds 2026.10 bestaat; met
   2026.5.3 werkte wifi op het P4-86-paneel niet meer (HA-forum), en
   `micro_wake_word` heeft minstens 2026.7 nodig.
 
@@ -685,8 +693,8 @@ paar uur wisselend beeld zien; bij LCD trekt dat meestal weg.
 - Let op in de vierkante indeling: schrijf negatieve maten als
   `'${(-44 * (k | float)) | int}'`. De vorm `'${-(44 * …)}'` wordt in ESPHome
   2026.10 positief.
-- Voor elke commit: de test hieronder en `esphome compile` voor alle drie de
-  klokken (de 4" eerst).
+- Voor elke commit: de test hieronder en `esphome compile` voor alle
+  klokbestanden (de 4" eerst).
 
 ## Automatische controle
 
@@ -694,8 +702,8 @@ Bij elke push draait GitHub Actions (`.github/workflows/esphome.yml`):
 
 - de test van de rekenlogica in `alarmklok.h` (`tests/test_alarmklok.cpp`:
   wekdagen, volgende wekker, nachtstand, iconen);
-- `esphome config` en `esphome compile` voor de 7"- en de 4"-klok, en een
-  controle van de vierkante indeling op 720×720 (`k = 1.5`).
+- `esphome config` en `esphome compile` voor de 7"-klok, de 4"-klok en de 4B
+  met en zonder spraakassistent.
 
 Zelf de test draaien:
 `g++ -std=c++17 -Wall -o /tmp/test tests/test_alarmklok.cpp && /tmp/test`.
@@ -754,33 +762,48 @@ scherm goed werkt.
 
 ### 4B (Waveshare ESP32-P4-WIFI6-Touch-LCD-4B)
 
-- Compileert met ESPHome 2026.10.0, **niet op het bord getest**. Scherm, touch,
-  backlight en wifi volgen de werkende instellingen van
-  [EspControl](https://github.com/jtenniswood/espcontrol) voor dit paneel; de
-  microfoon volgt [esphome-p4-86-panel-eth-2ro-lvgl](https://github.com/chrisdunnname/esphome-p4-86-panel-eth-2ro-lvgl),
-  dat met dezelfde ESPHome-versie werkt. Het pauzeren van het wekwoord tijdens
-  eigen geluid, het zachter zetten van de muziek en de versterker die alleen bij
-  geluid aangaat komen uit [nishad2m8/WaveShare-ESP32-P4-Smart-86-Box](https://github.com/nishad2m8/WaveShare-ESP32-P4-Smart-86-Box)
+Er zijn twee versies met dezelfde naam (`alarmklok-4b`). Flash eerst
+`alarmklok-4b.yaml`; werken scherm, touch, wifi en geluid, zet dan
+`alarmklok-4b-spraak.yaml` er draadloos overheen. Je instellingen blijven staan.
+Beide compileren met ESPHome 2026.12.2, maar zijn **niet op het bord getest**.
+
+**Vóór het flashen: chiprevisie.** De ESP32-P4 op dit bord is v1.x of v3.x, en de
+firmware daarvan is niet uitwisselbaar. De flasher toont hem bij het verbinden,
+bijvoorbeeld `Chip type: ESP32-P4 (revision v3.1)`, of vraag hem op met
+`esptool chip-id`. Zet daarna in je klokbestand:
+
+| Revisie | `vroege_chip` |
+|---|---|
+| v3.x (nieuwe borden) | `"false"` (standaard) |
+| v1.x (oudere borden) | `"true"` |
+
+- **Paneeltype:** het bord wordt geleverd met een ST7703- of een JD9365DA-paneel.
+  De klok leest bij het opstarten uit welk het is (log: `Detected P4-86 LCD: ...`),
+  met de schermdriver uit [EspControl](https://github.com/jtenniswood/espcontrol).
+  Geeft die problemen op een ST7703, haal dan de regel `paneel:` weg; de klok
+  gebruikt dan de driver van ESPHome zelf.
+- **Relais:** zitten alleen op het onderbord van de ESP32-P4-86-Panel-ETH-2RO.
+  Heb je die, haal dan in het klokbestand het `#` weg voor `relais:`; ze
+  verschijnen als *Relais 1* en *Relais 2* in HA.
+- **Touch en backlight:** volgens het schema van Waveshare is de touch-reset
+  GPIO23 en ligt de backlight-inschakeling (BL_EN) vast aan 5 V; GPIO33 blijft
+  ongebruikt, zoals Waveshare voorschrijft. De touch wordt elke 20 ms uitgelezen,
+  omdat de interrupt-lijn niet is aangesloten.
+- **Batterijaansluiting:** voedt alleen de interne klok van de ESP32-P4. ESPHome
+  gebruikt die niet: na een stroomuitval komt de tijd van internet of HA.
+- **Geluid en microfoon** volgen
+  [esphome-p4-86-panel-eth-2ro-lvgl](https://github.com/chrisdunnname/esphome-p4-86-panel-eth-2ro-lvgl).
+  Het pauzeren van het wekwoord tijdens eigen geluid, het zachter zetten van de
+  muziek en de versterker die alleen bij geluid aangaat komen uit
+  [nishad2m8/WaveShare-ESP32-P4-Smart-86-Box](https://github.com/nishad2m8/WaveShare-ESP32-P4-Smart-86-Box)
   (uit zijn [video](https://www.youtube.com/watch?v=s3PCJ3zLQ0k)), dat weer
   voortbouwt op [alaltitov/Waveshare-ESP32-P4-86-Panel-ETH-2RO](https://github.com/alaltitov/Waveshare-ESP32-P4-86-Panel-ETH-2RO).
-- **Chiprevisie:** de 4B staat op `engineering_sample: true` (vroege chips, zoals
-  bij EspControl). Toont het bootlog `chip revision: v3.x`, zet het dan in
-  `onderdelen/waveshare-p4-4b.yaml` op `false`.
-- **Relais:** *Relais 1* en *Relais 2* verschijnen als schakelaars in HA.
-- **Touch en backlight:** volgens het schema van Waveshare is de touch-reset
-  **GPIO23** en zet **GPIO33** de backlight aan (BL_EN). Dat stond eerst anders
-  (GPIO28 en geen BL_EN); [Tessera](https://github.com/MaxGramser/homeassistant_espscreen)
-  gebruikt het ook zo. De touch wordt elke 20 ms uitgelezen, omdat de
-  interrupt-lijn niet is aangesloten.
-- **Echo-onderdrukking (experimenteel):** de 4B gebruikt het externe component
-  [esphome-audio-stack](https://github.com/n-IA-hane/esphome-audio-stack)
-  (MIT, commit d5aa6bc = voorlopige versie 2026.10.3-dev; de stabiele 2026.10.2
-  bouwt niet met ESPHome 2026.10). Speaker en microfoon
-  lopen dan tegelijk, en het wekwoord werkt ook tijdens muziek. Problemen met
-  geluid of wekwoord? Neem dan in `alarmklok-4b.yaml` bij `audio_transport`
-  het bestand `onderdelen/audio-p4-i2s.yaml`: dan werkt de 4B net als de 7".
-  Van Tessera zijn alleen hardwaregegevens gebruikt, geen code (Tessera valt
-  onder de AGPL-licentie).
+- **Echo-onderdrukking (alleen met spraak, experimenteel):** gebruikt het externe
+  component [esphome-audio-stack](https://github.com/n-IA-hane/esphome-audio-stack)
+  (MIT, versie 2026.12.1; vraagt ESPHome 2026.12). Speaker en microfoon lopen dan
+  tegelijk, en het wekwoord werkt ook tijdens muziek. Problemen met geluid of
+  wekwoord? Neem dan in `alarmklok-4b-spraak.yaml` bij `audio_transport` het
+  bestand `onderdelen/audio-p4-i2s.yaml`: dan werkt de 4B net als de 7".
 
 ### Spraakassistent
 

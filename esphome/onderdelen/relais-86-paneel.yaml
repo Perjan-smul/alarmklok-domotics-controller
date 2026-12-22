@@ -1,0 +1,21 @@
+# =============================================================================
+#  De twee relais van de Waveshare ESP32-P4-86-Panel-ETH-2RO
+#
+#  Alleen voor die uitvoering: de relais zitten op het onderbord. De
+#  ESP32-P4-WIFI6-Touch-LCD-4B heeft ze niet; gebruik dit bestand daar niet.
+#  Hoort bij waveshare-p4-4b.yaml.
+# =============================================================================
+
+switch:
+  - platform: gpio
+    id: relais_1
+    name: Relais 1
+    icon: mdi:electric-switch
+    pin: GPIO32
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: gpio
+    id: relais_2
+    name: Relais 2
+    icon: mdi:electric-switch
+    pin: GPIO46
+    restore_mode: RESTORE_DEFAULT_OFF
