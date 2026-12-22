@@ -14,8 +14,6 @@
 substitutions:
   # Voor de instelbare indeling (paginas.yaml): vierkant scherm, dimmerkaart 64 px bij k = 1
   liggend: "false"
-  # Klokontwerpstippen onderaan, naast elkaar (links/rechts vegen)
-  ontwerp_scheiding: ""
   dimmer_basis: "64"
 
 # letter_bpp (hardwarebestand): 1 = harde randen, 4 = zachte (kost meer flash)
@@ -129,8 +127,6 @@ font:
     size: '${(14 * (k | float)) | int}'
     bpp: ${letter_bpp | int}
     glyphs:
-      - "\U000F0765"  # circle
-      - "\U000F0766"  # circle-outline
       - "\U000F036D"  # microphone-off (gedempt)
 
   # Rond en dik voor het klokontwerp Zwevend
@@ -388,14 +384,18 @@ lvgl:
   top_layer:
     widgets:
       # Paginastippen rechts, onder elkaar (omhoog/omlaag vegen)
-      - label:
+      - obj:
           id: pagina_indicator
           align: RIGHT_MID
           x: '${(-6 * (k | float)) | int}'
-          text_font: f_stip
-          text_color: 0x6C727C
-          text_line_space: '${(6 * (k | float)) | int}'
-          text: ""
+          bg_color: 0x000000
+          bg_opa: 80%
+          border_width: 0
+          pad_all: 0
+          radius: 100
+          opa: TRANSP
+          clickable: false
+          scrollable: false
       # Melding uit Home Assistant: tik ergens om te sluiten
       - obj:
           id: melding_vlak
@@ -951,14 +951,18 @@ lvgl:
                         - !include { file: klok-vierkant.yaml, vars: { x0: 0 } }
 
                         # Stippen onderaan: welk klokontwerp? (links/rechts vegen)
-                        - label:
-                            id: lbl_ontwerp_stippen
+                        - obj:
+                            id: ontwerp_stippen
                             align: BOTTOM_MID
                             y: '${(-8 * (k | float)) | int}'
-                            text_font: f_stip
-                            text_color: 0x4A4F58
-                            text_letter_space: '${(8 * (k | float)) | int}'
-                            text: ""
+                            bg_color: 0x000000
+                            bg_opa: 80%
+                            border_width: 0
+                            pad_all: 0
+                            radius: 100
+                            opa: TRANSP
+                            clickable: false
+                            scrollable: false
 
               # ===============================================================
               #  Verlichting: 6 tegels (2 x 3) en een dimschuif

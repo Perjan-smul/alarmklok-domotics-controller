@@ -51,7 +51,8 @@ script:
     parameters:
       naam: string
     then:
-      - delay: 1500ms
+      # Lang genoeg om de bladerstippen te laten vervagen
+      - delay: 2200ms
       - snapshot.take:
           id: scherm
           filename: !lambda return naam;
@@ -142,6 +143,11 @@ script:
       - script.wait: klokontwerp_afdruk
       - script.execute: {id: klokontwerp_afdruk, ontwerp: Vierkant, naam: 08-klok-vierkant}
       - script.wait: klokontwerp_afdruk
+      # Tijdens het bladeren: de stippen in beeld
+      - script.execute: aangeraakt
+      - delay: 700ms
+      - snapshot.take: {id: scherm, filename: 09-bladeren}
+      - delay: 300ms
       # Andere wijzerplaten
       - select.set: {id: wijzerplaat, option: Zilver}
       - script.execute: {id: afdruk, naam: 08b-klok-vierkant-zilver}

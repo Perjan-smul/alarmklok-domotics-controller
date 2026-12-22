@@ -16,8 +16,6 @@ substitutions:
   textuur_maat: ""
   # Voor de instelbare indeling (paginas.yaml): liggend scherm, dimmerkaart 100 px
   liggend: "true"
-  # Klokontwerpstippen rechts, onder elkaar
-  ontwerp_scheiding: '\n'
   dimmer_basis: "80"
 
 font:
@@ -107,13 +105,11 @@ font:
       - "\U000F036D"  # microphone-off
       - "\U000F01D8"  # dots-horizontal
       - "\U000F004D"  # arrow-left (detailpagina)
-  # Paginastippen
+  # Klein icoon in de hoek
   - file: *mdi
     id: f_stip
     size: 18
     glyphs:
-      - "\U000F0765"  # circle
-      - "\U000F0766"  # circle-outline
       - "\U000F036D"  # microphone-off (gedempt)
 
   # Rond en dik voor het klokontwerp Zwevend
@@ -341,14 +337,18 @@ lvgl:
   # ---- Altijd zichtbaar: paginastippen + onzichtbare "wek-laag" --------------
   top_layer:
     widgets:
-      - label:
+      - obj:
           id: pagina_indicator
           align: BOTTOM_MID
           y: -10
-          text_font: f_stip
-          text_color: 0x6C727C
-          text_letter_space: 10
-          text: ""
+          bg_color: 0x000000
+          bg_opa: 80%
+          border_width: 0
+          pad_all: 0
+          radius: 100
+          opa: TRANSP
+          clickable: false
+          scrollable: false
       # Melding uit Home Assistant: tik ergens om te sluiten
       - obj:
           id: melding_vlak
@@ -877,14 +877,18 @@ lvgl:
                         - !include { file: klok-vierkant.yaml, vars: { x0: 212 } }
 
                         # Stippen rechts: welk klokontwerp?
-                        - label:
-                            id: lbl_ontwerp_stippen
+                        - obj:
+                            id: ontwerp_stippen
                             align: RIGHT_MID
                             x: -16
-                            text_font: f_stip
-                            text_color: 0x4A4F58
-                            text_line_space: 8
-                            text: ""
+                            bg_color: 0x000000
+                            bg_opa: 80%
+                            border_width: 0
+                            pad_all: 0
+                            radius: 100
+                            opa: TRANSP
+                            clickable: false
+                            scrollable: false
 
               # ===============================================================
               #  Verlichting

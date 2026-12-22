@@ -403,9 +403,7 @@ script:
 
   - id: pagina_indicator_bijwerken
     then:
-      - lvgl.label.update:
-          id: pagina_indicator
-          text: !lambda return alarmklok::stippen(id(pag_index), (int) id(pag_volgorde).size(), "\n");
+      - lambda: tegelui::stippen(id(pagina_indicator), id(pag_index), (int) id(pag_volgorde).size(), !${liggend}, ${k});
 
   # Klokontwerp wisselen met links/rechts vegen, alleen de ontwerpen die aan staan
   - id: ontwerp_wisselen

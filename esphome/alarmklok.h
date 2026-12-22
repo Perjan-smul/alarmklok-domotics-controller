@@ -135,18 +135,6 @@ inline std::string datum_tekst(int day_of_week, int day_of_month, int month) {
   return buf;
 }
 
-// Paginastippen: gevuld bolletje voor de actieve pagina, open bolletjes voor de rest
-// (Material Design Icons "circle" en "circle-outline").
-inline std::string stippen(int actief, int aantal, const char *scheiding) {
-  std::string tekst;
-  for (int i = 0; i < aantal; i++) {
-    if (i > 0)
-      tekst += scheiding;
-    tekst += i == actief ? "\U000F0765" : "\U000F0766";
-  }
-  return tekst;
-}
-
 // Iconen voor de tegels en meldingen: de naam uit Home Assistant (zoals op
 // pictogrammers.com/library/mdi) en de code in het lettertype f_icoon
 // (scherm.yaml en scherm-vierkant.yaml). Onbekend: `standaard`.

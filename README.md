@@ -34,8 +34,9 @@ maar zijn **nog niet op de echte borden getest**; zie [Bekende aandachtspunten](
 | **Lang drukken op een lamp** | Detailpagina: groot icoon, status, schuif voor helderheid (of positie/snelheid) en knoppen Aan/Uit. Terug met de pijl. |
 | 30 s niets aanraken | Terug naar de klok |
 
-De stippen rechts geven aan op welke pagina je bent; de stippen onderaan op de
-klok geven aan welk klokontwerp actief is. Je kunt het ontwerp ook vanuit Home
+Tijdens het bladeren verschijnen er even stippen: rechts zie je op welke pagina
+je bent, onderaan (op de klok) welk klokontwerp actief is. Na anderhalve
+seconde vervagen ze. Een tik op de klok laat ze ook even zien. Je kunt het ontwerp ook vanuit Home
 Assistant kiezen met `select.alarmklok_klokontwerp`.
 
 De 4" heeft de stijl van een donker HA-dashboard: glaskaarten op een

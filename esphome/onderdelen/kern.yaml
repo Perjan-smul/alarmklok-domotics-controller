@@ -1038,6 +1038,12 @@ script:
     then:
       - lambda: id(laatste_aanraking_ms) = millis();
       - script.execute: helderheid_regelen
+      # Op de klok laat een tik even zien dat je kunt bladeren
+      - lambda: |-
+          if (id(pag_index) == 0) {
+            tegelui::stippen_tonen(id(pagina_indicator));
+            tegelui::stippen_tonen(id(ontwerp_stippen));
+          }
 
   # ---------------------------------------------------------------------------
   #  Klokontwerpen (swipe omlaag/omhoog op de klok)
@@ -1070,8 +1076,8 @@ script:
             else
               lv_obj_add_flag(ontwerpen[i], LV_OBJ_FLAG_HIDDEN);
           }
-          lv_label_set_text(id(lbl_ontwerp_stippen),
-                            alarmklok::stippen(id(klokontwerp).active_index().value_or(0), 8, "${ontwerp_scheiding}").c_str());
+          // Naast elkaar op het vierkante scherm, onder elkaar op het liggende
+          tegelui::stippen(id(ontwerp_stippen), id(klokontwerp).active_index().value_or(0), 8, ${liggend}, ${k});
           id(zichtbaar_ontwerp) = keuze;
           if (keuze == 4)
             id(zon_bijwerken).execute();
@@ -1725,7 +1731,7 @@ script:
                 then:
                   - lambda: id(overlay_zichtbaar) = true;
                   - script.execute: naar_klokscherm
-                  - lvgl.widget.hide: [pagina_indicator, lbl_ontwerp_stippen]
+                  - lvgl.widget.hide: [pagina_indicator, ontwerp_stippen]
                   - lvgl.widget.show: wek_laag
                   # Maanscherm of rood filter over alles (zoals StandBy)
                   - script.execute: nacht_stijl
@@ -1736,7 +1742,7 @@ script:
                 then:
                   - lambda: id(overlay_zichtbaar) = false;
                   - lvgl.widget.hide: wek_laag
-                  - lvgl.widget.show: lbl_ontwerp_stippen
+                  - lvgl.widget.show: ontwerp_stippen
                   - script.execute: nacht_stijl
                   - if:
                       condition:
