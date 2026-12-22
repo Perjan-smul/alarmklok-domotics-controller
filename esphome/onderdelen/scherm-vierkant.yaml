@@ -1108,10 +1108,9 @@ lvgl:
                             width: '${(100 * (k | float)) | int}'
                             height: '${(64 * (k | float)) | int}'
                             on_click:
-                              - homeassistant.action:
-                                  action: media_player.media_previous_track
-                                  data:
-                                    entity_id: !lambda return id(cfg_mediaspeler).state;
+                              - script.execute:
+                                  id: media_stap
+                                  richting: -1
                             widgets:
                               - label: { text: "\U000F04AE", text_font: f_icoon, align: CENTER }
                         - button:
@@ -1122,10 +1121,7 @@ lvgl:
                             bg_color: 0xE8B23C
                             text_color: 0x000000
                             on_click:
-                              - homeassistant.action:
-                                  action: media_player.media_play_pause
-                                  data:
-                                    entity_id: !lambda return id(cfg_mediaspeler).state;
+                              - script.execute: media_speelpauze
                             widgets:
                               - label: { id: lbl_media_playpause, text: "\U000F040A", text_font: f_icoon, align: CENTER }
                         - button:
@@ -1134,10 +1130,9 @@ lvgl:
                             width: '${(100 * (k | float)) | int}'
                             height: '${(64 * (k | float)) | int}'
                             on_click:
-                              - homeassistant.action:
-                                  action: media_player.media_next_track
-                                  data:
-                                    entity_id: !lambda return id(cfg_mediaspeler).state;
+                              - script.execute:
+                                  id: media_stap
+                                  richting: 1
                             widgets:
                               - label: { text: "\U000F04AD", text_font: f_icoon, align: CENTER }
                         - slider:
@@ -1149,14 +1144,9 @@ lvgl:
                             min_value: 0
                             max_value: 100
                             on_release:
-                              - homeassistant.action:
-                                  action: media_player.volume_set
-                                  data:
-                                    entity_id: !lambda return id(cfg_mediaspeler).state;
-                                    volume_level: !lambda |-
-                                      char buf[8];
-                                      snprintf(buf, sizeof(buf), "%.2f", x / 100.0f);
-                                      return std::string(buf);
+                              - script.execute:
+                                  id: media_volume_zetten
+                                  procent: !lambda return x;
                   - label: { text: "Radio", x: '${(20 * (k | float)) | int}', y: '${(304 * (k | float)) | int}', styles: titel }
                   - obj:
                       x: '${(12 * (k | float)) | int}'

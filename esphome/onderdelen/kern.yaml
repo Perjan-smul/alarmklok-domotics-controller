@@ -6,7 +6,7 @@
 #  Het hardwarebestand levert:
 #    display "scherm", touchscreen "touch" (on_touch -> script "aangeraakt"),
 #    light "backlight", binary_sensor "radio_speelt", de substitutie
-#    "radio_terugval", "opslaan_knop" en de scripts "speel_wekgeluid", "hw_geluid_stoppen",
+#    "radio_terugval", "opslaan_knop", "eigen_speaker" en de scripts "speel_wekgeluid", "hw_geluid_stoppen",
 #    "hw_volume" (niveau 0-1) en "hw_tijd_gesynchroniseerd".
 # =============================================================================
 

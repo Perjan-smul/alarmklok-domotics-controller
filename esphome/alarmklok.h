@@ -174,6 +174,19 @@ inline std::string domein(const std::string &entiteit) {
   return punt == std::string::npos ? "" : entiteit.substr(0, punt);
 }
 
+// Is de gekozen mediaspeler de speaker van de klok zelf? Leeg = ja. HA zet soms
+// de ruimte voor de naam (media_player.slaapkamer_alarmklok_4b_speaker). eigen
+// is de naam zonder ruimte, of "" als de klok dit niet kan.
+inline bool eigen_speaker(const std::string &speler, const std::string &eigen) {
+  if (eigen.empty())
+    return false;
+  if (speler.empty() || speler == "media_player." + eigen)
+    return true;
+  const std::string staart = "_" + eigen;
+  return domein(speler) == "media_player" && speler.size() > staart.size() &&
+         speler.compare(speler.size() - staart.size(), staart.size(), staart) == 0;
+}
+
 // Het attribuut met een percentage voor de statusregel, of "" als er geen is
 inline const char *waarde_attribuut(const std::string &domein) {
   if (domein == "light")

@@ -1,0 +1,171 @@
+# =============================================================================
+#  Muziekpagina rechtstreeks op de speaker van de klok (4B)
+#
+#  Is de Mediaspeler leeg of de speaker van de klok zelf (eigen_speaker), dan
+#  gaan de radioknoppen, pauze en het volume niet via Home Assistant. Dat
+#  - werkt ook als HA de entiteit anders heeft genoemd, of even weg is;
+#  - haalt de mp3 van de zender zelf op. Via HA wordt die eerst omgezet naar
+#    FLAC, en dat is een paar keer zoveel data over wifi;
+#  - laat zien welke zender speelt: de speaker geeft HA geen titel door.
+#  Vorige/volgende gaan dan naar de vorige of volgende zender.
+#
+#  Een andere Mediaspeler loopt via HA, zie de scripts in ha-bediening.yaml.
+#  Die scripts worden hier aangevuld (!extend); media_eigen bepaalt wie werkt.
+# =============================================================================
+
+substitutions:
+  # Zo lang vult de buffer voordat het geluid begint (tegen haperen)
+  radio_buffer: 4s
+
+globals:
+  # Gekozen zender, 0-2
+  - id: eigen_zender
+    type: int
+    initial_value: "0"
+  # De klok speelt een eigen zender (dan is de naam bekend)
+  - id: eigen_radio
+    type: bool
+    initial_value: "false"
+  # De buffer wordt gevuld; de speler staat dan even op pauze
+  - id: eigen_buffert
+    type: bool
+    initial_value: "false"
+
+esphome:
+  on_boot:
+    # Na ui_klaar (kern.yaml)
+    - priority: -200
+      then:
+        - script.execute: eigen_tonen
+
+media_player:
+  - id: !extend speler
+    on_state:
+      - script.execute: eigen_tonen
+
+script:
+  - id: !extend media_radio
+    then:
+      - if:
+          condition:
+            lambda: return id(media_eigen);
+          then:
+            - script.execute:
+                id: eigen_radio_starten
+                zender: !lambda return nr;
+
+  - id: !extend media_stap
+    then:
+      - if:
+          condition:
+            lambda: return id(media_eigen);
+          then:
+            - script.execute:
+                id: eigen_radio_starten
+                zender: !lambda return (id(eigen_zender) + richting + 3) % 3;
+
+  - id: !extend media_speelpauze
+    then:
+      - if:
+          condition:
+            lambda: return id(media_eigen);
+          then:
+            - if:
+                condition:
+                  lambda: return id(eigen_buffert);
+                then:
+                  # Nog aan het starten: toch maar niet
+                  - script.stop: eigen_radio_starten
+                  - lambda: id(eigen_buffert) = false;
+                  - media_player.stop: speler
+                else:
+                  - if:
+                      condition:
+                        media_player.is_idle: speler
+                      then:
+                        # Niets geladen: de laatste zender
+                        - script.execute:
+                            id: eigen_radio_starten
+                            zender: !lambda return id(eigen_zender);
+                      else:
+                        - media_player.toggle: speler
+
+  - id: !extend media_volume_zetten
+    then:
+      - lambda: |-
+          if (id(media_eigen))
+            id(speler).make_call().set_volume(procent / 100.0f).perform();
+
+  # Zender starten: eerst stoppen, dan laden en de buffer laten vollopen
+  # terwijl de speler op pauze staat, en dan pas geluid
+  - id: eigen_radio_starten
+    mode: restart
+    parameters:
+      zender: int
+    then:
+      - lambda: |-
+          id(eigen_zender) = zender;
+          id(eigen_radio) = true;
+          id(eigen_buffert) = true;
+      - script.execute: eigen_tonen
+      - if:
+          condition:
+            not:
+              media_player.is_idle: speler
+          then:
+            - media_player.stop: speler
+            - wait_until:
+                condition:
+                  media_player.is_idle: speler
+                timeout: 3s
+            # De speler heft na het stoppen zelf nog een pauze op (binnen 150 ms)
+            - delay: 200ms
+      - lambda: |-
+          const char *const url[3] = {"${radio_1_url}", "${radio_2_url}", "${radio_3_url}"};
+          id(speler).make_call().set_media_url(url[zender]).perform();
+      - media_player.pause: speler
+      - delay: ${radio_buffer}
+      - lambda: id(eigen_buffert) = false;
+      # Intussen gestopt (vanuit HA of door de wekker)? Dan niet alsnog starten
+      - if:
+          condition:
+            media_player.is_paused: speler
+          then:
+            - media_player.play: speler
+      - script.execute: eigen_tonen
+
+  # Toestand van de speaker op de muziekpagina
+  - id: eigen_tonen
+    mode: restart
+    then:
+      - if:
+          condition:
+            lambda: return id(ui_klaar) && id(media_eigen);
+          then:
+            - lambda: |-
+                const char *const naam[3] = {"${radio_1_naam}", "${radio_2_naam}", "${radio_3_naam}"};
+                const auto stand = id(speler).state;
+                const bool speelt = stand == media_player::MEDIA_PLAYER_STATE_PLAYING;
+                const bool pauze = stand == media_player::MEDIA_PLAYER_STATE_PAUSED;
+                const bool buffert = id(eigen_buffert);
+                id(media_volume).publish_state(id(speler).volume);
+                // Tijdens een melding blijft staan wat er stond
+                if (!buffert && stand == media_player::MEDIA_PLAYER_STATE_ANNOUNCING)
+                  return;
+                id(media_status).publish_state(speelt || buffert ? "playing" : "paused");
+                if (speelt || pauze || buffert) {
+                  id(media_titel).publish_state(id(eigen_radio) ? naam[id(eigen_zender)] : "Speelt af");
+                  id(media_artiest).publish_state(buffert ? "Even laden..." : (pauze ? "Gepauzeerd" : ""));
+                }
+            # Gestopt: even wachten, want tussen twee nummers is hij ook kort stil
+            - if:
+                condition:
+                  and:
+                    - media_player.is_idle: speler
+                    - lambda: return !id(eigen_buffert);
+                then:
+                  - delay: 2s
+                  - lambda: |-
+                      id(eigen_radio) = false;
+                      id(media_titel).publish_state("");
+                      id(media_artiest).publish_state("");

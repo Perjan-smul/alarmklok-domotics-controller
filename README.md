@@ -237,6 +237,7 @@ esphome/
     detail-pagina.yaml           Detailpagina bij lang drukken op een tegel
     klok-lcd.yaml                Klokontwerp Digitaal: lcd-wekker met 7-segmentcijfers
     klok-vierkant.yaml           Klokontwerp Vierkant: analoge klok over het hele scherm
+    media-eigen.yaml             Muziekpagina rechtstreeks op de eigen speaker (4B), met buffer
     opslaan-knop.yaml            Knop "Instellingen opslaan" (4B): één herstart na al je wijzigingen
     radio-knop.yaml              Eén radiozender-knop
 installeren/                     Eén bestand per klok voor de ESPHome-add-on (haalt de rest van GitHub)
@@ -549,7 +550,7 @@ Installatie, stap 4).
 | *Accentkleur* | Kleur van de accenten op de klok (datum, tweede tijd, ...) |
 | *Klokontwerp Digitaal* … *Vierkant* | Welke ontwerpen meedoen bij links/rechts swipen op de klok (allemaal uit = allemaal mee) |
 | *Swipe-animatie* | Aan: de pagina schuift mee. Uit: de nieuwe pagina staat er meteen, veel sneller op de 4" (daar standaard uit) |
-| *Thermostaat*, *Rolluik*, *Rolluik batterij*, *Mediaspeler*, *Dimlamp*, *Dimlamp naam* | De entiteiten op Klimaat, Muziek en de dimmerkaart (leeg *Dimlamp* = geen dimmerkaart) |
+| *Thermostaat*, *Rolluik*, *Rolluik batterij*, *Mediaspeler*, *Dimlamp*, *Dimlamp naam* | De entiteiten op Klimaat, Muziek en de dimmerkaart (leeg *Dimlamp* = geen dimmerkaart). 4B: is *Mediaspeler* leeg of de speaker van de klok zelf, dan werken de radioknoppen, pauze en het volume rechtstreeks, zonder Home Assistant; vorige/volgende kiest dan een andere zender |
 | *Camera*, *Deurbel*, *Camera verversen* (7" en 4B) | Camera-entiteit, optioneel een deurbel (bij "on" springt de klok naar de camera en gaat het scherm aan, ook 's nachts) en om de hoeveel seconden een nieuw beeld. De klok haalt het beeld bij HA op via `ha_url` (in `instellingen.yaml`); er is geen token nodig. |
 
 Een andere entiteit volgt de klok pas na een herstart; die wacht als er een
