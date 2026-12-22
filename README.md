@@ -55,7 +55,12 @@ LVGL-configuratie op de computer gemaakt (`tools/afdrukken.sh`, zie
 
 ![Alle schermen van de 4"-klok](docs/screenshots/4inch/overzicht.png)
 
-De losse afdrukken staan in `docs/screenshots/4inch/`. De tabel hieronder
+En dezelfde schermen op de **4B** (720×720, met eigen beelden en zachte
+letterranden):
+
+![Alle schermen van de 4B](docs/screenshots/4b/overzicht.png)
+
+De losse afdrukken staan in `docs/screenshots/4inch/` en `docs/screenshots/4b/`. De tabel hieronder
 toont oudere ontwerpweergaven van de 7".
 
 | | |
@@ -198,11 +203,13 @@ esphome/
   alarmklok.h                    Hulpfuncties in C++ (datum, wekdagen, volgende wekker, iconen, maanfase)
   maan_textuur.h                 De maan in grijstinten (gemaakt met tools/maan_textuur.py)
   wijzerplaat_textuur.h          Plaat van de klok Vierkant (gemaakt met tools/wijzerplaat.py)
-  afbeeldingen/                  Wijzers en asje van de klok Vierkant
+  wijzerplaat_textuur_720.h      Dezelfde plaat, getekend voor de 4B
+  afbeeldingen/                  Achtergrond, wijzers en asje (480x480); in 720/ die van de 4B
   secrets.yaml.example           Voorbeeld voor je wifi-gegevens en sleutels
   alarmklok-4b.yaml              De 4B-klok zonder spraak (dit flash je eerst)
   alarmklok-4b-spraak.yaml       De 4B-klok met spraakassistent
   voorbeeld-4inch.yaml           De 4"-schermen op de computer, voor schermafdrukken
+  voorbeeld-4b.yaml              De 4B-schermen op de computer (720x720)
   onderdelen/
     kern.yaml                    Wekkers, instellingen en logica (gedeeld door alle klokken)
     esp.yaml                     Wifi, internettijd, updates en diagnose (alleen op de ESP32)
@@ -228,7 +235,7 @@ esphome/
     klok-vierkant.yaml           Klokontwerp Vierkant: analoge klok over het hele scherm
     radio-knop.yaml              Eén radiozender-knop
 installeren/                     Eén bestand per klok voor de ESPHome-add-on (haalt de rest van GitHub)
-docs/screenshots/                Ontwerpweergaven (7") en in 4inch/ echte afdrukken van de 4"
+docs/screenshots/                Ontwerpweergaven (7") en in 4inch/ en 4b/ echte afdrukken
 homeassistant/
   packages/alarmklok.yaml        Automations: wake-up light, radio, goedemorgen
   dashboard-kaart.yaml           Kaart voor je HA-dashboard
@@ -683,7 +690,12 @@ paar uur wisselend beeld zien; bij LCD trekt dat meestal weg.
   voor de computer (ESPHome `host` met de snapshot-display), loopt met
   voorbeelddata alle klokontwerpen en pagina's langs en zet de afdrukken als PNG
   in `docs/screenshots/4inch/` (met `overzicht.png`). Nodig: ESPHome 2026.10 en
-  Pillow. Controleer na een wijziging in de indeling altijd de afdrukken.
+  Pillow. Voor de 4B: `tools/afdrukken.sh docs/screenshots/4b voorbeeld-4b`.
+  Controleer na een wijziging in de indeling altijd beide.
+- **Beelden per schermmaat:** ESPHome's `resize` maakt een beeld alleen kleiner,
+  nooit groter. `tools/wijzerplaat.py` en `tools/achtergrond.py` maken daarom een
+  set voor 480×480 en een voor 720×720; `beeldmap` en `textuur_maat` in het
+  hardwarebestand kiezen welke.
 - **Vegen testen:** `esphome/veegtraag.yaml` speelt op de computer vegen af
   met een nep-touchscreen dat alleen begin en eind doorgeeft (zoals een trage
   S3 die een klokscherm tekent) en logt het resultaat; uitleg bovenin het

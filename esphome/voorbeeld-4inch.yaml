@@ -74,6 +74,8 @@ script:
       kolom: int
       naam: string
     then:
+      # Telt als aanraking: anders springt hij na 30 s terug naar de klok (on_idle)
+      - lambda: lv_display_trigger_activity(nullptr);
       # Standaardvolgorde: Klok, Verlichting, Klimaat, Muziek, Scènes, Wekker
       - script.execute:
           id: pagina_naar
@@ -236,7 +238,10 @@ script:
       # ---- Nachtstand: Vierkant zwart en het maanscherm (23:41) ----
       - script.execute: naar_klokscherm
       - script.execute: {id: demo_tijd_zetten, tijdstip: 1792705260}
-      - lambda: id(laatste_aanraking_ms) = millis() - 60000;
+      # Lang genoeg niet aangeraakt voor de nachtstand ("Fel na aanraken")
+      - lambda: |-
+          id(laatste_aanraking_ms) =
+              millis() - (uint32_t) ((id(fel_na_aanraken).state + 1) * 60000.0f);
       - delay: 2s
       - script.execute: {id: afdruk, naam: 20-nachtstand-vierkant}
       - script.wait: afdruk

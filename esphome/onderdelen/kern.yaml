@@ -42,7 +42,7 @@ esphome:
   includes:
     - ../alarmklok.h
     - ../maan_textuur.h
-    - ../wijzerplaat_textuur.h
+    - ../wijzerplaat_textuur${textuur_maat}.h
     - ../tegel_ui.h
   on_boot:
     # Vóór de verbinding met Home Assistant: zeg welke entiteiten de tegels
@@ -1269,7 +1269,7 @@ script:
               // Gedrukt minuutstreepje
               lv_obj_t *lijn = lv_line_create(vlak);
               lv_line_set_points(lijn, p, 2);
-              lv_obj_set_style_line_width(lijn, 1, 0);
+              lv_obj_set_style_line_width(lijn, (int) (1.0f * s + 0.5f), 0);
               continue;
             }
             // Opgezette uurindex: twee helften naast elkaar, de kant naar het

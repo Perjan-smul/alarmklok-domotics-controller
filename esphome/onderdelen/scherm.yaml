@@ -12,6 +12,8 @@
 substitutions:
   # Schaal voor de gedeelde detailpagina (detail-pagina.yaml, basis 480x480)
   k: "1.25"
+  # Textuur van de wijzerplaat: de maat voor 480x480
+  textuur_maat: ""
   # Voor de instelbare indeling (paginas.yaml): liggend scherm, dimmerkaart 100 px
   liggend: "true"
   # Klokontwerpstippen rechts, onder elkaar

@@ -96,7 +96,7 @@ obj:
               align: CENTER
               y: '${(-74 * (k | float)) | int}'
               text_font: f_maan_klein
-              text_letter_space: 2
+              text_letter_space: '${(2 * (k | float) + 0.5) | int}'
               text: ""
           - label:
               id: lbl_v_wekker

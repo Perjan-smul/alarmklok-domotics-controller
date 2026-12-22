@@ -1,0 +1,19 @@
+# =============================================================================
+#  Schermafdrukken van de 4B-klok (720x720), gemaakt op de computer
+#
+#  Zelfde demo als voorbeeld-4inch.yaml, met de schaal en de beelden van de 4B
+#  (zie onderdelen/waveshare-p4-4b.yaml). De camerapagina staat er niet bij.
+#
+#    tools/afdrukken.sh docs/screenshots/4b voorbeeld-4b
+# =============================================================================
+
+substitutions:
+  name: alarmklok-voorbeeld-4b
+  k: "1.5"
+  maat: "720"
+  beeldmap: "/720"
+  textuur_maat: "_720"
+  letter_bpp: "4"
+
+packages:
+  voorbeeld: !include voorbeeld-4inch.yaml

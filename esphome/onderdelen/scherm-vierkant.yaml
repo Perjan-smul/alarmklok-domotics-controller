@@ -18,40 +18,48 @@ substitutions:
   ontwerp_scheiding: ""
   dimmer_basis: "64"
 
+# letter_bpp (hardwarebestand): 1 = harde randen, 4 = zachte (kost meer flash)
 font:
   # Klokcijfers: Urbanist (modern, rond en smal)
   - file: "gfonts://Urbanist@700"
     id: f_klok
     size: '${(150 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphs: "0123456789:-"
   - file: "gfonts://Urbanist@300"
     id: f_klok_mid
     size: '${(84 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphs: "0123456789:.-°"
   - file: "gfonts://Inter@600"
     id: f_groot
     size: '${(40 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphsets: [GF_Latin_Core]
     ignore_missing_glyphs: true
   - file: "gfonts://Inter@500"
     id: f_midden
     size: '${(24 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphsets: [GF_Latin_Core]
     ignore_missing_glyphs: true
   - file: "gfonts://Inter@500"
     id: f_klein
     size: '${(18 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphsets: [GF_Latin_Core]
     ignore_missing_glyphs: true
   # Stijl D: namen op tegels en kaarten, en paginatitels
   - file: "gfonts://Inter@600"
     id: f_naam
     size: '${(18 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphsets: [GF_Latin_Core]
     ignore_missing_glyphs: true
   - file: "gfonts://Inter@600"
     id: f_titel
     size: '${(22 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphsets: [GF_Latin_Core]
     ignore_missing_glyphs: true
   # Material Design Icons; zelfde lijst als in scherm.yaml
@@ -60,6 +68,7 @@ font:
       url: https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/v7.4.47/fonts/materialdesignicons-webfont.ttf
     id: f_icoon
     size: '${(48 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphs:
       - "\U000F0335"  # lightbulb
       - "\U000F06E8"  # lightbulb-on
@@ -118,6 +127,7 @@ font:
   - file: *mdi
     id: f_stip
     size: '${(14 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphs:
       - "\U000F0765"  # circle
       - "\U000F0766"  # circle-outline
@@ -127,30 +137,36 @@ font:
   - file: "gfonts://Nunito@900"
     id: f_zwevend
     size: '${(190 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphs: "0123456789-"
   # Dun en rustig voor het maanscherm
   - file: "gfonts://Outfit@200"
     id: f_maan_tijd
     size: '${(96 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphs: "0123456789:-"
   - file: "gfonts://Outfit@300"
     id: f_maan_klein
     size: '${(20 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphsets: [GF_Latin_Core]
     ignore_missing_glyphs: true
   # Dunne cijfers voor de vierkante wijzerplaat
   - file: "gfonts://Outfit@300"
     id: f_wijzerplaat
     size: '${(46 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphs: "0123468"
   # Kleine cijfers (temperaturen) en weericonen op de vierkante wijzerplaat
   - file: "gfonts://Outfit@300"
     id: f_wijzer_klein
     size: '${(26 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphs: "0123456789-.°"
   - file: *mdi
     id: f_weer
     size: '${(30 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphs:
       - "\U000F0599"  # weather-sunny
       - "\U000F0594"  # weather-night
@@ -172,6 +188,7 @@ font:
   - file: *mdi
     id: f_icoon_groot
     size: '${(100 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphs: &tegel_iconen
       - "\U000F0335"  # lightbulb
       - "\U000F06E8"  # lightbulb-on
@@ -214,52 +231,57 @@ font:
   - file: *mdi
     id: f_batterij
     size: '${(28 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphs: ["\U000F0083", "\U000F007C", "\U000F007F", "\U000F0079"]
   # Icoon in het icoonvlak van een tegel of rij (stijl D)
   - file: *mdi
     id: f_icoon_tegel
     size: '${(26 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphs: *tegel_iconen
   # Kleiner icoon voor de tegels op een vierkant scherm
   - file: *mdi
     id: f_icoon_klein
     size: '${(34 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
     glyphs: *tegel_iconen
 
-# Wijzers en asje van het klokontwerp "Vierkant" (tools/wijzerplaat.py)
+# Wijzers en asje van het klokontwerp "Vierkant" (tools/wijzerplaat.py). resize maakt
+# een beeld alleen kleiner, nooit groter: beeldmap (hardwarebestand) kiest daarom een
+# set die op de maat van dit scherm is getekend.
 image:
   # Achtergrond van alle pagina's (stijl D, tools/achtergrond.py)
   - platform: file
-    file: ../afbeeldingen/achtergrond.png
+    file: ../afbeeldingen${beeldmap}/achtergrond.png
     id: img_achtergrond
     type: RGB565
     resize: '${(480 * (k | float)) | int}x${(480 * (k | float)) | int}'
   - platform: file
-    file: ../afbeeldingen/wijzer_uur.png
+    file: ../afbeeldingen${beeldmap}/wijzer_uur.png
     id: img_wijzer_uur
     type: RGB565
     transparency: alpha_channel
     resize: '${(16 * (k | float)) | int}x${(158 * (k | float)) | int}'
   - platform: file
-    file: ../afbeeldingen/wijzer_uur_schaduw.png
+    file: ../afbeeldingen${beeldmap}/wijzer_uur_schaduw.png
     id: img_wijzer_uur_schaduw
     type: RGB565
     transparency: alpha_channel
     resize: '${(40 * (k | float)) | int}x${(182 * (k | float)) | int}'
   - platform: file
-    file: ../afbeeldingen/wijzer_minuut.png
+    file: ../afbeeldingen${beeldmap}/wijzer_minuut.png
     id: img_wijzer_minuut
     type: RGB565
     transparency: alpha_channel
     resize: '${(12 * (k | float)) | int}x${(242 * (k | float)) | int}'
   - platform: file
-    file: ../afbeeldingen/wijzer_minuut_schaduw.png
+    file: ../afbeeldingen${beeldmap}/wijzer_minuut_schaduw.png
     id: img_wijzer_minuut_schaduw
     type: RGB565
     transparency: alpha_channel
     resize: '${(36 * (k | float)) | int}x${(266 * (k | float)) | int}'
   - platform: file
-    file: ../afbeeldingen/as.png
+    file: ../afbeeldingen${beeldmap}/as.png
     id: img_as
     type: RGB565
     transparency: alpha_channel
@@ -310,13 +332,13 @@ lvgl:
     dropdown:
       bg_color: 0x262B36
       text_color: 0xF0F2F6
-      border_width: 1
+      border_width: '${(1 * (k | float) + 0.5) | int}'
       border_color: 0x404654
       radius: '${(16 * (k | float)) | int}'
     roller:
       bg_color: 0x262B36
       text_color: 0x6C727C
-      border_width: 1
+      border_width: '${(1 * (k | float) + 0.5) | int}'
       border_color: 0x404654
       radius: '${(20 * (k | float)) | int}'
       selected:
@@ -334,7 +356,7 @@ lvgl:
     - id: tegel_stijl
       bg_color: 0x262B36
       bg_opa: COVER
-      border_width: 1
+      border_width: '${(1 * (k | float) + 0.5) | int}'
       border_color: 0x404654
       text_color: 0xF0F2F6
       radius: '${(24 * (k | float)) | int}'
@@ -342,7 +364,7 @@ lvgl:
     - id: kaart
       bg_color: 0x262B36
       bg_opa: COVER
-      border_width: 1
+      border_width: '${(1 * (k | float) + 0.5) | int}'
       border_color: 0x404654
       radius: '${(26 * (k | float)) | int}'
       pad_all: '${(14 * (k | float)) | int}'
@@ -568,7 +590,7 @@ lvgl:
                                       rotation: 270
                                       ticks:
                                         count: 61
-                                        width: 2
+                                        width: '${(2 * (k | float) + 0.5) | int}'
                                         length: '${(8 * (k | float)) | int}'
                                         color: 0x4A4F58
                                       indicators:
@@ -579,7 +601,7 @@ lvgl:
                                             length: '${(119 * (k | float)) | int}'
                                         - line:
                                             id: wijzer_seconde
-                                            width: 2
+                                            width: '${(2 * (k | float) + 0.5) | int}'
                                             color: 0xE8B23C
                                             length: '${(131 * (k | float)) | int}'
                                     # Uurcijfers
@@ -778,7 +800,7 @@ lvgl:
                               - obj:
                                   y: '${(400 * (k | float)) | int}'
                                   width: 100%
-                                  height: 2
+                                  height: '${(2 * (k | float) + 0.5) | int}'
                                   border_width: 0
                                   radius: 0
                                   bg_color: 0xFFFFFF
@@ -797,7 +819,7 @@ lvgl:
                                   clickable: false
                                   arc_color: 0xFFFFFF
                                   arc_opa: 30%
-                                  arc_width: 3
+                                  arc_width: '${(3 * (k | float) + 0.5) | int}'
                                   indicator:
                                     arc_opa: TRANSP
                                   knob:
@@ -1270,7 +1292,7 @@ lvgl:
                               type: FLEX
                               flex_flow: ROW
                               flex_align_cross: CENTER
-                              pad_column: 4
+                              pad_column: '${(4 * (k | float) + 0.5) | int}'
                             widgets:
                               - label: { id: lbl_rolluik_batterij_icoon, text: "\U000F0079", text_font: f_batterij, clickable: false }
                               - label: { id: lbl_rolluik_batterij, text: "", text_font: f_klein, clickable: false }
