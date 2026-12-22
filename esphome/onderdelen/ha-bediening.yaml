@@ -208,13 +208,15 @@ sensor:
 
 text_sensor:
   # Toestand van de weerentiteit (sunny, cloudy, rainy, ...), voor het
-  # weericoon op de klok "Vierkant"
+  # weericoon op de klokken "Vierkant" en "Digitaal"
   - platform: homeassistant
     id: weer_toestand
     entity_id: ${weer_entiteit}
     internal: true
     on_value:
-      - lambda: lv_label_set_text(id(lbl_v_weer), alarmklok::weer_icoon(x));
+      - lambda: |-
+          lv_label_set_text(id(lbl_v_weer), alarmklok::weer_icoon(x));
+          lv_label_set_text(id(lbl_weer), alarmklok::weer_icoon(x));
 
   # Stand van de airco/thermostaat (off, heat_cool, cool, heat, dry, fan_only)
   - platform: template

@@ -845,6 +845,13 @@ script:
           id: pagina_naar
           doel: 0
           animatie: false
+      # De wekker en de detailpagina verbergen de paginastippen; hier komen ze
+      # terug (in de nachtstand pas als die voorbij is)
+      - if:
+          condition:
+            lambda: return !id(overlay_zichtbaar);
+          then:
+            - lvgl.widget.show: pagina_indicator
 
   # ---------------------------------------------------------------------------
   #  Tegels: naam, entiteit en icoon komen uit Home Assistant
@@ -1464,8 +1471,11 @@ script:
             else
               snprintf(t, sizeof(t), "%2d\u00B0C", (int) std::lround(id(buitentemperatuur).state));
             zet(id(lbl_temperatuur), t);
-            snprintf(t, sizeof(t), nu.is_valid() ? "%02d" : "--", nu.second);
-            zet(id(lbl_seconde), t);
+            if (std::isnan(id(klimaat_huidig).state))
+              snprintf(t, sizeof(t), "--");
+            else
+              snprintf(t, sizeof(t), "%2d\u00B0C", (int) std::lround(id(klimaat_huidig).state));
+            zet(id(lbl_binnen), t);
             // Belangrijkste eerst: geen tijd, geen HA, snooze, wekker pas over meer dan een dag
             const bool geen_tijd = !nu.is_valid() && eerst >= 0;
             const bool geen_ha = !id(api_verbonden).state;
