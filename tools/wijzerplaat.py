@@ -3,7 +3,12 @@
 
     python3 tools/wijzerplaat.py
 
-Schrijft (maten voor 480x480; de klok schaalt ze met k):
+Schrijft twee sets: voor 480x480 (4" en 7") en rechtstreeks
+op 720x720 getekend (4B). ESPHome vergroot beelden niet (resize maakt ze alleen kleiner),
+dus een groter scherm heeft een eigen set nodig. Voor 720x720 staan de bestanden in
+esphome/afbeeldingen/720/ en heet de textuur wijzerplaat_textuur_720.h (756x756).
+
+Voor 480x480:
   esphome/wijzerplaat_textuur.h        grijze textuur 504x504 (128 = plaatkleur): geborstelde
                                        sunray, lichtval van linksboven, vignet, glasglans en de
                                        zachte schaduwen van de opgezette uurindexen. De klok
@@ -23,6 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 AFB = ROOT / "esphome" / "afbeeldingen"
 MAAT = 504            # textuur: dial van 480 plus 12 rand rondom (dagelijkse verschuiving)
 RAND = 12
+SETS = {"": 1, "720": 1.5}  # map/achtervoegsel -> schaal t.o.v. 480x480
 S = 4                 # supersampling voor de wijzers en het asje
 
 # Wijzers: lengte vanaf het draaipunt, halve breedte bij de voet, staart (pixels bij 480x480)
@@ -37,7 +43,8 @@ def vierkant_rand(hoek, halve):
     return dx * halve / m, dy * halve / m
 
 
-def textuur():
+def textuur(schaal=1):
+    MAAT = int(globals()["MAAT"] * schaal)
     random.seed(4)
     stralen = [random.uniform(-1, 1) for _ in range(4096)]
     c = MAAT / 2
@@ -51,36 +58,37 @@ def textuur():
             i = int((hoek + math.pi) / (2 * math.pi) * 4096) % 4096
             straal = 0.5 * stralen[i] + 0.5 * stralen[(i + 1) % 4096]
             glans = math.cos(2 * (hoek - math.radians(-135)))
-            val = (-dx - dy) / 680
-            vignet = 1 - 0.18 * min(1.0, max(abs(dx), abs(dy)) / 240) ** 3
-            f = (1 + 0.10 * val + 0.035 * straal + 0.06 * glans * min(1, r / 120)) * vignet
+            val = (-dx - dy) / (680 * schaal)
+            vignet = 1 - 0.18 * min(1.0, max(abs(dx), abs(dy)) / (240 * schaal)) ** 3
+            f = (1 + 0.10 * val + 0.035 * straal + 0.06 * glans * min(1, r / (120 * schaal))) * vignet
             px[x, y] = max(0, min(255, int(128 * f)))
     # Zachte schaduwen van de opgezette uurindexen (licht van linksboven)
     schaduw = Image.new("L", (MAAT * 2, MAAT * 2), 0)
     t = ImageDraw.Draw(schaduw)
     for uur in (1, 3, 5, 7, 9, 11):
-        x, y = vierkant_rand(uur * 30, 240 - 14)
+        x, y = vierkant_rand(uur * 30, (240 - 14) * schaal)
         r = math.hypot(x, y)
         ux, uy = x / r, y / r
         x1, y1 = (c + x) * 2, (c + y) * 2
-        x2, y2 = (c + x - ux * 30) * 2, (c + y - uy * 30) * 2
-        t.line([(x1, y1), (x2, y2)], fill=255, width=9)
-    schaduw = schaduw.filter(ImageFilter.GaussianBlur(5)).resize((MAAT, MAAT), Image.LANCZOS)
-    schaduw = ImageChops.offset(schaduw, 2, 3)
+        x2, y2 = (c + x - ux * 30 * schaal) * 2, (c + y - uy * 30 * schaal) * 2
+        t.line([(x1, y1), (x2, y2)], fill=255, width=round(9 * schaal))
+    schaduw = schaduw.filter(ImageFilter.GaussianBlur(5 * schaal)).resize((MAAT, MAAT), Image.LANCZOS)
+    schaduw = ImageChops.offset(schaduw, round(2 * schaal), round(3 * schaal))
     beeld = ImageChops.subtract(beeld, schaduw.point(lambda v: v * 60 // 255))
     # Glasglans: heel zacht lichter linksboven
     glas = Image.new("L", (MAAT, MAAT), 0)
     ImageDraw.Draw(glas).polygon([(0, 0), (MAAT * 0.62, 0), (0, MAAT * 0.62)], fill=14)
-    beeld = ImageChops.add(beeld, glas.filter(ImageFilter.GaussianBlur(60)))
+    beeld = ImageChops.add(beeld, glas.filter(ImageFilter.GaussianBlur(60 * schaal)))
     return beeld
 
 
-def wijzer(lengte, halve, staart, schaduw):
+def wijzer(lengte, halve, staart, schaduw, schaal=1):
+    S = int(globals()["S"] * 2 * schaal) / 2
     marge = SCHADUW_MARGE if schaduw else 2
     b = int(2 * (halve + marge) + 0.5)
     h = int(lengte + staart + 2 * marge + 0.5)
     px, py = b / 2, marge + lengte  # draaipunt
-    beeld = Image.new("RGBA", (b * S, h * S), (0, 0, 0, 0))
+    beeld = Image.new("RGBA", (int(b * S), int(h * S)), (0, 0, 0, 0))
     t = ImageDraw.Draw(beeld)
     punt = (px * S, (py - lengte) * S)
     achter = (px * S, (py + staart) * S)
@@ -93,10 +101,11 @@ def wijzer(lengte, halve, staart, schaduw):
         # Twee facetten: links (naar het licht) helder, rechts donkerder
         t.polygon([punt, links, achter], fill=(0xFA, 0xFA, 0xF7, 255))
         t.polygon([punt, rechts, achter], fill=(0xA4, 0xAA, 0xB5, 255))
-    return beeld.resize((b, h), Image.LANCZOS), (px, py)
+    return beeld.resize((int(b * schaal), int(h * schaal)), Image.LANCZOS), (px * schaal, py * schaal)
 
 
-def asje():
+def asje(schaal=1):
+    S = int(globals()["S"] * schaal)
     n = 32
     beeld = Image.new("RGBA", (n * S, n * S), (0, 0, 0, 0))
     schaduw = Image.new("L", (n * S, n * S), 0)
@@ -111,14 +120,17 @@ def asje():
         g = int(90 + 165 * f)
         o = (1 - f) * 2 * S
         t.ellipse([m - i - o, m - i - o, m + i - o, m + i - o], fill=(g, g, g, 255))
-    return beeld.resize((n, n), Image.LANCZOS)
+    return beeld.resize((int(n * schaal), int(n * schaal)), Image.LANCZOS)
 
 
-def main():
+def maak(naam_set, schaal):
+    AFB = globals()["AFB"] / naam_set
     AFB.mkdir(exist_ok=True)
-    tex = textuur()
+    achter = "_" + naam_set if naam_set else ""
+    tex = textuur(schaal)
+    MAAT = tex.width
     data = tex.tobytes()
-    with open(ROOT / "esphome" / "wijzerplaat_textuur.h", "w") as f:
+    with open(ROOT / "esphome" / ("wijzerplaat_textuur%s.h" % achter), "w") as f:
         f.write("#pragma once\n// Textuur van de wijzerplaat \"Vierkant\" (%dx%d, 128 = plaatkleur), gemaakt met\n" % (MAAT, MAAT))
         f.write("// tools/wijzerplaat.py: sunray, lichtval, vignet, glasglans en schaduwen van de indexen.\n")
         f.write("#include <cstdint>\n\nnamespace alarmklok {\n\n")
@@ -129,12 +141,18 @@ def main():
         f.write("};\n\n}  // namespace alarmklok\n")
     for naam, (lengte, halve, staart) in WIJZERS.items():
         for schaduw in (False, True):
-            beeld, (px, py) = wijzer(lengte, halve, staart, schaduw)
+            beeld, (px, py) = wijzer(lengte, halve, staart, schaduw, schaal)
             bestand = AFB / ("wijzer_%s%s.png" % (naam, "_schaduw" if schaduw else ""))
             beeld.save(bestand)
             print("%s: %dx%d, draaipunt %.1f,%.1f" % (bestand.name, beeld.width, beeld.height, px, py))
-    asje().save(AFB / "as.png")
-    tex.save(ROOT / "docs" / "wijzerplaat_textuur.png")
+    asje(schaal).save(AFB / "as.png")
+    if not naam_set:
+        tex.save(ROOT / "docs" / "wijzerplaat_textuur.png")
+
+
+def main():
+    for naam_set, schaal in SETS.items():
+        maak(naam_set, schaal)
 
 
 if __name__ == "__main__":

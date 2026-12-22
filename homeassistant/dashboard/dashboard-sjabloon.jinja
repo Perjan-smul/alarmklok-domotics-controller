@@ -673,20 +673,11 @@ views:
               - entity: {{ z('select', 'klokkleur') }}
               - entity: {{ z('select', 'wijzerplaat') }}
               - entity: {{ z('select', 'nachtklok') }}
-              - entity: {{ z('select', 'secondewijzer') }}
           - type: entities
             title: Klokontwerpen bij links/rechts vegen
             entities:
               - entity: {{ z('switch', 'klokontwerp_digitaal') }}
                 name: Digitaal
-              - entity: {{ z('switch', 'klokontwerp_analoog') }}
-                name: Analoog
-              - entity: {{ z('switch', 'klokontwerp_gestapeld') }}
-                name: Gestapeld
-              - entity: {{ z('switch', 'klokontwerp_info') }}
-                name: Info
-              - entity: {{ z('switch', 'klokontwerp_zon') }}
-                name: Zon
               - entity: {{ z('switch', 'klokontwerp_zwevend') }}
                 name: Zwevend
               - entity: {{ z('switch', 'klokontwerp_maan') }}

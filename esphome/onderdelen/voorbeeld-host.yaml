@@ -1,8 +1,8 @@
 # =============================================================================
-#  "Hardware" voor de computer-build (voorbeeld-4inch.yaml): het scherm wordt
-#  in het geheugen getekend (snapshot-display, ESPHome 2026.10) en als plaatje
-#  opgeslagen. Levert wat kern.yaml van een hardwarebestand verwacht, zonder
-#  echte hardware: geen touch, geen geluid, een vaste demotijd.
+#  "Hardware" voor de computer-build (voorbeeld-4inch.yaml en voorbeeld-4b.yaml):
+#  het scherm wordt in het geheugen getekend (snapshot-display, ESPHome 2026.10)
+#  en als plaatje opgeslagen. Levert wat kern.yaml van een hardwarebestand
+#  verwacht, zonder echte hardware: geen touch, geen geluid, een vaste demotijd.
 # =============================================================================
 
 substitutions:
@@ -12,6 +12,11 @@ substitutions:
   swipe_animatie: RESTORE_DEFAULT_OFF
   # 4"-klok: 480x480 (zie scherm-vierkant.yaml)
   k: "1.0"
+  maat: "480"
+  # Beelden getekend voor 480x480 (tools/wijzerplaat.py, tools/achtergrond.py)
+  beeldmap: ""
+  textuur_maat: ""
+  letter_bpp: "1"
   draaiing: "0"
   lvgl_buffer: 100%
   radio_terugval: 20s
@@ -36,7 +41,7 @@ time:
 display:
   - platform: snapshot
     id: scherm
-    dimensions: 480x480
+    dimensions: ${maat}x${maat}
     update_interval: never
 
 output:

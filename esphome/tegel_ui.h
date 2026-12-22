@@ -147,4 +147,58 @@ inline bool klik_mag(const void *ptr) {
   return indev == nullptr || lv_indev_get_gesture_dir(indev) == LV_DIR_NONE;
 }
 
+// ---- Bladerstippen ----------------------------------------------------------
+// Een donker capsuletje met stippen; de actieve is een langwerpig streepje.
+// Alleen te zien tijdens het bladeren (en na een tik op de klok), daarna
+// vervaagt het. Doorzichtig in plaats van verborgen: HIDDEN is van de
+// nachtstand, de wekker en de detailpagina.
+constexpr uint32_t STIPPEN_IN_BEELD_MS = 1500;
+constexpr uint32_t STIPPEN_VERVAGEN_MS = 400;
+
+inline void stippen_tonen(lv_obj_t *vlak) {
+  // Begint opnieuw: lv_anim_start vervangt een lopende vervaging
+  lv_obj_set_style_opa(vlak, LV_OPA_COVER, 0);
+  lv_obj_fade_out(vlak, STIPPEN_VERVAGEN_MS, STIPPEN_IN_BEELD_MS);
+}
+
+// Zet het aantal stippen en de actieve; toont ze alleen als er iets verandert.
+inline void stippen(lv_obj_t *vlak, int actief, int aantal, bool staand, float k) {
+  auto px = [k](float v) { return (int32_t) (v * k + 0.5f); };
+  const int32_t dik = px(5), lang = px(16), tussen = px(5), rand = px(6);
+  const bool nieuw = lv_obj_get_child_count(vlak) == 0;
+  if (!nieuw && (int) lv_obj_get_child_count(vlak) == aantal && actief >= 0 && actief < aantal &&
+      lv_obj_has_flag(lv_obj_get_child(vlak, actief), LV_OBJ_FLAG_USER_1))
+    return;
+  while ((int) lv_obj_get_child_count(vlak) > aantal)
+    lv_obj_delete(lv_obj_get_child(vlak, -1));
+  while ((int) lv_obj_get_child_count(vlak) < aantal) {
+    lv_obj_t *s = lv_obj_create(vlak);
+    lv_obj_remove_style_all(s);
+    lv_obj_remove_flag(s, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(s, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_radius(s, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(s, lv_color_white(), 0);
+  }
+  int32_t pos = rand;
+  for (int i = 0; i < aantal; i++) {
+    lv_obj_t *s = lv_obj_get_child(vlak, i);
+    const bool aan = i == actief;
+    const int32_t lengte = aan ? lang : dik;
+    if (aan)
+      lv_obj_add_flag(s, LV_OBJ_FLAG_USER_1);
+    else
+      lv_obj_remove_flag(s, LV_OBJ_FLAG_USER_1);
+    lv_obj_set_style_bg_opa(s, aan ? LV_OPA_COVER : LV_OPA_40, 0);
+    lv_obj_set_pos(s, staand ? rand : pos, staand ? pos : rand);
+    lv_obj_set_size(s, staand ? dik : lengte, staand ? lengte : dik);
+    pos += lengte + tussen;
+  }
+  const int32_t langs = pos - tussen + rand, dwars = dik + 2 * rand;
+  lv_obj_set_size(vlak, staand ? dwars : langs, staand ? langs : dwars);
+  if (nieuw)
+    lv_obj_set_style_opa(vlak, LV_OPA_TRANSP, 0);  // bij het opstarten niet tonen
+  else
+    stippen_tonen(vlak);
+}
+
 }  // namespace tegelui

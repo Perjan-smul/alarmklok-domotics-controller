@@ -25,6 +25,11 @@ obj:
   bg_color: 0x1D3068
   scrollable: false
   widgets:
+    # Neemt het lijnonderdeel van LVGL mee in de build; de streepjes op de
+    # plaat worden in kern.yaml getekend (lv_line_create)
+    - line:
+        points: [[0, 0], [1, 0]]
+        hidden: true
     # De plaat zelf, getekend door plaat_toepassen
     - canvas:
         id: plaat_canvas
@@ -96,7 +101,7 @@ obj:
               align: CENTER
               y: '${(-74 * (k | float)) | int}'
               text_font: f_maan_klein
-              text_letter_space: 2
+              text_letter_space: '${(2 * (k | float) + 0.5) | int}'
               text: ""
           - label:
               id: lbl_v_wekker

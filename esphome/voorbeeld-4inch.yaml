@@ -51,7 +51,8 @@ script:
     parameters:
       naam: string
     then:
-      - delay: 1500ms
+      # Lang genoeg om de bladerstippen te laten vervagen
+      - delay: 2200ms
       - snapshot.take:
           id: scherm
           filename: !lambda return naam;
@@ -74,6 +75,8 @@ script:
       kolom: int
       naam: string
     then:
+      # Telt als aanraking: anders springt hij na 30 s terug naar de klok (on_idle)
+      - lambda: lv_display_trigger_activity(nullptr);
       # Standaardvolgorde: Klok, Verlichting, Klimaat, Muziek, Scènes, Wekker
       - script.execute:
           id: pagina_naar
@@ -128,18 +131,17 @@ script:
       # ---- Klokontwerpen, 's avonds (21:15) ----
       - script.execute: {id: klokontwerp_afdruk, ontwerp: Digitaal, naam: 01-klok-digitaal}
       - script.wait: klokontwerp_afdruk
-      - script.execute: {id: klokontwerp_afdruk, ontwerp: Analoog, naam: 02-klok-analoog}
-      - script.wait: klokontwerp_afdruk
-      - script.execute: {id: klokontwerp_afdruk, ontwerp: Gestapeld, naam: 03-klok-gestapeld}
-      - script.wait: klokontwerp_afdruk
-      - script.execute: {id: klokontwerp_afdruk, ontwerp: Info, naam: 04-klok-info}
-      - script.wait: klokontwerp_afdruk
       - script.execute: {id: klokontwerp_afdruk, ontwerp: Zwevend, naam: 06-klok-zwevend}
       - script.wait: klokontwerp_afdruk
       - script.execute: {id: klokontwerp_afdruk, ontwerp: Maan, naam: 07-klok-maan}
       - script.wait: klokontwerp_afdruk
       - script.execute: {id: klokontwerp_afdruk, ontwerp: Vierkant, naam: 08-klok-vierkant}
       - script.wait: klokontwerp_afdruk
+      # Tijdens het bladeren: de stippen in beeld
+      - script.execute: aangeraakt
+      - delay: 700ms
+      - snapshot.take: {id: scherm, filename: 09-bladeren}
+      - delay: 300ms
       # Andere wijzerplaten
       - select.set: {id: wijzerplaat, option: Zilver}
       - script.execute: {id: afdruk, naam: 08b-klok-vierkant-zilver}
@@ -151,11 +153,6 @@ script:
       - script.execute: {id: afdruk, naam: 08d-klok-vierkant-zalm}
       - script.wait: afdruk
       - select.set: {id: wijzerplaat, option: Blauw}
-      # Zon overdag (10:15)
-      - script.execute: {id: demo_tijd_zetten, tijdstip: 1792656900}
-      - script.execute: {id: klokontwerp_afdruk, ontwerp: Zon, naam: 05-klok-zon}
-      - script.wait: klokontwerp_afdruk
-      - script.execute: {id: demo_tijd_zetten, tijdstip: 1792696500}
       - select.set: {id: klokontwerp, option: Digitaal}
 
       # ---- Bedieningspagina's ----
@@ -236,7 +233,10 @@ script:
       # ---- Nachtstand: Vierkant zwart en het maanscherm (23:41) ----
       - script.execute: naar_klokscherm
       - script.execute: {id: demo_tijd_zetten, tijdstip: 1792705260}
-      - lambda: id(laatste_aanraking_ms) = millis() - 60000;
+      # Lang genoeg niet aangeraakt voor de nachtstand ("Fel na aanraken")
+      - lambda: |-
+          id(laatste_aanraking_ms) =
+              millis() - (uint32_t) ((id(fel_na_aanraken).state + 1) * 60000.0f);
       - delay: 2s
       - script.execute: {id: afdruk, naam: 20-nachtstand-vierkant}
       - script.wait: afdruk

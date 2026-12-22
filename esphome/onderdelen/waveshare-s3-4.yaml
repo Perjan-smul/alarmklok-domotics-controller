@@ -30,6 +30,10 @@ substitutions:
   draaiing: "0"
   # Schermindeling (scherm-vierkant.yaml): 1.0 = 480x480
   k: "1.0"
+  # Beelden getekend voor 480x480 (tools/wijzerplaat.py, tools/achtergrond.py)
+  beeldmap: ""
+  textuur_maat: ""
+  letter_bpp: "1"
   lvgl_buffer: 25%
   # Zwakste stand van de backlight (V4, PWM 0-247, hoger = zwakker): de
   # LED-driver gaat bij PWM 239 al uit (gemeten). 1 % helderheid wordt deze

@@ -1,16 +1,23 @@
 #!/bin/sh
-# Echte schermafdrukken van de 4"-klok, op de computer (zie esphome/voorbeeld-4inch.yaml).
-#   tools/afdrukken.sh [uitvoermap]      standaard: docs/screenshots/4inch
+# Echte schermafdrukken van de 4"-klok of de 4B, op de computer (zie esphome/voorbeeld-4inch.yaml
+# en esphome/voorbeeld-4b.yaml).
+#   tools/afdrukken.sh                                     4" (480x480), docs/screenshots/4inch
+#   tools/afdrukken.sh docs/screenshots/4b voorbeeld-4b    4B (720x720)
 # ESPHOME_PCH_ENABLE=0: met de precompiled header bouwt ESPHome 2026.10 niet voor
 # de computer zodra er een tijdzone is (logger_host.cpp botst met esphome::time).
 set -e
 cd "$(dirname "$0")/.."
 UIT="${1:-docs/screenshots/4inch}"
+VOORBEELD="${2:-voorbeeld-4inch}"
+case "$VOORBEELD" in
+  voorbeeld-4inch) NAAM=alarmklok-voorbeeld ;;
+  *) NAAM="alarmklok-$VOORBEELD" ;;
+esac
 BMP="$(mktemp -d)"
 ESPHOME="${ESPHOME:-esphome}"
-(cd esphome && ESPHOME_PCH_ENABLE=0 "$ESPHOME" compile voorbeeld-4inch.yaml)
+(cd esphome && ESPHOME_PCH_ENABLE=0 "$ESPHOME" compile "$VOORBEELD.yaml")
 (cd esphome && ESPHOME_SNAPSHOT_DIR="$BMP" timeout 300 \
-  ./.esphome/build/alarmklok-voorbeeld/.pioenvs/alarmklok-voorbeeld/program > "$BMP/log.txt" 2>&1) || {
+  "./.esphome/build/$NAAM/.pioenvs/$NAAM/program" > "$BMP/log.txt" 2>&1) || {
   tail -20 "$BMP/log.txt"; exit 1; }
 python3 tools/afdrukken.py "$BMP" "$UIT"
 rm -rf "$BMP"

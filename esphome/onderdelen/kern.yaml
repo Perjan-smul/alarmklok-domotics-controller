@@ -42,7 +42,7 @@ esphome:
   includes:
     - ../alarmklok.h
     - ../maan_textuur.h
-    - ../wijzerplaat_textuur.h
+    - ../wijzerplaat_textuur${textuur_maat}.h
     - ../tegel_ui.h
   on_boot:
     # Vóór de verbinding met Home Assistant: zeg welke entiteiten de tegels
@@ -113,14 +113,11 @@ globals:
   - id: nachtstand
     type: bool
     initial_value: "false"
-  # Welk klokontwerp er nu in beeld is (0-7, ook in de nachtstand); alleen dat
+  # Welk klokontwerp er nu in beeld is (0-3, ook in de nachtstand); alleen dat
   # ontwerp wordt elke seconde bijgewerkt
   - id: zichtbaar_ontwerp
     type: int
     initial_value: "0"
-  - id: seconde_tonen
-    type: bool
-    initial_value: "false"
   # De plaat van Vierkant staat op zwart voor de nachtklok
   - id: plaat_nacht
     type: bool
@@ -189,7 +186,7 @@ time:
     on_time_sync:
       - script.execute: tijd_gesynchroniseerd
 
-# Zon voor het klokontwerp Zon (plaats: breedtegraad/lengtegraad)
+# Zonsondergang voor de nachtstand (plaats: breedtegraad/lengtegraad)
 sun:
   id: zon
   time_id: klok
@@ -251,18 +248,6 @@ select:
             - script.execute: ui_synchroniseren
 
   # Swipe omlaag/omhoog op de klok wisselt hiertussen
-  # Secondewijzer op de klok Analoog: elke seconde opnieuw tekenen kost
-  # rekenwerk; standaard alleen 20 s na een aanraking
-  - platform: template
-    id: secondewijzer
-    name: Secondewijzer
-    icon: mdi:timer-outline
-    entity_category: config
-    optimistic: true
-    restore_value: true
-    options: [Altijd, Bij aanraken, Uit]
-    initial_option: Bij aanraken
-
   - platform: template
     id: klokontwerp
     name: Klokontwerp
@@ -271,10 +256,6 @@ select:
     restore_value: true
     options:
       - Digitaal
-      - Analoog
-      - Gestapeld
-      - Info
-      - Zon
       - Zwevend
       - Maan
       - Vierkant
@@ -603,11 +584,6 @@ script:
   - id: elke_minuut
     then:
       - script.execute: controleer_wekker
-      - if:
-          condition:
-            lambda: return id(ui_klaar) && id(klokontwerp).active_index().value_or(0) == 4;
-          then:
-            - script.execute: zon_bijwerken
       # Elk uur de maanfase opnieuw tekenen (verandert langzaam)
       - if:
           condition:
@@ -1038,6 +1014,12 @@ script:
     then:
       - lambda: id(laatste_aanraking_ms) = millis();
       - script.execute: helderheid_regelen
+      # Op de klok laat een tik even zien dat je kunt bladeren
+      - lambda: |-
+          if (id(pag_index) == 0) {
+            tegelui::stippen_tonen(id(pagina_indicator));
+            tegelui::stippen_tonen(id(ontwerp_stippen));
+          }
 
   # ---------------------------------------------------------------------------
   #  Klokontwerpen (swipe omlaag/omhoog op de klok)
@@ -1049,9 +1031,9 @@ script:
           int keuze = id(klokontwerp).active_index().value_or(0);
           const int nacht = id(overlay_zichtbaar) ? id(nachtklok).active_index().value_or(0) : -1;
           if (nacht == 0)
-            keuze = 7;
+            keuze = 3;
           else if (nacht == 1)
-            keuze = 6;
+            keuze = 2;
           // Vierkant zwart: zwarte plaat en de kleine maan boven de datum
           if ((nacht == 0) != id(plaat_nacht)) {
             id(plaat_nacht) = nacht == 0;
@@ -1061,21 +1043,18 @@ script:
             lv_obj_clear_flag(id(v_maan_canvas), LV_OBJ_FLAG_HIDDEN);
           else
             lv_obj_add_flag(id(v_maan_canvas), LV_OBJ_FLAG_HIDDEN);
-          lv_obj_t *ontwerpen[] = {id(ontwerp_digitaal), id(ontwerp_analoog), id(ontwerp_gestapeld),
-                                   id(ontwerp_info), id(ontwerp_zon), id(ontwerp_zwevend),
-                                   id(ontwerp_maan), id(ontwerp_vierkant)};
-          for (int i = 0; i < 8; i++) {
+          lv_obj_t *ontwerpen[] = {id(ontwerp_digitaal), id(ontwerp_zwevend), id(ontwerp_maan),
+                                   id(ontwerp_vierkant)};
+          for (int i = 0; i < 4; i++) {
             if (i == keuze)
               lv_obj_clear_flag(ontwerpen[i], LV_OBJ_FLAG_HIDDEN);
             else
               lv_obj_add_flag(ontwerpen[i], LV_OBJ_FLAG_HIDDEN);
           }
-          lv_label_set_text(id(lbl_ontwerp_stippen),
-                            alarmklok::stippen(id(klokontwerp).active_index().value_or(0), 8, "${ontwerp_scheiding}").c_str());
+          // Naast elkaar op het vierkante scherm, onder elkaar op het liggende
+          tegelui::stippen(id(ontwerp_stippen), id(klokontwerp).active_index().value_or(0), 4, ${liggend}, ${k});
           id(zichtbaar_ontwerp) = keuze;
-          if (keuze == 4)
-            id(zon_bijwerken).execute();
-          if (keuze == 6)
+          if (keuze == 2)
             id(maan_tekenen).execute();
       # Het nieuwe ontwerp meteen goed (scherm_bijwerken slaat verborgen ontwerpen over)
       - script.execute: scherm_bijwerken
@@ -1144,24 +1123,20 @@ script:
           // buiten het verschoven vlak doorlopen (geen zwarte rand)
           lv_obj_add_flag(id(klok_vlak), LV_OBJ_FLAG_OVERFLOW_VISIBLE);
           lv_obj_set_pos(id(klok_vlak), dx, dy);
-          // De donkere hemel van "Zon" en "Maan" ook rondom laten doorlopen,
-          // anders licht na de verschuiving een rand van de pagina-achtergrond
-          // op. Zon: de lucht (met verloop) groter maken. Maan: een rand in
-          // dezelfde kleur buiten het vlak (outline).
+          // De effen achtergrond van "Digitaal" en "Maan" ook rondom laten
+          // doorlopen, anders licht na de verschuiving een rand van de
+          // pagina-achtergrond op: een rand in dezelfde kleur (outline)
           const int m = max_schuif + 2;
-          lv_obj_update_layout(id(klok_vlak));
-          lv_obj_add_flag(id(ontwerp_zon), LV_OBJ_FLAG_OVERFLOW_VISIBLE);
-          lv_obj_set_pos(id(zon_lucht), -m, -m);
-          lv_obj_set_size(id(zon_lucht), lv_obj_get_width(id(ontwerp_zon)) + 2 * m,
-                          lv_obj_get_height(id(ontwerp_zon)) + 2 * m);
-          lv_obj_set_style_outline_width(id(ontwerp_maan), m, 0);
-          lv_obj_set_style_outline_pad(id(ontwerp_maan), 0, 0);
-          lv_obj_set_style_outline_color(id(ontwerp_maan), lv_color_hex(0x000000), 0);
-          lv_obj_set_style_outline_opa(id(ontwerp_maan), LV_OPA_COVER, 0);
+          for (lv_obj_t *o : {id(ontwerp_digitaal), id(ontwerp_maan)}) {
+            lv_obj_set_style_outline_width(o, m, 0);
+            lv_obj_set_style_outline_pad(o, 0, 0);
+            lv_obj_set_style_outline_color(o, lv_obj_get_style_bg_color(o, LV_PART_MAIN), 0);
+            lv_obj_set_style_outline_opa(o, LV_OPA_COVER, 0);
+          }
           // LVGL tekent een object alleen in zijn eigen vlak (plus de
-          // "ext draw size"); wat erbuiten doorloopt (Vierkant: 12 px, Zon en
-          // Maan: m) zou in de strook naast het verschoven vlak wegvallen.
-          // Dus het klokvlak en het Zon-vlak een marge geven.
+          // "ext draw size"); wat erbuiten doorloopt (Vierkant: 12 px,
+          // Digitaal en Maan: m) zou in de strook naast het verschoven vlak wegvallen.
+          // Dus het klokvlak een marge geven.
           static bool marge_gezet = false;
           if (!marge_gezet) {
             marge_gezet = true;
@@ -1170,10 +1145,8 @@ script:
               lv_event_set_ext_draw_size(e, (int32_t) (intptr_t) lv_event_get_user_data(e));
             };
             lv_obj_add_event_cb(id(klok_vlak), cb, LV_EVENT_REFR_EXT_DRAW_SIZE, (void *) marge);
-            lv_obj_add_event_cb(id(ontwerp_zon), cb, LV_EVENT_REFR_EXT_DRAW_SIZE, (void *) marge);
           }
           lv_obj_refresh_ext_draw_size(id(klok_vlak));
-          lv_obj_refresh_ext_draw_size(id(ontwerp_zon));
           lv_obj_invalidate(lv_obj_get_parent(id(klok_vlak)));
 
   - id: maan_tekenen
@@ -1269,7 +1242,7 @@ script:
               // Gedrukt minuutstreepje
               lv_obj_t *lijn = lv_line_create(vlak);
               lv_line_set_points(lijn, p, 2);
-              lv_obj_set_style_line_width(lijn, 1, 0);
+              lv_obj_set_style_line_width(lijn, (int) (1.0f * s + 0.5f), 0);
               continue;
             }
             // Opgezette uurindex: twee helften naast elkaar, de kant naar het
@@ -1380,7 +1353,7 @@ script:
             lv_obj_remove_flag(s, LV_OBJ_FLAG_CLICKABLE);
           }
 
-  # Klokkleur op de cijfers (Digitaal, Gestapeld, Info, Zon), de wijzers en Zwevend
+  # Klokkleur op de cijfers (Digitaal, Zwevend)
   - id: klokkleur_toepassen
     then:
       - lvgl.style.update:
@@ -1390,37 +1363,15 @@ script:
           const uint32_t kleur = alarmklok::klok_kleur(id(klokkleur).current_option().str());
           lv_obj_set_style_text_color(id(lbl_f_uur), lv_color_hex(kleur), 0);
           lv_obj_set_style_text_color(id(lbl_f_min), lv_color_hex(alarmklok::meng(kleur, 0xFFFFFF, 0.45f)), 0);
-          lv_obj_set_style_line_color(id(wijzer_uur)->obj, lv_color_hex(kleur), 0);
-          lv_obj_set_style_line_color(id(wijzer_minuut)->obj, lv_color_hex(kleur), 0);
+      # Digitaal: "Wit" is het koele wit van een lcd
+      - lvgl.style.update:
+          id: lcd_aan
+          text_color: !lambda return lv_color_hex(alarmklok::lcd_kleur(id(klokkleur).current_option().str()));
+      - lvgl.style.update:
+          id: lcd_vak
+          bg_color: !lambda return lv_color_hex(alarmklok::lcd_kleur(id(klokkleur).current_option().str()));
 
-  # Ontwerp Zon: luchtkleur uit de zonnehoogte, zon of maan op de boog
-  - id: zon_bijwerken
-    then:
-      - lambda: |-
-          auto nu = id(klok).now();
-          if (!nu.is_valid())
-            return;
-          uint32_t boven, onder;
-          alarmklok::lucht_kleur(id(zon).elevation(), boven, onder);
-          lv_obj_set_style_bg_color(id(zon_lucht), lv_color_hex(boven), 0);
-          lv_obj_set_style_bg_grad_color(id(zon_lucht), lv_color_hex(onder), 0);
-          auto op = id(zon).sunrise(-0.833);
-          auto ondergang = id(zon).sunset(-0.833);
-          const int op_min = op.has_value() ? op->hour * 60 + op->minute : 7 * 60;
-          const int onder_min = ondergang.has_value() ? ondergang->hour * 60 + ondergang->minute : 19 * 60;
-          bool dag;
-          const float f = alarmklok::zon_fractie(nu.hour * 60 + nu.minute, op_min, onder_min, dag);
-          const int cx = lv_obj_get_x(id(zon_boog)) + lv_obj_get_width(id(zon_boog)) / 2;
-          const int cy = lv_obj_get_y(id(zon_boog)) + lv_obj_get_height(id(zon_boog)) / 2;
-          const int r = lv_obj_get_width(id(zon_boog)) / 2;
-          int x, y;
-          alarmklok::boog_punt(f, cx, cy, r, x, y);
-          const int d = lv_obj_get_width(id(zon_bol));
-          lv_obj_set_pos(id(zon_bol), x - d / 2, y - d / 2);
-          lv_obj_set_style_bg_color(id(zon_bol), lv_color_hex(dag ? 0xFFD36B : 0xDDE3EE), 0);
-          lv_obj_set_style_shadow_color(id(zon_bol), lv_color_hex(dag ? 0xFFB347 : 0x8FA3C8), 0);
-
-  # Stippen onderaan: op welke pagina ben je?
+  # Tijd, datum, wekker en temperatuur op het klokontwerp dat in beeld is
   - id: scherm_bijwerken
     then:
       - lambda: |-
@@ -1487,56 +1438,57 @@ script:
                                                       t->hour, t->minute).c_str());
           }
 
-          // Digitaal
+          // Digitaal (lcd): onderin alleen cijfers, de dag van de wekker eronder
           if (o == 0) {
-          zet(id(lbl_tijd), tijd.c_str());
-          zet(id(lbl_datum), datum.c_str());
-          zet(id(lbl_temperatuur), temp);
-          zet(id(lbl_wekker_info), wekker);
-          zet(id(lbl_verbinding),
-              id(api_verbonden).state ? "" : "Geen verbinding met Home Assistant");
-          }
-          // Analoog (de wijzers worden hieronder gezet)
-          if (o == 1) {
-          zet(id(lbl_a_tijd), tijd.c_str());
-          zet(id(lbl_a_datum), datum.c_str());
-          zet(id(lbl_a_temp), temp);
-          zet(id(lbl_a_wekker), wekker);
-          }
-          // Gestapeld
-          if (o == 2) {
-          zet(id(lbl_s_uur), tijd.substr(0, 2).c_str());
-          zet(id(lbl_s_min), tijd.substr(3, 2).c_str());
-          zet(id(lbl_s_datum), datum.c_str());
-          zet(id(lbl_s_wekker), wekker);
-          }
-          // Info
-          if (o == 3) {
-          zet(id(lbl_i_tijd), tijd.c_str());
-          zet(id(lbl_i_datum), datum.c_str());
-          zet(id(lbl_i_temp), temp[0] ? temp : "--");
-          zet(id(lbl_i_wekker), wekker);
-          char wakeup[32];
-          if (id(wakeup_minuten).state > 0)
-            snprintf(wakeup, sizeof(wakeup), "%.0f min vooraf", id(wakeup_minuten).state);
-          else
-            snprintf(wakeup, sizeof(wakeup), "Uit");
-          zet(id(lbl_i_wakeup), wakeup);
-          }
-          // Zon
-          if (o == 4) {
-          zet(id(lbl_z_tijd), tijd.c_str());
-          zet(id(lbl_z_datum), datum.c_str());
-          zet(id(lbl_z_wekker), wekker);
+            zet(id(lbl_tijd), tijd.c_str());
+            std::string hoofd = datum;
+            for (auto &c : hoofd)
+              c = toupper((unsigned char) c);
+            zet(id(lbl_datum), hoofd.c_str());
+            char t[16] = "";
+            const bool snooze = id(snoozet) && id(snooze_tot) > 0;
+            if (snooze) {
+              auto s = ESPTime::from_epoch_local(id(snooze_tot));
+              snprintf(t, sizeof(t), "%02d:%02d", s.hour, s.minute);
+            } else if (nu.is_valid() && eerst >= 0) {
+              const auto *w_tijd = id(wekker_tijd_lijst)[eerst];
+              snprintf(t, sizeof(t), "%02d:%02d", w_tijd->hour, w_tijd->minute);
+            }
+            zet(id(lbl_wekker_info), t);
+            // Wekker uit: het belletje dooft
+            const lv_opa_t opa = t[0] ? LV_OPA_COVER : LV_OPA_20;
+            if (lv_obj_get_style_bg_opa(id(lcd_wekker_vak), LV_PART_MAIN) != opa)
+              lv_obj_set_style_bg_opa(id(lcd_wekker_vak), opa, 0);
+            if (std::isnan(id(buitentemperatuur).state))
+              snprintf(t, sizeof(t), "--");
+            else
+              snprintf(t, sizeof(t), "%2d\u00B0C", (int) std::lround(id(buitentemperatuur).state));
+            zet(id(lbl_temperatuur), t);
+            snprintf(t, sizeof(t), nu.is_valid() ? "%02d" : "--", nu.second);
+            zet(id(lbl_seconde), t);
+            // Belangrijkste eerst: geen tijd, geen HA, snooze, wekker pas over meer dan een dag
+            const bool geen_tijd = !nu.is_valid() && eerst >= 0;
+            const bool geen_ha = !id(api_verbonden).state;
+            const char *onder = "";
+            if (geen_tijd)
+              onder = wekker;
+            else if (geen_ha)
+              onder = "Geen verbinding met Home Assistant";
+            else if (snooze || (eerst >= 0 && eerst_minuten >= 1440))
+              onder = wekker;
+            zet(id(lbl_verbinding), onder);
+            const lv_color_t kleur = lv_color_hex(geen_tijd || geen_ha ? 0xE05050 : 0x7C8390);
+            if (!lv_color_eq(lv_obj_get_style_text_color(id(lbl_verbinding), LV_PART_MAIN), kleur))
+              lv_obj_set_style_text_color(id(lbl_verbinding), kleur, 0);
           }
           // Zwevend
-          if (o == 5) {
+          if (o == 1) {
           zet(id(lbl_f_uur), tijd.substr(0, 2).c_str());
           zet(id(lbl_f_min), tijd.substr(3, 2).c_str());
           zet(id(lbl_f_info), wekker);
           }
           // Maan
-          if (o == 6) {
+          if (o == 2) {
           zet(id(lbl_m_tijd), tijd.c_str());
           {
             // Binnen (thermostaat) en buiten, rechtsboven
@@ -1554,7 +1506,7 @@ script:
           zet(id(lbl_m_wekker), wekker);
           }
           // Vierkant: korte datum ("DONDERDAG 22") en de wekker
-          if (o == 7) {
+          if (o == 3) {
           {
             std::string kort = datum.substr(0, datum.rfind(' '));
             for (auto &c : kort)
@@ -1577,38 +1529,9 @@ script:
           }
           // Wekker gaat af
           zet(id(lbl_tijd_alarm), tijd.c_str());
-      # Analoog: wijzers; de secondewijzer volgens de instelling "Secondewijzer"
-      - lambda: |-
-          const std::string keuze = id(secondewijzer).current_option().str();
-          const bool tonen = keuze == "Altijd" ||
-              (keuze == "Bij aanraken" && millis() - id(laatste_aanraking_ms) < 20000);
-          if (tonen)
-            lv_obj_clear_flag(id(wijzer_seconde)->obj, LV_OBJ_FLAG_HIDDEN);
-          else
-            lv_obj_add_flag(id(wijzer_seconde)->obj, LV_OBJ_FLAG_HIDDEN);
-          id(seconde_tonen) = tonen;
       - if:
           condition:
-            lambda: return id(klok).now().is_valid() && id(pag_index) == 0 && id(zichtbaar_ontwerp) == 1;
-          then:
-            - lvgl.indicator.update:
-                id: wijzer_uur
-                value: !lambda |-
-                  auto nu = id(klok).now();
-                  return (nu.hour % 12) * 60 + nu.minute;
-            - lvgl.indicator.update:
-                id: wijzer_minuut
-                value: !lambda return id(klok).now().minute;
-            - if:
-                condition:
-                  lambda: return id(seconde_tonen);
-                then:
-                  - lvgl.indicator.update:
-                      id: wijzer_seconde
-                      value: !lambda return id(klok).now().second;
-      - if:
-          condition:
-            lambda: return id(klok).now().is_valid() && id(pag_index) == 0 && id(zichtbaar_ontwerp) == 7;
+            lambda: return id(klok).now().is_valid() && id(pag_index) == 0 && id(zichtbaar_ontwerp) == 3;
           then:
             # Vierkant: wijzers (beelden) draaien, in tienden van graden; per minuut
             - lambda: |-
@@ -1725,7 +1648,7 @@ script:
                 then:
                   - lambda: id(overlay_zichtbaar) = true;
                   - script.execute: naar_klokscherm
-                  - lvgl.widget.hide: [pagina_indicator, lbl_ontwerp_stippen]
+                  - lvgl.widget.hide: [pagina_indicator, ontwerp_stippen]
                   - lvgl.widget.show: wek_laag
                   # Maanscherm of rood filter over alles (zoals StandBy)
                   - script.execute: nacht_stijl
@@ -1736,7 +1659,7 @@ script:
                 then:
                   - lambda: id(overlay_zichtbaar) = false;
                   - lvgl.widget.hide: wek_laag
-                  - lvgl.widget.show: lbl_ontwerp_stippen
+                  - lvgl.widget.show: ontwerp_stippen
                   - script.execute: nacht_stijl
                   - if:
                       condition:

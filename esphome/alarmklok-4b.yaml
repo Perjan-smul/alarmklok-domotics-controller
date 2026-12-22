@@ -16,6 +16,9 @@
 substitutions:
   name: alarmklok-4b
   friendly_name: Alarmklok 4B
+  # Muziekpagina en radioknoppen: de speaker van deze klok zelf. Beginwaarde;
+  # daarna aan te passen in HA (Mediaspeler)
+  mediaspeler: media_player.alarmklok_4b_speaker
   # Chiprevisie van je bord: "false" = v3.x (nieuw), "true" = v1.x. Staat in de melding
   # bij het flashen: "Chip type: ESP32-P4 (revision v3.1)". Zie README, "4B".
   vroege_chip: "false"

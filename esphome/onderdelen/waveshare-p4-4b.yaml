@@ -35,6 +35,11 @@ substitutions:
   swipe_animatie: RESTORE_DEFAULT_ON
   # Schermindeling (scherm-vierkant.yaml): 1.5 = 720x720
   k: "1.5"
+  # Beelden getekend op 720x720 (tools/wijzerplaat.py, tools/achtergrond.py)
+  beeldmap: "/720"
+  textuur_maat: "_720"
+  # Letters, cijfers en iconen met zachte randen
+  letter_bpp: "4"
   draaiing: "0"
   lvgl_buffer: 100%
 

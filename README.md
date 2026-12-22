@@ -27,15 +27,16 @@ maar zijn **nog niet op de echte borden getest**; zie [Bekende aandachtspunten](
 | Gebaar | Wat gebeurt er |
 |---|---|
 | **Omhoog/omlaag swipen** | Bladeren tussen de klok en de pagina's die je in HA kiest (standaard Verlichting → Klimaat → Muziek → Scènes → Wekker; op de 7" en 4B ook Camera) |
-| **Links/rechts swipen op de klok** | Ander klokontwerp: Digitaal, Analoog, Gestapeld, Info, Zon, Zwevend, Maan of Vierkant (alleen de ontwerpen die in HA aan staan). De keuze wordt onthouden. |
+| **Links/rechts swipen op de klok** | Ander klokontwerp: Digitaal, Zwevend, Maan of Vierkant (alleen de ontwerpen die in HA aan staan). De keuze wordt onthouden. |
 | **Lang drukken op de klok** | Volgende klokkleur (wit, warm, oranje, rood, roze, paars, blauw, groen), zoals StandBy op de iPhone |
 | **Tik op een lamp** | Aan/uit |
 | **Links/rechts slepen over een lamp** (indeling *Rijen*) | Dimmen: de rij vult zich tot de helderheid; loslaten stuurt het naar HA |
 | **Lang drukken op een lamp** | Detailpagina: groot icoon, status, schuif voor helderheid (of positie/snelheid) en knoppen Aan/Uit. Terug met de pijl. |
 | 30 s niets aanraken | Terug naar de klok |
 
-De stippen rechts geven aan op welke pagina je bent; de stippen onderaan op de
-klok geven aan welk klokontwerp actief is. Je kunt het ontwerp ook vanuit Home
+Tijdens het bladeren verschijnen er even stippen: rechts zie je op welke pagina
+je bent, onderaan (op de klok) welk klokontwerp actief is. Na anderhalve
+seconde vervagen ze. Een tik op de klok laat ze ook even zien. Je kunt het ontwerp ook vanuit Home
 Assistant kiezen met `select.alarmklok_klokontwerp`.
 
 De 4" heeft de stijl van een donker HA-dashboard: glaskaarten op een
@@ -55,15 +56,16 @@ LVGL-configuratie op de computer gemaakt (`tools/afdrukken.sh`, zie
 
 ![Alle schermen van de 4"-klok](docs/screenshots/4inch/overzicht.png)
 
-De losse afdrukken staan in `docs/screenshots/4inch/`. De tabel hieronder
+En dezelfde schermen op de **4B** (720×720, met eigen beelden en zachte
+letterranden):
+
+![Alle schermen van de 4B](docs/screenshots/4b/overzicht.png)
+
+De losse afdrukken staan in `docs/screenshots/4inch/` en `docs/screenshots/4b/`. De tabel hieronder
 toont oudere ontwerpweergaven van de 7".
 
 | | |
 |---|---|
-| ![Digitaal](docs/screenshots/01-klok-digitaal.png) | ![Analoog](docs/screenshots/02-klok-analoog.png) |
-| **Digitaal:** grote tijd, datum, temperatuur, volgende wekker | **Analoog:** wijzerplaat met secondewijzer, info ernaast |
-| ![Gestapeld](docs/screenshots/03-klok-gestapeld.png) | ![Info](docs/screenshots/04-klok-info.png) |
-| **Gestapeld:** uren boven minuten, zoals StandBy | **Info:** tijd met kaarten voor weer, wekker en wake-up light |
 | ![Verlichting](docs/screenshots/05-verlichting.png) | ![Klimaat](docs/screenshots/06-klimaat.png) |
 | **Verlichting:** 6 tegels met status ("Aan · 80%") en schakelaartje, plus een dimmerkaart | **Klimaat & rolluik:** thermostaatkaart met − / + en rolluikkaart (vulling = positie) |
 | ![Muziek](docs/screenshots/07-muziek.png) | ![Scènes](docs/screenshots/08-scenes.png) |
@@ -85,8 +87,8 @@ Verder:
   vanaf zonsondergang (schakelaar *Nachtstand vanaf zonsondergang*, standaard
   aan; uit = vanaf *Nachtstand vanaf*) tot *Nachtstand tot*, en desgewenst ook als het donker is in de
   kamer (lichtsensor uit Home Assistant), wordt het scherm gedimd en kleurt
-  een rood filter álles rood: cijfers, wijzers, iconen en de lucht van het
-  ontwerp Zon, zoals de nachtstand van StandBy. De eerste tik wekt alleen het
+  een rood filter álles rood: cijfers, wijzers en
+  iconen, zoals de nachtstand van StandBy. De eerste tik wekt alleen het
   scherm, zodat je in het donker niet per ongeluk een lamp aanzet. Na een
   aanraking blijft het scherm *Fel na aanraken* minuten fel en bedienbaar
   (standaard 30; 0 = nooit dimmen). Welke klok
@@ -115,13 +117,16 @@ Verder:
   met *Nachtklok* op *Maan*. De maantextuur is gemaakt met `tools/maan_textuur.py` uit de
   maankaart van [NASA's Scientific Visualization Studio](https://svs.gsfc.nasa.gov/4720)
   (Lunar Reconnaissance Orbiter, publiek domein).
-- **Klokontwerpen in StandBy-stijl:** *Zon*
-  ([screenshot](docs/screenshots/13-klok-zon.png)) laat de zon (of 's nachts
-  de maan) over een boog lopen tussen zonsopkomst en -ondergang, en de lucht
-  kleurt mee van nachtblauw via ochtendrood naar dagblauw. *Zwevend*
-  ([screenshot](docs/screenshots/14-klok-zwevend.png)) toont dikke ronde
-  cijfers in de klokkleur. Zet je eigen plaats in `instellingen.yaml`
-  (`breedtegraad`, `lengtegraad`) voor de juiste zonstand.
+- **Digitaal** ([screenshot](docs/screenshots/4b/01-klok-digitaal.png)): een
+  lcd-wekker met dikke 7-segmentcijfers op een donkerpaars venster, waarin de
+  gedoofde segmenten vaag zichtbaar blijven. Onderin de volgende wekker, de
+  buitentemperatuur en de seconden. Gaat de wekker pas over meer dan een dag,
+  dan staat de dag onder het venster; daar staan ook de waarschuwingen. De
+  kleur volgt *Klokkleur*. Het lettertype maakt `tools/lcd_letters.py`.
+- **Zwevend** ([screenshot](docs/screenshots/4b/06-klok-zwevend.png)): dikke
+  ronde cijfers in de klokkleur.
+- **Zonsondergang:** zet je eigen plaats in `instellingen.yaml`
+  (`breedtegraad`, `lengtegraad`) voor de nachtstand vanaf zonsondergang.
 - **Drie wekkers:** elk met een eigen tijd, aan/uit en dagen: elke dag,
   werkdagen, weekend, één vaste dag (bijvoorbeeld alleen dinsdag) of
   **eenmalig** (gaat één keer af en zet zichzelf daarna uit). Kies op de
@@ -198,11 +203,14 @@ esphome/
   alarmklok.h                    Hulpfuncties in C++ (datum, wekdagen, volgende wekker, iconen, maanfase)
   maan_textuur.h                 De maan in grijstinten (gemaakt met tools/maan_textuur.py)
   wijzerplaat_textuur.h          Plaat van de klok Vierkant (gemaakt met tools/wijzerplaat.py)
-  afbeeldingen/                  Wijzers en asje van de klok Vierkant
+  wijzerplaat_textuur_720.h      Dezelfde plaat, getekend voor de 4B
+  afbeeldingen/                  Achtergrond, wijzers en asje (480x480); in 720/ die van de 4B
+  lettertypen/                   Lcd-cijfers van de klok Digitaal (gemaakt met tools/lcd_letters.py)
   secrets.yaml.example           Voorbeeld voor je wifi-gegevens en sleutels
   alarmklok-4b.yaml              De 4B-klok zonder spraak (dit flash je eerst)
   alarmklok-4b-spraak.yaml       De 4B-klok met spraakassistent
   voorbeeld-4inch.yaml           De 4"-schermen op de computer, voor schermafdrukken
+  voorbeeld-4b.yaml              De 4B-schermen op de computer (720x720)
   onderdelen/
     kern.yaml                    Wekkers, instellingen en logica (gedeeld door alle klokken)
     esp.yaml                     Wifi, internettijd, updates en diagnose (alleen op de ESP32)
@@ -225,10 +233,11 @@ esphome/
     tegel.yaml                   Eén bedieningstegel op het scherm
     tegel-instellingen.yaml      Naam, entiteit en icoon van een tegel (in te stellen vanuit HA)
     detail-pagina.yaml           Detailpagina bij lang drukken op een tegel
+    klok-lcd.yaml                Klokontwerp Digitaal: lcd-wekker met 7-segmentcijfers
     klok-vierkant.yaml           Klokontwerp Vierkant: analoge klok over het hele scherm
     radio-knop.yaml              Eén radiozender-knop
 installeren/                     Eén bestand per klok voor de ESPHome-add-on (haalt de rest van GitHub)
-docs/screenshots/                Ontwerpweergaven (7") en in 4inch/ echte afdrukken van de 4"
+docs/screenshots/                Ontwerpweergaven (7") en in 4inch/ en 4b/ echte afdrukken
 homeassistant/
   packages/alarmklok.yaml        Automations: wake-up light, radio, goedemorgen
   dashboard-kaart.yaml           Kaart voor je HA-dashboard
@@ -492,7 +501,7 @@ voor de regel `bluetooth: !include onderdelen/bluetooth-proxy.yaml`.
 | `number.alarmklok_helderheid_overdag` / `_s_nachts` | Schermhelderheid |
 | `number.alarmklok_fel_na_aanraken` | Nachtstand: zoveel minuten na een aanraking fel (standaard 30, substitution `fel_na_aanraken`; 0 = nooit dimmen) |
 | `light.alarmklok_schermhelderheid` | Backlight rechtstreeks |
-| `select.alarmklok_klokontwerp` | Digitaal / Analoog / Gestapeld / Info / Zon / Zwevend / Maan / Vierkant |
+| `select.alarmklok_klokontwerp` | Digitaal / Zwevend / Maan / Vierkant |
 | `select.alarmklok_nachtklok` | Klok in de nachtstand: Vierkant zwart (vierkante klok, zwarte plaat, kleine maan) / Maan (maanscherm) / Rood filter (eigen ontwerp onder een rood filter) |
 | `sensor.alarmklok_wekker_status` | Wacht / Gaat af / Snooze |
 | `button.alarmklok_snooze`, `button.alarmklok_wekker_stoppen`, `button.alarmklok_wekker_testen` | Bediening op afstand |
@@ -535,7 +544,6 @@ Installatie, stap 4).
 | *Kleurthema* | Donker, Zwart, Blauw of Warm: achtergrond van pagina's, kaarten en tegels |
 | *Accentkleur* | Kleur van de accenten op de klok (datum, tweede tijd, ...) |
 | *Klokontwerp Digitaal* … *Vierkant* | Welke ontwerpen meedoen bij links/rechts swipen op de klok (allemaal uit = allemaal mee) |
-| *Secondewijzer* | Op de klok Analoog: Altijd, Bij aanraken (standaard, 20 s na een aanraking) of Uit. Elke seconde de wijzer tekenen kost rekenwerk. |
 | *Swipe-animatie* | Aan: de pagina schuift mee. Uit: de nieuwe pagina staat er meteen, veel sneller op de 4" (daar standaard uit) |
 | *Thermostaat*, *Rolluik*, *Rolluik batterij*, *Mediaspeler*, *Dimlamp*, *Dimlamp naam* | De entiteiten op Klimaat, Muziek en de dimmerkaart (leeg *Dimlamp* = geen dimmerkaart) |
 | *Camera*, *Deurbel*, *Camera verversen* (7" en 4B) | Camera-entiteit, optioneel een deurbel (bij "on" springt de klok naar de camera en gaat het scherm aan, ook 's nachts) en om de hoeveel seconden een nieuw beeld. De klok haalt het beeld bij HA op via `ha_url` (in `instellingen.yaml`); er is geen token nodig. |
@@ -666,7 +674,7 @@ daartegen doet:
 
 | Wat | Hoe |
 |---|---|
-| Klok verschuift elke dag | Het hele klokvlak (alle ontwerpen, ook de stippen) staat elke dag een paar pixels anders: een vaste ronde langs 9 posities, max. 8 px op 480×480 (12 px op 720×720). Om middernacht en na het opstarten. De donkere achtergrond van Zon, Maan en Vierkant loopt rondom een stukje door, zodat er na het verschuiven geen rand oplicht. |
+| Klok verschuift elke dag | Het hele klokvlak (alle ontwerpen, ook de stippen) staat elke dag een paar pixels anders: een vaste ronde langs 9 posities, max. 8 px op 480×480 (12 px op 720×720). Om middernacht en na het opstarten. De donkere achtergrond van Digitaal, Maan en Vierkant loopt rondom een stukje door, zodat er na het verschuiven geen rand oplicht. |
 | Maan zwerft | Op het maanscherm schuift de maan elk uur naar een andere plek in een klein gebied (max. 14 px op 480×480). |
 | Dimmen | *Helderheid overdag* en *'s nachts*; een lagere stand overdag rekt de levensduur van de verlichting. |
 | Nachtstand | Donkere achtergrond met weinig, gedimd rood licht. |
@@ -683,7 +691,12 @@ paar uur wisselend beeld zien; bij LCD trekt dat meestal weg.
   voor de computer (ESPHome `host` met de snapshot-display), loopt met
   voorbeelddata alle klokontwerpen en pagina's langs en zet de afdrukken als PNG
   in `docs/screenshots/4inch/` (met `overzicht.png`). Nodig: ESPHome 2026.10 en
-  Pillow. Controleer na een wijziging in de indeling altijd de afdrukken.
+  Pillow. Voor de 4B: `tools/afdrukken.sh docs/screenshots/4b voorbeeld-4b`.
+  Controleer na een wijziging in de indeling altijd beide.
+- **Beelden per schermmaat:** ESPHome's `resize` maakt een beeld alleen kleiner,
+  nooit groter. `tools/wijzerplaat.py` en `tools/achtergrond.py` maken daarom een
+  set voor 480×480 en een voor 720×720; `beeldmap` en `textuur_maat` in het
+  hardwarebestand kiezen welke.
 - **Vegen testen:** `esphome/veegtraag.yaml` speelt op de computer vegen af
   met een nep-touchscreen dat alleen begin en eind doorgeeft (zoals een trage
   S3 die een klokscherm tekent) en logt het resultaat; uitleg bovenin het
