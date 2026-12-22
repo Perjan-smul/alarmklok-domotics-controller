@@ -9,6 +9,15 @@
 #  - laat zien welke zender speelt: de speaker geeft HA geen titel door.
 #  Vorige/volgende gaan dan naar de vorige of volgende zender.
 #
+#  Speelt Music Assistant op de klok, dan komen titel, artiest en cover van de
+#  entiteit die je in HA bij "Muziekinformatie" invult: de speler die Music
+#  Assistant zelf in HA zet. Vorige/volgende en pauze gaan dan daarheen. De
+#  cover komt van HA (ha_url) of, als HA alleen een internetadres geeft,
+#  rechtstreeks daarvandaan.
+#
+#  Zolang er muziek speelt blijft de klok op de muziekpagina staan. In de
+#  nachtstand gaat hij toch naar de klok.
+#
 #  Een andere Mediaspeler loopt via HA, zie de scripts in ha-bediening.yaml.
 #  Die scripts worden hier aangevuld (!extend); media_eigen bepaalt wie werkt.
 # =============================================================================
@@ -30,9 +39,95 @@ globals:
   - id: eigen_buffert
     type: bool
     initial_value: "false"
+  # Laatste keer dat er een zender is gestart
+  - id: eigen_radio_ms
+    type: uint32_t
+    initial_value: "0"
+  # Wat Music Assistant (Muziekinformatie) meldt. ma_aan: die speelt op de
+  # klok, en niet een zender van de klok zelf
+  - id: ma_aan
+    type: bool
+    initial_value: "false"
+  - id: ma_stand
+    type: std::string
+  - id: ma_titel
+    type: std::string
+  - id: ma_artiest
+    type: std::string
+  # Cover: entity_picture en entity_picture_local uit HA, het plaatje op het
+  # scherm en het adres dat daarvoor is opgehaald
+  - id: hoes_plaatje
+    type: std::string
+  - id: hoes_lokaal
+    type: std::string
+  - id: hoes_geladen
+    type: std::string
+  - id: hoes_bezig
+    type: std::string
+  - id: hoes_img
+    type: lv_obj_t *
+    initial_value: "nullptr"
+  # De klok mag tijdens muziek op de muziekpagina blijven (ha-bediening.yaml)
+  - id: !extend muziek_vasthouden
+    initial_value: "true"
+
+# In het adres van de cover staat een toegangscode van HA (alleen voor dat
+# plaatje): niet bij elk nummer in het log
+logger:
+  logs:
+    online_image: INFO
+
+text:
+  - platform: template
+    id: cfg_muziekinfo
+    name: Muziekinformatie
+    icon: mdi:music-box
+    entity_category: config
+    mode: text
+    max_length: 64
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    on_value:
+      - if:
+          condition:
+            lambda: return id(ui_klaar);
+          then:
+            - script.execute: tegels_herladen
+
+image:
+  - platform: online_image
+    id: hoes_beeld
+    # Wordt gezet door hoes_tonen
+    url: http://homeassistant.local:8123/
+    format: AUTO
+    type: RGB565
+    resize: '${(96 * (k | float)) | int}x${(96 * (k | float)) | int}'
+    http_request_id: http_verzoek
+    on_download_finished:
+      - lambda: id(hoes_geladen) = id(hoes_bezig);
+      - script.execute: hoes_tonen
+    on_error:
+      - lambda: |-
+          ESP_LOGW("media", "Cover ophalen mislukt (klopt ha_url?)");
+          id(hoes_geladen).clear();
+          lv_obj_add_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
 
 esphome:
   on_boot:
+    # Het coverplaatje, over het muziekicoon heen
+    - priority: -105
+      then:
+        - lambda: |-
+            lv_obj_t *vak = id(media_hoes_vak);
+            lv_obj_set_style_clip_corner(vak, true, 0);
+            lv_obj_clear_flag(vak, LV_OBJ_FLAG_SCROLLABLE);
+            id(hoes_img) = lv_image_create(vak);
+            lv_obj_center(id(hoes_img));
+            lv_obj_add_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
+            // Een lange titel of artiest op één regel, met puntjes
+            for (lv_obj_t *l : {id(lbl_media_titel), id(lbl_media_artiest)})
+              lv_obj_set_height(l, lv_font_get_line_height(lv_obj_get_style_text_font(l, LV_PART_MAIN)));
     # Na ui_klaar (kern.yaml)
     - priority: -200
       then:
@@ -66,9 +161,20 @@ script:
           condition:
             lambda: return id(media_eigen);
           then:
-            - script.execute:
-                id: eigen_radio_starten
-                zender: !lambda return (id(eigen_zender) + richting + 3) % 3;
+            - if:
+                condition:
+                  lambda: return id(ma_aan);
+                then:
+                  - homeassistant.action:
+                      action: !lambda |-
+                        return std::string(richting < 0 ? "media_player.media_previous_track"
+                                                        : "media_player.media_next_track");
+                      data:
+                        entity_id: !lambda return id(cfg_muziekinfo).state;
+                else:
+                  - script.execute:
+                      id: eigen_radio_starten
+                      zender: !lambda return (id(eigen_zender) + richting + 3) % 3;
 
   - id: !extend media_speelpauze
     then:
@@ -87,14 +193,28 @@ script:
                 else:
                   - if:
                       condition:
-                        media_player.is_idle: speler
+                        lambda: return id(ma_aan);
+                      then:
+                        - homeassistant.action:
+                            action: media_player.media_play_pause
+                            data:
+                              entity_id: !lambda return id(cfg_muziekinfo).state;
+                  - if:
+                      condition:
+                        and:
+                          - lambda: return !id(ma_aan);
+                          - media_player.is_idle: speler
                       then:
                         # Niets geladen: de laatste zender
                         - script.execute:
                             id: eigen_radio_starten
                             zender: !lambda return id(eigen_zender);
                       else:
-                        - media_player.toggle: speler
+                        - if:
+                            condition:
+                              lambda: return !id(ma_aan);
+                            then:
+                              - media_player.toggle: speler
 
   - id: !extend media_volume_zetten
     then:
@@ -113,6 +233,8 @@ script:
           id(eigen_zender) = zender;
           id(eigen_radio) = true;
           id(eigen_buffert) = true;
+          id(eigen_radio_ms) = millis();
+          id(ma_aan) = false;
       - script.execute: eigen_tonen
       - if:
           condition:
@@ -159,7 +281,10 @@ script:
                 if (!buffert && stand == media_player::MEDIA_PLAYER_STATE_ANNOUNCING)
                   return;
                 id(media_status).publish_state(speelt || buffert ? "playing" : "paused");
-                if (speelt || pauze || buffert) {
+                if (id(ma_aan)) {
+                  id(media_titel).publish_state(id(ma_titel));
+                  id(media_artiest).publish_state(id(ma_artiest));
+                } else if (speelt || pauze || buffert) {
                   id(media_titel).publish_state(id(eigen_radio) ? naam[id(eigen_zender)] : "Speelt af");
                   id(media_artiest).publish_state(buffert ? "Even laden..." : (pauze ? "Gepauzeerd" : ""));
                 }
@@ -168,10 +293,98 @@ script:
                 condition:
                   and:
                     - media_player.is_idle: speler
-                    - lambda: return !id(eigen_buffert);
+                    - lambda: return !id(eigen_buffert) && !id(ma_aan);
                 then:
                   - delay: 2s
                   - lambda: |-
                       id(eigen_radio) = false;
                       id(media_titel).publish_state("");
                       id(media_artiest).publish_state("");
+      - script.execute: hoes_tonen
+
+  # Entiteiten volgen, vóór de verbinding met HA (na het deel in ha-bediening)
+  - id: !extend bediening_volgen
+    then:
+      - lambda: |-
+          const std::string bron = id(media_eigen) ? id(cfg_muziekinfo).state : id(cfg_mediaspeler).state;
+          // De eigen speaker geeft geen titel en geen cover door
+          if (bron.empty() || alarmklok::eigen_speaker(bron, "${eigen_speaker}"))
+            return;
+          auto volg = [&](const char *attr, std::function<void(const std::string &)> doe) {
+            api::global_api_server->subscribe_home_assistant_state(
+                bron, attr ? optional<std::string>(attr) : optional<std::string>(),
+                std::function<void(StringRef)>([doe](StringRef w) {
+                  const std::string t = w.str();
+                  doe(t == "None" ? "" : t);
+                }));
+          };
+          volg("entity_picture", [](const std::string &w) { id(hoes_plaatje) = w; id(hoes_tonen).execute(); });
+          volg("entity_picture_local", [](const std::string &w) { id(hoes_lokaal) = w; id(hoes_tonen).execute(); });
+          if (!id(media_eigen)) {
+            volg(nullptr, [](const std::string &w) { id(hoes_tonen).execute(); });
+            return;
+          }
+          volg(nullptr, [](const std::string &w) {
+            id(ma_stand) = w;
+            id(ma_bijwerken).execute(false);
+          });
+          volg("media_title", [](const std::string &w) {
+            const bool nieuw = w != id(ma_titel);
+            id(ma_titel) = w;
+            id(ma_bijwerken).execute(nieuw);
+          });
+          volg("media_artist", [](const std::string &w) {
+            id(ma_artiest) = w;
+            id(ma_bijwerken).execute(false);
+          });
+
+  # Speelt Music Assistant op de klok? Na een zender van de klok zelf pas weer
+  # bij een nieuw nummer: Music Assistant ziet die zender ook als "speelt"
+  - id: ma_bijwerken
+    mode: queued
+    max_runs: 6
+    parameters:
+      nieuw_nummer: bool
+    then:
+      - lambda: |-
+          const bool speelt = id(ma_stand) == "playing" || id(ma_stand) == "buffering";
+          if (id(ma_titel).empty() || !(speelt || id(ma_stand) == "paused")) {
+            id(ma_aan) = false;
+          } else if (id(eigen_radio)) {
+            if (nieuw_nummer && speelt && !id(eigen_buffert) && millis() - id(eigen_radio_ms) > 10000) {
+              id(eigen_radio) = false;
+              id(ma_aan) = true;
+            }
+          } else {
+            id(ma_aan) = true;
+          }
+      - script.execute: eigen_tonen
+
+  # Cover ophalen als het adres nieuw is, en tonen of verbergen
+  - id: hoes_tonen
+    mode: restart
+    then:
+      # Titel, adres en stand komen los van elkaar binnen
+      - delay: 500ms
+      - wait_until:
+          condition:
+            lambda: return !id(hoes_beeld)->is_decoding();
+          timeout: 40s
+      - lambda: |-
+          if (id(hoes_img) == nullptr)
+            return;
+          const std::string stand = id(media_status).state;
+          const bool aan = id(media_eigen) ? id(ma_aan) : (stand == "playing" || stand == "paused" || stand == "buffering");
+          const std::string adres = aan ? alarmklok::hoes_url("${ha_url}", id(hoes_plaatje), id(hoes_lokaal)) : "";
+          if (!adres.empty() && adres == id(hoes_geladen)) {
+            lv_image_set_src(id(hoes_img), id(hoes_beeld)->get_lv_image_dsc());
+            lv_obj_clear_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
+            return;
+          }
+          lv_obj_add_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
+          if (adres.empty())
+            return;
+          id(hoes_geladen).clear();
+          id(hoes_bezig) = adres;
+          id(hoes_beeld)->set_url(adres);
+          id(hoes_beeld)->update();

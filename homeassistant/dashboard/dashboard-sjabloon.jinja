@@ -21,6 +21,7 @@
 {%- endfor -%}
 {%- set entiteiten = device_entities(ns.apparaat) if ns.apparaat else [] -%}
 {%- set heeft_camera = entiteiten | select('search', '^text[.](.*_)?camera$') | list | count > 0 -%}
+{%- set heeft_muziekinfo = entiteiten | select('search', '^text[.](.*_)?muziekinformatie$') | list | count > 0 -%}
 {%- set heeft_opslaan = entiteiten | select('search', '^button[.](.*_)?instellingen_opslaan$') | list | count > 0 -%}
 {%- macro z(domein, naam) -%}
   {{- entiteiten | select('search', '^' ~ domein ~ '[.](.*_)?' ~ naam ~ '$') | first
@@ -613,6 +614,11 @@ views:
           - type: entities
             entities:
               - entity: {{ z('text', 'mediaspeler') }}
+{%- if heeft_muziekinfo %}
+          - type: entities
+            entities:
+              - entity: {{ z('text', 'muziekinformatie') }}
+{%- endif %}
           - type: button
             name: Entiteit kiezen…
             icon: mdi:form-select

@@ -579,6 +579,9 @@ views:
           - type: entities
             entities:
               - entity: text.alarmklok_4b_mediaspeler
+          - type: entities
+            entities:
+              - entity: text.alarmklok_4b_muziekinformatie
           - type: button
             name: Entiteit kiezen…
             icon: mdi:form-select
