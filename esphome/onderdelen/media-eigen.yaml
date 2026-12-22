@@ -26,6 +26,11 @@ substitutions:
   # Zo lang vult de buffer voordat het geluid begint (tegen haperen)
   radio_buffer: 4s
 
+packages:
+  radio_1: !include { file: radio-instelling.yaml, vars: { nr: 1, naam: "${radio_1_naam}", url: "${radio_1_url}" } }
+  radio_2: !include { file: radio-instelling.yaml, vars: { nr: 2, naam: "${radio_2_naam}", url: "${radio_2_url}" } }
+  radio_3: !include { file: radio-instelling.yaml, vars: { nr: 3, naam: "${radio_3_naam}", url: "${radio_3_url}" } }
+
 globals:
   # Gekozen zender, 0-2
   - id: eigen_zender
@@ -128,6 +133,13 @@ esphome:
             // Een lange titel of artiest op één regel, met puntjes
             for (lv_obj_t *l : {id(lbl_media_titel), id(lbl_media_artiest)})
               lv_obj_set_height(l, lv_font_get_line_height(lv_obj_get_style_text_font(l, LV_PART_MAIN)));
+            // Een lange zendernaam over meer regels
+            for (lv_obj_t *l : {id(lbl_radio_0), id(lbl_radio_1), id(lbl_radio_2)}) {
+              lv_obj_set_style_pad_hor(lv_obj_get_parent(l), 0, 0);
+              lv_obj_set_width(l, lv_pct(100));
+              lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+            }
+        - script.execute: radio_tonen
     # Na ui_klaar (kern.yaml)
     - priority: -200
       then:
@@ -249,8 +261,7 @@ script:
             # De speler heft na het stoppen zelf nog een pauze op (binnen 150 ms)
             - delay: 200ms
       - lambda: |-
-          const char *const url[3] = {"${radio_1_url}", "${radio_2_url}", "${radio_3_url}"};
-          id(speler).make_call().set_media_url(url[zender]).perform();
+          id(speler).make_call().set_media_url(alarmklok::radio[zender].adres).perform();
       - media_player.pause: speler
       - delay: ${radio_buffer}
       - lambda: id(eigen_buffert) = false;
@@ -260,6 +271,37 @@ script:
             media_player.is_paused: speler
           then:
             - media_player.play: speler
+      # Meteen weer stil: verkeerd adres, geen mp3 of geen internet
+      - delay: 2500ms
+      - if:
+          condition:
+            media_player.is_idle: speler
+          then:
+            - lambda: |-
+                id(media_titel).publish_state(alarmklok::radio[zender].naam);
+                id(media_artiest).publish_state("Start niet: klopt het adres?");
+            - delay: 8s
+            - script.execute: eigen_tonen
+
+  # Zenders uit HA overnemen en de namen op de knoppen zetten
+  - id: radio_tonen
+    then:
+      - lambda: |-
+          text::Text *naam[3] = {id(cfg_radio_1_naam), id(cfg_radio_2_naam), id(cfg_radio_3_naam)};
+          text::Text *adres[3] = {id(cfg_radio_1_adres), id(cfg_radio_2_adres), id(cfg_radio_3_adres)};
+          const char *const std_naam[3] = {"${radio_1_naam}", "${radio_2_naam}", "${radio_3_naam}"};
+          const char *const std_adres[3] = {"${radio_1_url}", "${radio_2_url}", "${radio_3_url}"};
+          lv_obj_t *label[3] = {id(lbl_radio_0), id(lbl_radio_1), id(lbl_radio_2)};
+          for (int i = 0; i < 3; i++) {
+            auto &r = alarmklok::radio[i];
+            r.naam = alarmklok::bijgeknipt(naam[i]->state);
+            r.adres = alarmklok::bijgeknipt(adres[i]->state);
+            if (r.naam.empty())
+              r.naam = std_naam[i];
+            if (r.adres.empty())
+              r.adres = std_adres[i];
+            lv_label_set_text(label[i], r.naam.c_str());
+          }
       - script.execute: eigen_tonen
 
   # Toestand van de speaker op de muziekpagina
@@ -271,7 +313,6 @@ script:
             lambda: return id(ui_klaar) && id(media_eigen);
           then:
             - lambda: |-
-                const char *const naam[3] = {"${radio_1_naam}", "${radio_2_naam}", "${radio_3_naam}"};
                 const auto stand = id(speler).state;
                 const bool speelt = stand == media_player::MEDIA_PLAYER_STATE_PLAYING;
                 const bool pauze = stand == media_player::MEDIA_PLAYER_STATE_PAUSED;
@@ -285,7 +326,7 @@ script:
                   id(media_titel).publish_state(id(ma_titel));
                   id(media_artiest).publish_state(id(ma_artiest));
                 } else if (speelt || pauze || buffert) {
-                  id(media_titel).publish_state(id(eigen_radio) ? naam[id(eigen_zender)] : "Speelt af");
+                  id(media_titel).publish_state(id(eigen_radio) ? alarmklok::radio[id(eigen_zender)].naam : std::string("Speelt af"));
                   id(media_artiest).publish_state(buffert ? "Even laden..." : (pauze ? "Gepauzeerd" : ""));
                 }
             # Gestopt: even wachten, want tussen twee nummers is hij ook kort stil

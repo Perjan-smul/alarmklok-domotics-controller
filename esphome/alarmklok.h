@@ -682,6 +682,24 @@ inline std::string hoes_url(const std::string &ha_url, const std::string &plaatj
   return url + pad;
 }
 
+// Radiozenders die in HA zijn ingesteld (4B: media-eigen.yaml); leeg = de
+// zender uit instellingen.yaml
+struct Radio {
+  std::string naam, adres;
+};
+inline Radio radio[3];
+
+inline std::string radio_adres(int nr, const std::string &standaard) {
+  return nr < 0 || nr > 2 || radio[nr].adres.empty() ? standaard : radio[nr].adres;
+}
+
+// Zonder spaties en regeleinden eromheen (geplakte tekst)
+inline std::string bijgeknipt(const std::string &t) {
+  const char *const wit = " \t\r\n";
+  const auto a = t.find_first_not_of(wit);
+  return a == std::string::npos ? "" : t.substr(a, t.find_last_not_of(wit) - a + 1);
+}
+
 // Staat pagina `p` nu in beeld?
 inline bool op_pagina(const std::vector<int> &volgorde, int index, int p) {
   return index >= 0 && index < (int) volgorde.size() && volgorde[index] == p;

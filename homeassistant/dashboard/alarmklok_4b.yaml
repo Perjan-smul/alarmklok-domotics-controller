@@ -582,6 +582,18 @@ views:
           - type: entities
             entities:
               - entity: text.alarmklok_4b_muziekinformatie
+              - entity: text.alarmklok_4b_radio_1_naam
+                name: Radio 1 naam
+              - entity: text.alarmklok_4b_radio_1_adres
+                name: Radio 1 adres
+              - entity: text.alarmklok_4b_radio_2_naam
+                name: Radio 2 naam
+              - entity: text.alarmklok_4b_radio_2_adres
+                name: Radio 2 adres
+              - entity: text.alarmklok_4b_radio_3_naam
+                name: Radio 3 naam
+              - entity: text.alarmklok_4b_radio_3_adres
+                name: Radio 3 adres
           - type: button
             name: Entiteit kiezen…
             icon: mdi:form-select
