@@ -21,6 +21,11 @@ substitutions:
   # I2C-adres van de microfoonchip. Meestal 0x40; staat er bij het opstarten
   # een fout over de ES7210 in het log, probeer dan 0x41, 0x42 of 0x43.
   es7210_adres: "0x40"
+  # Bereik van de volumeregeling (0-1) op de ES8311. Die chip regelt in stappen
+  # van 0,5 dB: 0,75 is 0 dB (daarboven vervormt het) en 0,1 is -83 dB, dus
+  # onhoorbaar. Volume 0-100% loopt daarom van volume_laag tot volume_hoog.
+  volume_laag: "0.5"
+  volume_hoog: "0.75"
 
 switch:
   # Versterker alleen aan als er geluid is: geen ruis op het nachtkastje.
@@ -70,6 +75,8 @@ media_player:
   - platform: speaker
     id: speler
     name: Speaker
+    volume_min: ${volume_laag}
+    volume_max: ${volume_hoog}
     media_pipeline:
       speaker: media_resampler
       num_channels: 2
@@ -104,7 +111,7 @@ media_player:
 rtttl:
   id: zoemer_rtttl
   speaker: wekker_resampler
-  gain: 0.8
+  gain: ${volume_hoog}
 
 globals:
   # Er loopt een vraag aan de spraakassistent (gezet door spraak.yaml); dan
@@ -175,6 +182,7 @@ script:
       niveau: float
     then:
       - lambda: |-
-          id(zoemer_rtttl).set_gain(niveau);
+          // De melodie gaat buiten de mediaspeler om: hier hetzelfde bereik
+          id(zoemer_rtttl).set_gain(${volume_laag}f + niveau * (${volume_hoog}f - ${volume_laag}f));
           if (id(wekgeluid).current_option() == "Radio")
             id(speler).make_call().set_volume(niveau).perform();

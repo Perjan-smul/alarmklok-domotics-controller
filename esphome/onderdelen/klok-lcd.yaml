@@ -1,7 +1,7 @@
 # =============================================================================
-#  Klokontwerp "Digitaal": een lcd-wekker. Een donkerpaars venster met ronde
-#  uiteinden, dikke 7-segmentcijfers en de gedoofde segmenten vaag zichtbaar.
-#  Onderin de volgende wekker, de buitentemperatuur en de seconden.
+#  Klokontwerp "Digitaal": een lcd-wekker met dikke 7-segmentcijfers op
+#  een donkere achtergrond, de gedoofde segmenten vaag zichtbaar. Onderin de
+#  volgende wekker, de binnentemperatuur en het weer: icoon en buitentemperatuur.
 #
 #  Vars: s = schaal (basis 480x480), onder = afstand van de melding tot de
 #  onderrand. Lettertypen f_lcd_* staan in scherm.yaml / scherm-vierkant.yaml,
@@ -19,11 +19,7 @@ obj:
         align: CENTER
         width: '${(464 * (s | float)) | int}'
         height: '${(280 * (s | float)) | int}'
-        radius: '${(140 * (s | float)) | int}'
-        bg_color: 0x150A33
-        bg_opa: COVER
-        border_width: 0
-        pad_all: 0
+        styles: leeg
         clickable: false
         scrollable: false
         widgets:
@@ -52,74 +48,72 @@ obj:
           # Wekker
           - obj:
               id: lcd_wekker_vak
-              x: '${(74 * (s | float)) | int}'
+              x: '${(39 * (s | float)) | int}'
               y: '${(214 * (s | float)) | int}'
               width: '${(26 * (s | float)) | int}'
               height: '${(26 * (s | float)) | int}'
               radius: '${(3 * (s | float)) | int}'
               styles: lcd_vak
               widgets:
-                - label: { align: CENTER, text: "\U000F009A", text_font: f_lcd_icoon, text_color: 0x150A33 }
+                - label: { align: CENTER, text: "\U000F009A", text_font: f_lcd_icoon, text_color: 0x050608 }
           - label:
-              x: '${(105 * (s | float)) | int}'
+              x: '${(70 * (s | float)) | int}'
               y: '${(214 * (s | float)) | int}'
               text_font: f_lcd_klein
               styles: lcd_uit
               text: "88:88"
           - label:
               id: lbl_wekker_info
-              x: '${(105 * (s | float)) | int}'
+              x: '${(70 * (s | float)) | int}'
               y: '${(214 * (s | float)) | int}'
               text_font: f_lcd_klein
               styles: lcd_aan
               text: ""
-          # Buitentemperatuur
+          # Binnentemperatuur (van de thermostaat)
           - obj:
-              x: '${(206 * (s | float)) | int}'
+              x: '${(195 * (s | float)) | int}'
               y: '${(214 * (s | float)) | int}'
               width: '${(26 * (s | float)) | int}'
               height: '${(26 * (s | float)) | int}'
               radius: '${(3 * (s | float)) | int}'
               styles: lcd_vak
               widgets:
-                - label: { align: CENTER, text: "\U000F050F", text_font: f_lcd_icoon, text_color: 0x150A33 }
+                - label: { align: CENTER, text: "\U000F02DC", text_font: f_lcd_icoon, text_color: 0x050608 }
           - label:
-              x: '${(237 * (s | float)) | int}'
+              x: '${(226 * (s | float)) | int}'
+              y: '${(214 * (s | float)) | int}'
+              text_font: f_lcd_klein
+              styles: lcd_uit
+              text: "88"
+          - label:
+              id: lbl_binnen
+              x: '${(226 * (s | float)) | int}'
+              y: '${(214 * (s | float)) | int}'
+              text_font: f_lcd_klein
+              styles: lcd_aan
+              text: ""
+          # Weericoon (volgt de weerentiteit in HA) en buitentemperatuur
+          - label:
+              id: lbl_weer
+              x: '${(324 * (s | float)) | int}'
+              y: '${(207 * (s | float)) | int}'
+              text_font: f_lcd_weer
+              styles: lcd_aan
+              text: ""
+          - label:
+              x: '${(374 * (s | float)) | int}'
               y: '${(214 * (s | float)) | int}'
               text_font: f_lcd_klein
               styles: lcd_uit
               text: "88"
           - label:
               id: lbl_temperatuur
-              x: '${(237 * (s | float)) | int}'
+              x: '${(374 * (s | float)) | int}'
               y: '${(214 * (s | float)) | int}'
               text_font: f_lcd_klein
               styles: lcd_aan
               text: ""
-          # Seconden
-          - obj:
-              x: '${(324 * (s | float)) | int}'
-              y: '${(214 * (s | float)) | int}'
-              width: '${(26 * (s | float)) | int}'
-              height: '${(26 * (s | float)) | int}'
-              radius: '${(3 * (s | float)) | int}'
-              styles: lcd_vak
-              widgets:
-                - label: { align: CENTER, text: "S", text_font: f_lcd_tekst, text_color: 0x150A33 }
-          - label:
-              x: '${(355 * (s | float)) | int}'
-              y: '${(214 * (s | float)) | int}'
-              text_font: f_lcd_klein
-              styles: lcd_uit
-              text: "88"
-          - label:
-              id: lbl_seconde
-              x: '${(355 * (s | float)) | int}'
-              y: '${(214 * (s | float)) | int}'
-              text_font: f_lcd_klein
-              styles: lcd_aan
-              text: ""
-    # Onder het venster: een waarschuwing, of de dag als de wekker pas later gaat
+    # Onder de klok: een waarschuwing, of de dag als de wekker pas later gaat
     - label:
         id: lbl_verbinding
         align: BOTTOM_MID

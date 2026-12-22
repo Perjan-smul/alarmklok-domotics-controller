@@ -118,10 +118,12 @@ Verder:
   maankaart van [NASA's Scientific Visualization Studio](https://svs.gsfc.nasa.gov/4720)
   (Lunar Reconnaissance Orbiter, publiek domein).
 - **Digitaal** ([screenshot](docs/screenshots/4b/01-klok-digitaal.png)): een
-  lcd-wekker met dikke 7-segmentcijfers op een donkerpaars venster, waarin de
-  gedoofde segmenten vaag zichtbaar blijven. Onderin de volgende wekker, de
-  buitentemperatuur en de seconden. Gaat de wekker pas over meer dan een dag,
-  dan staat de dag onder het venster; daar staan ook de waarschuwingen. De
+  lcd-wekker met dikke 7-segmentcijfers, waarvan de gedoofde segmenten vaag
+  zichtbaar blijven. Onderin de volgende wekker, de binnentemperatuur (van de
+  thermostaat) en het weer: een icoon dat met het weer meeverandert
+  (`weer_entiteit`) en de buitentemperatuur. Gaat de
+  wekker pas over meer dan een dag, dan staat de dag onder de klok; daar staan
+  ook de waarschuwingen. De
   kleur volgt *Klokkleur*. Het lettertype maakt `tools/lcd_letters.py`.
 - **Zwevend** ([screenshot](docs/screenshots/4b/06-klok-zwevend.png)): dikke
   ronde cijfers in de klokkleur.

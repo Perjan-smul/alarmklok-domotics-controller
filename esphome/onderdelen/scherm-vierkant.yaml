@@ -151,7 +151,7 @@ font:
     bpp: 4
     glyphs:
       - "\U000F009A"  # bell
-      - "\U000F050F"  # thermometer
+      - "\U000F02DC"  # home (binnen)
 
   # Rond en dik voor het klokontwerp Zwevend
   - file: "gfonts://Nunito@900"
@@ -187,7 +187,7 @@ font:
     id: f_weer
     size: '${(30 * (k | float)) | int}'
     bpp: ${letter_bpp | int}
-    glyphs:
+    glyphs: &weer_iconen
       - "\U000F0599"  # weather-sunny
       - "\U000F0594"  # weather-night
       - "\U000F0595"  # weather-partly-cloudy
@@ -204,6 +204,12 @@ font:
       - "\U000F059E"  # weather-windy-variant
       - "\U000F0026"  # alert
       - "\U000F02DC"  # home (binnen)
+  # Weericoon van het klokontwerp Digitaal
+  - file: *mdi
+    id: f_lcd_weer
+    size: '${(40 * (k | float)) | int}'
+    bpp: 4
+    glyphs: *weer_iconen
   # Groot icoon op de detailpagina (alleen de tegeliconen)
   - file: *mdi
     id: f_icoon_groot
