@@ -3,8 +3,8 @@
 # Assistant (Configuratie van de klok of het dashboard uit
 # homeassistant/dashboard/), zonder opnieuw te flashen.
 #  - Naam, icoon en soort veranderen meteen op het scherm.
-#  - Een andere entiteit laat de klok na 5 s even herstarten, zodat hij de
-#    status (aan/uit) van de nieuwe entiteit volgt.
+#  - Een andere entiteit volgt de klok (status aan/uit) pas na een herstart:
+#    vanzelf na 5 s, of op de 4B met de knop "Instellingen opslaan".
 #  - Een lege entiteit verbergt de tegel; tegels boven de gekozen indeling
 #    ("Rijen", "Rijen + knoppen", "4/6/9 tegels", paginas.yaml) ook.
 #  - Soort: Automatisch (scènes, scripts en knoppen alleen aanzetten, de rest

@@ -41,6 +41,9 @@ substitutions:
   # Camerapagina (camera.yaml) en swipe-animatie standaard aan (in HA te wijzigen)
   heeft_camera: "true"
   swipe_animatie: RESTORE_DEFAULT_ON
+  # "true": pas herstarten na de knop "Instellingen opslaan" (opslaan-knop.yaml);
+  # "false": vanzelf, 5 s na een andere entiteit
+  opslaan_knop: "false"
 
 psram:
   mode: hex

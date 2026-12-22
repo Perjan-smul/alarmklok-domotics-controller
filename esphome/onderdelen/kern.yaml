@@ -6,7 +6,7 @@
 #  Het hardwarebestand levert:
 #    display "scherm", touchscreen "touch" (on_touch -> script "aangeraakt"),
 #    light "backlight", binary_sensor "radio_speelt", de substitutie
-#    "radio_terugval" en de scripts "speel_wekgeluid", "hw_geluid_stoppen",
+#    "radio_terugval", "opslaan_knop" en de scripts "speel_wekgeluid", "hw_geluid_stoppen",
 #    "hw_volume" (niveau 0-1) en "hw_tijd_gesynchroniseerd".
 # =============================================================================
 
@@ -143,6 +143,11 @@ globals:
   # Instellingen worden geladen vóór de LVGL-interface bestaat; pas na het
   # opstarten mogen ze widgets bijwerken.
   - id: ui_klaar
+    type: bool
+    initial_value: "false"
+  # Er is een entiteit gewijzigd die pas na een herstart gevolgd wordt
+  # (alleen met opslaan_knop, zie tegels_herladen)
+  - id: opslaan_nodig
     type: bool
     initial_value: "false"
   # Welke wekker gaat af of snoozet (1-3), 0 = geen of een testwekker
@@ -448,7 +453,7 @@ number:
     initial_value: 5
 
 # Lichtsensor in Home Assistant (bijv. sensor.slaapkamer_lichtsterkte); leeg =
-# alleen het tijdvenster. Een andere entiteit laat de klok even herstarten.
+# alleen het tijdvenster. Een andere entiteit werkt na een herstart (tegels_herladen).
 text:
   - platform: template
     id: lichtsensor
@@ -933,9 +938,6 @@ script:
       - script.execute: tegel_scene_8_tonen
       - script.execute: tegel_scene_9_tonen
 
-  # Een nieuwe entiteit achter een tegel wordt pas gevolgd na een herstart:
-  # Home Assistant vraagt de gevolgde entiteiten alleen op bij het verbinden.
-  # Even wachten (meerdere wijzigingen tegelijk) en niet als er een wekker afgaat.
   # Dimmen door te slepen over een rij (tegel_ui.h): lamp, ventilator of gordijn
   - id: tegel_dimmen
     parameters:
@@ -970,14 +972,31 @@ script:
                   entity_id: !lambda return entiteit;
                   position: !lambda return std::to_string(procent);
 
+  # Een nieuwe entiteit achter een tegel wordt pas gevolgd na een herstart:
+  # Home Assistant vraagt de gevolgde entiteiten alleen op bij het verbinden.
+  # Met opslaan_knop herstart de klok pas na "Instellingen opslaan"
+  # (opslaan-knop.yaml); anders vanzelf, na even wachten op meer wijzigingen.
   - id: tegels_herladen
     mode: restart
     then:
-      - delay: 5s
+      - if:
+          condition:
+            lambda: return ${opslaan_knop};
+          then:
+            - lambda: id(opslaan_nodig) = true;
+            - logger.log: "Entiteit gewijzigd: werkt na de knop Instellingen opslaan"
+          else:
+            - delay: 5s
+            - script.execute: herstart_als_vrij
+
+  # Herstarten, maar niet als er een wekker afgaat of snoozet
+  - id: herstart_als_vrij
+    mode: restart
+    then:
       - wait_until:
           condition:
             lambda: return !id(gaat_af) && !id(snoozet);
-      - logger.log: "Tegel-entiteit gewijzigd: herstarten om de nieuwe status te volgen"
+      - logger.log: "Entiteit gewijzigd: herstarten om de nieuwe status te volgen"
       - lambda: |-
           global_preferences->sync();
           App.safe_reboot();
