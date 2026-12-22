@@ -269,6 +269,14 @@ globals:
   - id: media_eigen
     type: bool
     initial_value: "false"
+  # Op de muziekpagina blijven zolang er muziek speelt (4B: media-eigen.yaml)
+  - id: muziek_vasthouden
+    type: bool
+    initial_value: "false"
+  # Wanneer er voor het laatst muziek speelde (zie klok_na_muziek)
+  - id: muziek_ms
+    type: uint32_t
+    initial_value: "0"
 
 script:
   # ---- Knoppen op de muziekpagina ----
@@ -395,3 +403,27 @@ script:
             volg_tekst(speler, "media_title", id(media_titel));
             volg_tekst(speler, "media_artist", id(media_artiest));
           }
+
+  # 30 s niets gedaan terwijl er muziek speelt (on_idle van het scherm): op de
+  # muziekpagina blijven tot het 30 s stil is, en dan alsnog naar de klok
+  - id: klok_na_muziek
+    mode: restart
+    then:
+      - lambda: id(muziek_ms) = millis();
+      - while:
+          condition:
+            lambda: |-
+              if (id(media_status).state == "playing")
+                id(muziek_ms) = millis();
+              return alarmklok::op_pagina(id(pag_volgorde), id(pag_index), alarmklok::P_MUZIEK) &&
+                     millis() - id(muziek_ms) < 30000;
+          then:
+            - delay: 1s
+      - if:
+          condition:
+            and:
+              - lvgl.is_idle:
+                  timeout: 30s
+              - lambda: return !id(gaat_af) && !id(overlay_zichtbaar);
+          then:
+            - script.execute: naar_klokscherm

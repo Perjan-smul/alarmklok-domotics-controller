@@ -234,6 +234,15 @@ int main() {
   CONTROLEER(accent_kleur("Groen") == 0x5AD08A && accent_kleur("x") == 0xF5A623);
   CONTROLEER(camera_url("http://ha:8123/", "/api/camera_proxy/camera.d?token=ab", 800) ==
              "http://ha:8123/api/camera_proxy/camera.d?token=ab&width=800");
+  CONTROLEER(hoes_url("http://ha:8123/", "/api/mp?token=a", "/api/oud") == "http://ha:8123/api/mp?token=a");
+  CONTROLEER(hoes_url("http://ha:8123", "https://i.nl/x.jpg", "/api/mp?token=a") == "http://ha:8123/api/mp?token=a");
+  CONTROLEER(hoes_url("http://ha:8123", "https://i.nl/x.jpg", "") == "https://i.nl/x.jpg");
+  CONTROLEER(hoes_url("http://ha", "", "/api/oud").empty() && hoes_url("http://ha", "None", "").empty());
+  CONTROLEER(bijgeknipt("  a b \n") == "a b" && bijgeknipt(" \n").empty() && bijgeknipt("x") == "x");
+  CONTROLEER(radio_adres(1, "s") == "s" && radio_adres(7, "s") == "s");
+  radio[1].adres = "http://x";
+  CONTROLEER(radio_adres(1, "s") == "http://x" && radio_adres(0, "s") == "s");
+  CONTROLEER(op_pagina({0, 3}, 1, P_MUZIEK) && !op_pagina({0, 3}, 0, P_MUZIEK) && !op_pagina({}, 0, P_MUZIEK));
   CONTROLEER(camera_url("http://ha:8123", "", 800).empty() && camera_url("http://ha", "None", 8).empty());
 
   // Rijen en airco

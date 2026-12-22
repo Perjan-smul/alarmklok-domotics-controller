@@ -9,9 +9,10 @@ button:
     - script.execute:
         id: media_radio
         nr: ${kolom}
-        url: ${url}
+        url: !lambda return alarmklok::radio_adres(${kolom}, "${url}");
   widgets:
     - label:
+        id: lbl_radio_${kolom}
         align: CENTER
         text_font: f_midden
         text: "${naam}"

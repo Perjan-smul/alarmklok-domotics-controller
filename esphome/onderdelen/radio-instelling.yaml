@@ -1,0 +1,35 @@
+# Naam en adres van één radiozender, in te stellen in HA (4B, zie
+# media-eigen.yaml). Leeg = de zender uit instellingen.yaml. Werkt meteen.
+text:
+  - platform: template
+    id: cfg_radio_${nr}_naam
+    name: Radio ${nr} naam
+    icon: mdi:radio
+    entity_category: config
+    mode: text
+    max_length: 24
+    optimistic: true
+    restore_value: true
+    initial_value: "${naam}"
+    on_value:
+      - if:
+          condition:
+            lambda: return id(ui_klaar);
+          then:
+            - script.execute: radio_tonen
+  - platform: template
+    id: cfg_radio_${nr}_adres
+    name: Radio ${nr} adres
+    icon: mdi:link-variant
+    entity_category: config
+    mode: text
+    max_length: 240
+    optimistic: true
+    restore_value: true
+    initial_value: "${url}"
+    on_value:
+      - if:
+          condition:
+            lambda: return id(ui_klaar);
+          then:
+            - script.execute: radio_tonen

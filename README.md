@@ -240,6 +240,7 @@ esphome/
     media-eigen.yaml             Muziekpagina rechtstreeks op de eigen speaker (4B), met buffer
     opslaan-knop.yaml            Knop "Instellingen opslaan" (4B): één herstart na al je wijzigingen
     radio-knop.yaml              Eén radiozender-knop
+    radio-instelling.yaml        Naam en adres van een zender, instelbaar in HA (4B)
 installeren/                     Eén bestand per klok voor de ESPHome-add-on (haalt de rest van GitHub)
 docs/screenshots/                Ontwerpweergaven (7") en in 4inch/ en 4b/ echte afdrukken
 homeassistant/
@@ -551,6 +552,8 @@ Installatie, stap 4).
 | *Klokontwerp Digitaal* … *Vierkant* | Welke ontwerpen meedoen bij links/rechts swipen op de klok (allemaal uit = allemaal mee) |
 | *Swipe-animatie* | Aan: de pagina schuift mee. Uit: de nieuwe pagina staat er meteen, veel sneller op de 4" (daar standaard uit) |
 | *Thermostaat*, *Rolluik*, *Rolluik batterij*, *Mediaspeler*, *Dimlamp*, *Dimlamp naam* | De entiteiten op Klimaat, Muziek en de dimmerkaart (leeg *Dimlamp* = geen dimmerkaart). 4B: is *Mediaspeler* leeg of de speaker van de klok zelf, dan werken de radioknoppen, pauze en het volume rechtstreeks, zonder Home Assistant; vorige/volgende kiest dan een andere zender |
+| *Radio 1-3 naam* en *adres* (4B) | De drie radioknoppen. Het adres is een directe mp3-stream (`http://` of `https://`), geen afspeellijst (.m3u, .pls) en geen AAC. Leeg = de zender uit `instellingen.yaml`. Werkt meteen, zonder herstart |
+| *Muziekinformatie* (4B) | Voor muziek uit Music Assistant: de speler die Music Assistant voor deze klok in HA zet (niet de speaker van ESPHome zelf). De muziekpagina toont dan titel, artiest en cover, en vorige/volgende en pauze gaan naar Music Assistant. De cover komt van HA via `ha_url` (in `instellingen.yaml`) |
 | *Camera*, *Deurbel*, *Camera verversen* (7" en 4B) | Camera-entiteit, optioneel een deurbel (bij "on" springt de klok naar de camera en gaat het scherm aan, ook 's nachts) en om de hoeveel seconden een nieuw beeld. De klok haalt het beeld bij HA op via `ha_url` (in `instellingen.yaml`); er is geen token nodig. |
 
 Een andere entiteit volgt de klok pas na een herstart; die wacht als er een

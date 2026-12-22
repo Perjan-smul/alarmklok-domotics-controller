@@ -60,6 +60,7 @@ SJABLOON_KOP = """{#- ==========================================================
 {%- endfor -%}
 {%- set entiteiten = device_entities(ns.apparaat) if ns.apparaat else [] -%}
 {%- set heeft_camera = entiteiten | select('search', '^text[.](.*_)?camera$') | list | count > 0 -%}
+{%- set heeft_muziekinfo = entiteiten | select('search', '^text[.](.*_)?muziekinformatie$') | list | count > 0 -%}
 {%- set heeft_opslaan = entiteiten | select('search', '^button[.](.*_)?instellingen_opslaan$') | list | count > 0 -%}
 {%- macro z(domein, naam) -%}
   {{- entiteiten | select('search', '^' ~ domein ~ '[.](.*_)?' ~ naam ~ '$') | first
@@ -171,7 +172,14 @@ def maak(friendly, camera, bestaand=None, sjabloon=False, opslaan=False):
     klimaat = [kop("Klimaat"), kaart(None, [(e("text", "Thermostaat"), None), (e("text", "Rolluik"), None),
                                             (e("text", "Rolluik batterij"), None)]),
                knop("Entiteit kiezen…", "alarmklok_entiteit_kiezen", "mdi:form-select")]
-    muziek = [kop("Muziek"), kaart(None, [(e("text", "Mediaspeler"), None)]),
+    info = kaart(None, [(e("text", "Muziekinformatie"), None)] +
+                 [(e("text", f"Radio {n} {wat}"), f"Radio {n} {wat}") for n in range(1, 4) for wat in ("naam", "adres")])
+    # Alleen de 4B
+    if sjabloon:
+        info = ["{%- if heeft_muziekinfo %}", info, "{%- endif %}"]
+    else:
+        info = [info] if opslaan else []
+    muziek = [kop("Muziek"), kaart(None, [(e("text", "Mediaspeler"), None)])] + info + [
               knop("Entiteit kiezen…", "alarmklok_entiteit_kiezen", "mdi:form-select")]
     if camera or sjabloon:
         cam = [kop("Camera"), kaart(None, [(e("text", "Camera"), None), (e("text", "Deurbel"), None),

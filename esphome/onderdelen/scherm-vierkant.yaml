@@ -328,7 +328,15 @@ lvgl:
           condition:
             lambda: return !id(gaat_af) && !id(overlay_zichtbaar);
           then:
-            - script.execute: naar_klokscherm
+            - if:
+                condition:
+                  lambda: |-
+                    return id(muziek_vasthouden) && id(media_status).state == "playing" &&
+                           alarmklok::op_pagina(id(pag_volgorde), id(pag_index), alarmklok::P_MUZIEK);
+                then:
+                  - script.execute: klok_na_muziek
+                else:
+                  - script.execute: naar_klokscherm
 
   # Stijl D: glaskaarten met een dunne lichte rand, afgeronde knoppen,
   # okergeel voor wat aan staat
@@ -1077,6 +1085,7 @@ lvgl:
                       styles: kaart
                       widgets:
                         - obj:
+                            id: media_hoes_vak
                             x: 0
                             y: 0
                             width: '${(96 * (k | float)) | int}'

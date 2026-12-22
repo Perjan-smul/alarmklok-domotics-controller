@@ -667,4 +667,42 @@ inline std::string camera_url(const std::string &ha_url, const std::string &plaa
   return url;
 }
 
+// Adres van de cover uit entity_picture en entity_picture_local. Liefst via HA
+// ("/api/media_player_proxy/..."): dat is http in huis. Alleen als HA dat niet
+// geeft het internetadres zelf. "" = geen cover.
+inline std::string hoes_url(const std::string &ha_url, const std::string &plaatje, const std::string &lokaal) {
+  if (plaatje.empty() || plaatje == "None")
+    return "";
+  const std::string &pad = plaatje[0] != '/' && !lokaal.empty() && lokaal[0] == '/' ? lokaal : plaatje;
+  if (pad[0] != '/')
+    return pad.compare(0, 4, "http") == 0 ? pad : "";
+  std::string url = ha_url;
+  while (!url.empty() && url.back() == '/')
+    url.pop_back();
+  return url + pad;
+}
+
+// Radiozenders die in HA zijn ingesteld (4B: media-eigen.yaml); leeg = de
+// zender uit instellingen.yaml
+struct Radio {
+  std::string naam, adres;
+};
+inline Radio radio[3];
+
+inline std::string radio_adres(int nr, const std::string &standaard) {
+  return nr < 0 || nr > 2 || radio[nr].adres.empty() ? standaard : radio[nr].adres;
+}
+
+// Zonder spaties en regeleinden eromheen (geplakte tekst)
+inline std::string bijgeknipt(const std::string &t) {
+  const char *const wit = " \t\r\n";
+  const auto a = t.find_first_not_of(wit);
+  return a == std::string::npos ? "" : t.substr(a, t.find_last_not_of(wit) - a + 1);
+}
+
+// Staat pagina `p` nu in beeld?
+inline bool op_pagina(const std::vector<int> &volgorde, int index, int p) {
+  return index >= 0 && index < (int) volgorde.size() && volgorde[index] == p;
+}
+
 }  // namespace alarmklok
