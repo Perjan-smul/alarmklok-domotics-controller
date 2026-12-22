@@ -97,6 +97,12 @@ int main() {
 
   // Tegels met status
   CONTROLEER(domein("light.bedlamp") == "light" && domein("geen_punt") == "");
+  // Muziekpagina: de eigen speaker, ook met de ruimte ervoor, of een andere
+  CONTROLEER(eigen_speaker("", "klok_speaker") && eigen_speaker("media_player.klok_speaker", "klok_speaker"));
+  CONTROLEER(eigen_speaker("media_player.slaapkamer_klok_speaker", "klok_speaker"));
+  CONTROLEER(!eigen_speaker("media_player.sonos", "klok_speaker") && !eigen_speaker("light.x_klok_speaker", "klok_speaker"));
+  CONTROLEER(!eigen_speaker("media_player.anderklok_speaker", "klok_speaker"));
+  CONTROLEER(!eigen_speaker("", "") && !eigen_speaker("media_player.klok_speaker", ""));
   CONTROLEER(std::strcmp(waarde_attribuut("cover"), "current_position") == 0);
   CONTROLEER(std::strcmp(waarde_attribuut("switch"), "") == 0);
   CONTROLEER(waarde_procent("light", "255") == 100 && waarde_procent("light", "128") == 50);

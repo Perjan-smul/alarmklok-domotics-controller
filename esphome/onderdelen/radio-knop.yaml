@@ -1,4 +1,4 @@
-# Knop die een radiostream afspeelt op de mediaspeler.
+# Knop die een radiozender afspeelt (script media_radio in ha-bediening.yaml).
 button:
   grid_cell_row_pos: 0
   grid_cell_column_pos: ${kolom}
@@ -6,12 +6,10 @@ button:
   grid_cell_y_align: STRETCH
   styles: tegel_stijl
   on_click:
-    - homeassistant.action:
-        action: media_player.play_media
-        data:
-          entity_id: !lambda return id(cfg_mediaspeler).state;
-          media_content_id: ${url}
-          media_content_type: music
+    - script.execute:
+        id: media_radio
+        nr: ${kolom}
+        url: ${url}
   widgets:
     - label:
         align: CENTER

@@ -44,6 +44,9 @@ substitutions:
   # "true": pas herstarten na de knop "Instellingen opslaan" (opslaan-knop.yaml);
   # "false": vanzelf, 5 s na een andere entiteit
   opslaan_knop: "false"
+  # Speaker van de klok zelf, zonder "media_player." (media-eigen.yaml); "" = de
+  # muziekpagina loopt altijd via Home Assistant
+  eigen_speaker: ""
 
 psram:
   mode: hex

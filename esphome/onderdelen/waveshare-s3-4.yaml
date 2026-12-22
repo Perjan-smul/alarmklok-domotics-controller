@@ -24,6 +24,9 @@ substitutions:
   # "true": pas herstarten na de knop "Instellingen opslaan" (opslaan-knop.yaml);
   # "false": vanzelf, 5 s na een andere entiteit
   opslaan_knop: "false"
+  # Speaker van de klok zelf, zonder "media_player." (media-eigen.yaml); "" = de
+  # muziekpagina loopt altijd via Home Assistant
+  eigen_speaker: ""
   # De klok kan niet horen of de radio speelt: na zoveel tijd piept hij ook
   # nog, als vangnet. Stop of snooze zet de radio in HA weer uit.
   radio_terugval: 60s

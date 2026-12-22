@@ -36,6 +36,9 @@ substitutions:
   # "true": pas herstarten na de knop "Instellingen opslaan" (opslaan-knop.yaml);
   # "false": vanzelf, 5 s na een andere entiteit
   opslaan_knop: "true"
+  # Speaker van de klok zelf, zonder "media_player." (media-eigen.yaml); "" = de
+  # muziekpagina loopt altijd via Home Assistant
+  eigen_speaker: "alarmklok_4b_speaker"
   # Schermindeling (scherm-vierkant.yaml): 1.5 = 720x720
   k: "1.5"
   # Beelden getekend op 720x720 (tools/wijzerplaat.py, tools/achtergrond.py)

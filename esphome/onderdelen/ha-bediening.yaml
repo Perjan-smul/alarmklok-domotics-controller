@@ -263,7 +263,82 @@ text_sensor:
           id: lbl_media_artiest
           text: !lambda return x;
 
+globals:
+  # De muziekpagina bedient de speaker van de klok zelf (media-eigen.yaml);
+  # anders gaan de knoppen via Home Assistant
+  - id: media_eigen
+    type: bool
+    initial_value: "false"
+
 script:
+  # ---- Knoppen op de muziekpagina ----
+  # Radiozender: nr = 0-2
+  - id: media_radio
+    parameters:
+      nr: int
+      url: string
+    then:
+      - if:
+          condition:
+            lambda: return !id(media_eigen);
+          then:
+            - homeassistant.action:
+                action: media_player.play_media
+                data:
+                  entity_id: !lambda return id(cfg_mediaspeler).state;
+                  media_content_id: !lambda return url;
+                  media_content_type: music
+
+  # Vorige (-1) of volgende (1)
+  - id: media_stap
+    parameters:
+      richting: int
+    then:
+      - if:
+          condition:
+            lambda: return !id(media_eigen) && richting < 0;
+          then:
+            - homeassistant.action:
+                action: media_player.media_previous_track
+                data:
+                  entity_id: !lambda return id(cfg_mediaspeler).state;
+      - if:
+          condition:
+            lambda: return !id(media_eigen) && richting > 0;
+          then:
+            - homeassistant.action:
+                action: media_player.media_next_track
+                data:
+                  entity_id: !lambda return id(cfg_mediaspeler).state;
+
+  - id: media_speelpauze
+    then:
+      - if:
+          condition:
+            lambda: return !id(media_eigen);
+          then:
+            - homeassistant.action:
+                action: media_player.media_play_pause
+                data:
+                  entity_id: !lambda return id(cfg_mediaspeler).state;
+
+  - id: media_volume_zetten
+    parameters:
+      procent: float
+    then:
+      - if:
+          condition:
+            lambda: return !id(media_eigen);
+          then:
+            - homeassistant.action:
+                action: media_player.volume_set
+                data:
+                  entity_id: !lambda return id(cfg_mediaspeler).state;
+                  volume_level: !lambda |-
+                    char buf[8];
+                    snprintf(buf, sizeof(buf), "%.2f", procent / 100.0f);
+                    return std::string(buf);
+
   # "Nu 20.3° · Verwarmen" onder de titel van de thermostaatkaart
   - id: klimaat_status_tonen
     then:
@@ -313,7 +388,10 @@ script:
           volg_tekst(thermostaat, nullptr, id(klimaat_modus));
           volg_getal(rolluik, "current_position", id(rolluik_positie));
           volg_getal(batterij, nullptr, id(rolluik_batterij_procent));
-          volg_getal(speler, "volume_level", id(media_volume));
-          volg_tekst(speler, nullptr, id(media_status));
-          volg_tekst(speler, "media_title", id(media_titel));
-          volg_tekst(speler, "media_artist", id(media_artiest));
+          id(media_eigen) = alarmklok::eigen_speaker(speler, "${eigen_speaker}");
+          if (!id(media_eigen)) {
+            volg_getal(speler, "volume_level", id(media_volume));
+            volg_tekst(speler, nullptr, id(media_status));
+            volg_tekst(speler, "media_title", id(media_titel));
+            volg_tekst(speler, "media_artist", id(media_artiest));
+          }
