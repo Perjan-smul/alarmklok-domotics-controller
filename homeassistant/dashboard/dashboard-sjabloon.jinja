@@ -21,6 +21,7 @@
 {%- endfor -%}
 {%- set entiteiten = device_entities(ns.apparaat) if ns.apparaat else [] -%}
 {%- set heeft_camera = entiteiten | select('search', '^text[.](.*_)?camera$') | list | count > 0 -%}
+{%- set heeft_opslaan = entiteiten | select('search', '^button[.](.*_)?instellingen_opslaan$') | list | count > 0 -%}
 {%- macro z(domein, naam) -%}
   {{- entiteiten | select('search', '^' ~ domein ~ '[.](.*_)?' ~ naam ~ '$') | first
       | default(domein ~ '.niet_gevonden_' ~ naam) -}}
@@ -62,6 +63,18 @@ views:
               - entity: {{ z('select', 'pagina_6') }}
                 name: Pagina 6
               - entity: {{ z('switch', 'swipe_animatie') }}
+{%- if heeft_opslaan %}
+          - type: heading
+            heading: Opslaan
+            heading_style: title
+          - type: markdown
+            content: >-
+              Een andere entiteit werkt pas na <b>Instellingen opslaan</b>. Vul eerst alles in; de klok herstart dan één keer.
+          - type: entities
+            entities:
+              - entity: {{ z('binary_sensor', 'opslaan_nodig') }}
+              - entity: {{ z('button', 'instellingen_opslaan') }}
+{%- endif %}
       - type: grid
         cards:
           - type: heading

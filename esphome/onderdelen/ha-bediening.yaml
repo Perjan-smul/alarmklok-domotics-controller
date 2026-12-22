@@ -5,7 +5,7 @@
 #  Welke entiteiten dat zijn stel je in Home Assistant in (Configuratie van de
 #  klok, of het dashboard uit homeassistant/dashboard/), zonder te flashen. De
 #  substitutions (thermostaat, rolluik, ...) zijn alleen de standaard bij de
-#  eerste start. Een andere entiteit laat de klok na 5 s even herstarten: HA
+#  eerste start. Een andere entiteit werkt na een herstart (tegels_herladen): HA
 #  geeft de lijst met gevolgde entiteiten alleen bij het verbinden door.
 # =============================================================================
 

@@ -144,7 +144,8 @@ sequence:
           entity_id: "{{ e_soort }}"
         data:
           option: "{{ soort }}"
-  # De entiteit als laatste: daarna herstart de klok even
+  # De entiteit als laatste: daarna herstart de klok even (de 4B pas na de
+  # knop "Instellingen opslaan")
   - if: "{{ nieuw != '' }}"
     then:
       - action: text.set_value

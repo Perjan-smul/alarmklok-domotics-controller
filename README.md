@@ -237,6 +237,7 @@ esphome/
     detail-pagina.yaml           Detailpagina bij lang drukken op een tegel
     klok-lcd.yaml                Klokontwerp Digitaal: lcd-wekker met 7-segmentcijfers
     klok-vierkant.yaml           Klokontwerp Vierkant: analoge klok over het hele scherm
+    opslaan-knop.yaml            Knop "Instellingen opslaan" (4B): één herstart na al je wijzigingen
     radio-knop.yaml              Eén radiozender-knop
 installeren/                     Eén bestand per klok voor de ESPHome-add-on (haalt de rest van GitHub)
 docs/screenshots/                Ontwerpweergaven (7") en in 4inch/ en 4b/ echte afdrukken
@@ -507,6 +508,7 @@ voor de regel `bluetooth: !include onderdelen/bluetooth-proxy.yaml`.
 | `select.alarmklok_nachtklok` | Klok in de nachtstand: Vierkant zwart (vierkante klok, zwarte plaat, kleine maan) / Maan (maanscherm) / Rood filter (eigen ontwerp onder een rood filter) |
 | `sensor.alarmklok_wekker_status` | Wacht / Gaat af / Snooze |
 | `button.alarmklok_snooze`, `button.alarmklok_wekker_stoppen`, `button.alarmklok_wekker_testen` | Bediening op afstand |
+| `button.alarmklok_instellingen_opslaan`, `binary_sensor.…_opslaan_nodig` (4B) | Eén herstart nadat je entiteiten hebt gewijzigd |
 | `update.alarmklok_wifi_chip_c6` | Firmware van de wifi-chip (7" en 4B), zie [Stabiliteit](#stabiliteit) |
 | `sensor.alarmklok_vrij_geheugen`, `…_uptime`, `…_laatste_herstart_oorzaak` e.a. | Diagnose |
 | `text.alarmklok_tegel_verlichting_1_naam`, `…_entiteit`, `select.…_icoon` (1–6, en `tegel_scene_1` t/m `6`) | Tegels instellen, zie hieronder |
@@ -550,8 +552,13 @@ Installatie, stap 4).
 | *Thermostaat*, *Rolluik*, *Rolluik batterij*, *Mediaspeler*, *Dimlamp*, *Dimlamp naam* | De entiteiten op Klimaat, Muziek en de dimmerkaart (leeg *Dimlamp* = geen dimmerkaart) |
 | *Camera*, *Deurbel*, *Camera verversen* (7" en 4B) | Camera-entiteit, optioneel een deurbel (bij "on" springt de klok naar de camera en gaat het scherm aan, ook 's nachts) en om de hoeveel seconden een nieuw beeld. De klok haalt het beeld bij HA op via `ha_url` (in `instellingen.yaml`); er is geen token nodig. |
 
-Een andere entiteit laat de klok na ~5 s even herstarten om die te volgen; de
-herstart wacht als er een wekker afgaat of snoozet.
+Een andere entiteit volgt de klok pas na een herstart; die wacht als er een
+wekker afgaat of snoozet.
+
+- **4B:** vul eerst alles in en druk dan op **Instellingen opslaan** (bij
+  *Configuratie*). De klok herstart dan één keer. *Opslaan nodig* laat zien of
+  er nog wijzigingen klaarstaan. Je waarden zijn al bewaard zodra je ze invult.
+- **4" en 7":** de klok herstart vanzelf, ~5 s na de laatste wijziging.
 
 ### Tegels
 
@@ -561,7 +568,7 @@ Per tegel zijn er vier instellingen (tegels 1-9 op Verlichting en op Scènes):
 |---|---|---|
 | *Tegel verlichting 1 naam* | Tekst onder het icoon | Meteen |
 | *Tegel verlichting 1 icoon* | Kies uit de lijst hieronder | Meteen |
-| *Tegel verlichting 1 entiteit* | Bijvoorbeeld `light.bedlamp`; leeg = tegel verbergen | Na ~10 s: de klok herstart even om de nieuwe entiteit te volgen |
+| *Tegel verlichting 1 entiteit* | Bijvoorbeeld `light.bedlamp`; leeg = tegel verbergen | Na een herstart: vanzelf, of op de 4B met *Instellingen opslaan* |
 | *Tegel verlichting 1 soort* | *Automatisch*, *Aan/uit* of *Scène/script* (zie hieronder) | Meteen (de status na de herstart) |
 
 Je instellingen blijven bewaard, ook na een nieuwe firmware. Tegels boven de
@@ -640,6 +647,7 @@ Wat er in de configuratie staat om de klok betrouwbaar te houden, en waarom:
 | 7" en 4B: `fast_connect`, en geheugeninstellingen voor de wifi-chip | Wifi via de ESP32-C6 viel weg of liep vast | #13636, EspControl |
 | 4B: het paneeltype (ST7703 of JD9365DA) bij het opstarten uitlezen | Er zijn twee panelen in omloop; met de verkeerde instellingen blijft het scherm zwart | [Waveshare](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B), [EspControl](https://github.com/jtenniswood/espcontrol) |
 | 7" en 4B: update **Wifi-chip (C6)** in HA | Een oude C6-firmware gaf wegvallende wifi of herstarts elke ~10 minuten. Installeren doe je zelf, met de knop in HA. | #13636, [ESPHome #14313](https://github.com/esphome/esphome/issues/14313) |
+| 4B: downloads houden hooguit 64 kB onderweg (was 512 kB) | Tijdens de C6-update liep het interne geheugen vol: `payload copy alloc failed`, daarna `Failed to write OTA data` | Eigen log |
 | 4" (Bosun-bord): beeldinstellingen voor het RGB-scherm, wifi eerst starten | Verschoven of flikkerend beeld en wifi-geheugentekort op hetzelfde type paneel | EspControl (4848S040) |
 | Instellingenbuffer in PSRAM (`nvs_cache_in_psram`, ESPHome 2026.10) | Ca. 10 kB meer intern geheugen voor scherm, wifi en audio; vooral fijn op de S3 | [ESPHome 2026.10](https://esphome.io/blog/2026/10/21/esphome-2026-10/) |
 | Wifi: na 3 minuten zwak signaal (< -75 dBm) zelf een sterker access point zoeken (`wifi.roam`), en de knop *Sterker access point zoeken* | Handig met mesh of meerdere access points; niet als de wekker afgaat | ESPHome 2026.10 |

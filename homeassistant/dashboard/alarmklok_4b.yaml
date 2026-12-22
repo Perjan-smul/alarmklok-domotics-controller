@@ -31,6 +31,16 @@ views:
               - entity: select.alarmklok_4b_pagina_6
                 name: Pagina 6
               - entity: switch.alarmklok_4b_swipe_animatie
+          - type: heading
+            heading: Opslaan
+            heading_style: title
+          - type: markdown
+            content: >-
+              Een andere entiteit werkt pas na <b>Instellingen opslaan</b>. Vul eerst alles in; de klok herstart dan één keer.
+          - type: entities
+            entities:
+              - entity: binary_sensor.alarmklok_4b_opslaan_nodig
+              - entity: button.alarmklok_4b_instellingen_opslaan
       - type: grid
         cards:
           - type: heading

@@ -10,6 +10,9 @@ substitutions:
   # (in HA te wijzigen; de S3 is te traag voor een vloeiende animatie)
   heeft_camera: "false"
   swipe_animatie: RESTORE_DEFAULT_OFF
+  # "true": pas herstarten na de knop "Instellingen opslaan" (opslaan-knop.yaml);
+  # "false": vanzelf, 5 s na een andere entiteit
+  opslaan_knop: "false"
   # 4"-klok: 480x480 (zie scherm-vierkant.yaml)
   k: "1.0"
   maat: "480"

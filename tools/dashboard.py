@@ -12,6 +12,7 @@ nachtstand.
 Gebruik:
   python3 tools/dashboard.py "Alarmklok 4 inch"            # friendly_name van de klok
   python3 tools/dashboard.py "Alarmklok" --camera          # met camera-instellingen (P4)
+  python3 tools/dashboard.py "Alarmklok 4B" --camera --opslaan  # met opslaan-knop (4B)
   python3 tools/dashboard.py "Alarmklok 4 inch" -o pad.yaml
 
 Zonder -o komt het in homeassistant/dashboard/<naam>.yaml. In HA: Instellingen
@@ -59,6 +60,7 @@ SJABLOON_KOP = """{#- ==========================================================
 {%- endfor -%}
 {%- set entiteiten = device_entities(ns.apparaat) if ns.apparaat else [] -%}
 {%- set heeft_camera = entiteiten | select('search', '^text[.](.*_)?camera$') | list | count > 0 -%}
+{%- set heeft_opslaan = entiteiten | select('search', '^button[.](.*_)?instellingen_opslaan$') | list | count > 0 -%}
 {%- macro z(domein, naam) -%}
   {{- entiteiten | select('search', '^' ~ domein ~ '[.](.*_)?' ~ naam ~ '$') | first
       | default(domein ~ '.niet_gevonden_' ~ naam) -}}
@@ -70,7 +72,7 @@ SJABLOON_KOP = """{#- ==========================================================
 """
 
 
-def maak(friendly, camera, bestaand=None, sjabloon=False):
+def maak(friendly, camera, bestaand=None, sjabloon=False, opslaan=False):
     """bestaand: de echte entiteit-ID's van de klok in HA (of None). HA zet er
     soms de ruimte voor (select.slaapkamer_alarmklok_kleurthema): dan wordt
     per instelling het ID gebruikt dat op dezelfde naam eindigt."""
@@ -181,6 +183,15 @@ def maak(friendly, camera, bestaand=None, sjabloon=False):
     volgorde = [kop("Volgorde", "Welke pagina's na de klok komen bij omhoog/omlaag vegen."),
                 kaart(None, [(e("select", f"Pagina {n}"), f"Pagina {n}") for n in range(1, 7)] +
                       [(e("switch", "Swipe-animatie"), None)])]
+    if opslaan or sjabloon:
+        bewaren = [kop("Opslaan", "Een andere entiteit werkt pas na <b>Instellingen opslaan</b>. Vul eerst alles in; "
+                       "de klok herstart dan één keer."),
+                   kaart(None, [(e("binary_sensor", "Opslaan nodig"), None),
+                                (e("button", "Instellingen opslaan"), None)])]
+        if sjabloon:
+            # Alleen als de klok deze knop heeft (4B)
+            bewaren = ["{%- if heeft_opslaan %}"] + bewaren + ["{%- endif %}"]
+        volgorde = volgorde + bewaren
 
     # ---- Klok: wekkers, nachtstand, uiterlijk ----
     wekkers = []
@@ -236,6 +247,7 @@ def main():
     p.add_argument("friendly_name", nargs="?", default="Alarmklok 4 inch",
                    help='friendly_name van de klok, bv. "Alarmklok 4 inch"')
     p.add_argument("--camera", action="store_true", help="met de camera-instellingen (7\" en 4B)")
+    p.add_argument("--opslaan", action="store_true", help="met de knop Instellingen opslaan (4B)")
     p.add_argument("-o", "--uit", help="uitvoerbestand")
     p.add_argument("--sjabloon", action="store_true", help=(
         "maak het HA-sjabloon homeassistant/dashboard/dashboard-sjabloon.jinja: Home Assistant zoekt de "
@@ -257,7 +269,7 @@ def main():
     pad = a.uit or os.path.join(ROOT, "homeassistant", "dashboard", slug(a.friendly_name) + ".yaml")
     os.makedirs(os.path.dirname(pad), exist_ok=True)
     with open(pad, "w") as f:
-        f.write(maak(a.friendly_name, a.camera, bestaand))
+        f.write(maak(a.friendly_name, a.camera, bestaand, opslaan=a.opslaan))
     print(pad)
 
 

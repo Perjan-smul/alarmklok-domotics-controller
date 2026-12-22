@@ -1,0 +1,35 @@
+# =============================================================================
+#  Knop "Instellingen opslaan" (4B)
+#
+#  Een andere entiteit (tegel, thermostaat, lamp, camera, ...) werkt pas na een
+#  herstart: Home Assistant vraagt de gevolgde entiteiten alleen op bij het
+#  verbinden. Met deze knop herstart de klok niet na elke wijziging, maar één
+#  keer als je klaar bent. Hoort bij opslaan_knop: "true" (zie tegels_herladen
+#  in kern.yaml).
+#
+#  De waarden zelf bewaart de klok meteen; valt de stroom uit vóór je op de
+#  knop drukt, dan ben je niets kwijt.
+# =============================================================================
+
+button:
+  - platform: template
+    id: instellingen_opslaan
+    name: Instellingen opslaan
+    icon: mdi:content-save
+    entity_category: config
+    on_press:
+      - if:
+          condition:
+            lambda: return id(opslaan_nodig);
+          then:
+            - script.execute: herstart_als_vrij
+          else:
+            - logger.log: "Instellingen opslaan: niets gewijzigd, geen herstart nodig"
+
+binary_sensor:
+  # Aan: er zijn wijzigingen die pas na "Instellingen opslaan" werken
+  - platform: template
+    name: Opslaan nodig
+    icon: mdi:content-save-alert
+    entity_category: diagnostic
+    lambda: return id(opslaan_nodig);

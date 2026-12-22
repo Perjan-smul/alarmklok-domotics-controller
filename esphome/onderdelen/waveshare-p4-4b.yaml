@@ -33,6 +33,9 @@ substitutions:
   # (in HA te wijzigen; de S3 is te traag voor een vloeiende animatie)
   heeft_camera: "true"
   swipe_animatie: RESTORE_DEFAULT_ON
+  # "true": pas herstarten na de knop "Instellingen opslaan" (opslaan-knop.yaml);
+  # "false": vanzelf, 5 s na een andere entiteit
+  opslaan_knop: "true"
   # Schermindeling (scherm-vierkant.yaml): 1.5 = 720x720
   k: "1.5"
   # Beelden getekend op 720x720 (tools/wijzerplaat.py, tools/achtergrond.py)
@@ -42,6 +45,9 @@ substitutions:
   letter_bpp: "4"
   draaiing: "0"
   lvgl_buffer: 100%
+
+packages:
+  opslaan: !include opslaan-knop.yaml
 
 esp32:
   variant: esp32p4
@@ -67,6 +73,11 @@ esp32:
       CONFIG_ESP_HOSTED_USE_MEMPOOL: "n"
       CONFIG_ESP_HOSTED_DFLT_TASK_FROM_SPIRAM: "y"
       CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: "y"
+      # Downloads houden hooguit 64 kB onderweg. Door de mediaspeler kiest
+      # ESPHome hier anders 512 kB, en die data komt in het interne geheugen
+      # (~450 kB vrij). Wacht de klok even, zoals bij de C6-update, dan liep dat
+      # vol: "payload copy alloc failed" en "Failed to write OTA data"
+      CONFIG_LWIP_TCP_WND_DEFAULT: "65534"
 
 psram:
   mode: hex
