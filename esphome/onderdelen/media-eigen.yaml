@@ -40,6 +40,12 @@ esphome:
 
 media_player:
   - id: !extend speler
+    # ESPHome bouwt alleen de decoder in van het formaat dat hier staat, en
+    # standaard is dat FLAC. De zenders zijn mp3; zonder deze regel stopt de
+    # speler met ESP_ERR_NOT_SUPPORTED. HA zet andere muziek nu om naar mp3,
+    # ook zuiniger over wifi. Meldingen blijven FLAC.
+    media_pipeline:
+      format: MP3
     on_state:
       - script.execute: eigen_tonen
 
