@@ -12,8 +12,8 @@
 substitutions:
   # Schaal voor de gedeelde detailpagina (detail-pagina.yaml, basis 480x480)
   k: "1.25"
-  # Textuur van de wijzerplaat: de maat voor 480x480
-  textuur_maat: ""
+  # Textuur van de wijzerplaat: de maat voor 600x600 (tools/wijzerplaat.py)
+  textuur_maat: "_600"
   # Voor de instelbare indeling (paginas.yaml): liggend scherm, dimmerkaart 100 px
   liggend: "true"
   dimmer_basis: "80"
@@ -246,31 +246,31 @@ font:
 
 image:
   - platform: file
-    file: ../afbeeldingen/wijzer_uur.png
+    file: ../afbeeldingen/600/wijzer_uur.png
     id: img_wijzer_uur
     type: RGB565
     transparency: alpha_channel
     resize: '${(16 * (k | float)) | int}x${(158 * (k | float)) | int}'
   - platform: file
-    file: ../afbeeldingen/wijzer_uur_schaduw.png
+    file: ../afbeeldingen/600/wijzer_uur_schaduw.png
     id: img_wijzer_uur_schaduw
     type: RGB565
     transparency: alpha_channel
     resize: '${(40 * (k | float)) | int}x${(182 * (k | float)) | int}'
   - platform: file
-    file: ../afbeeldingen/wijzer_minuut.png
+    file: ../afbeeldingen/600/wijzer_minuut.png
     id: img_wijzer_minuut
     type: RGB565
     transparency: alpha_channel
     resize: '${(12 * (k | float)) | int}x${(242 * (k | float)) | int}'
   - platform: file
-    file: ../afbeeldingen/wijzer_minuut_schaduw.png
+    file: ../afbeeldingen/600/wijzer_minuut_schaduw.png
     id: img_wijzer_minuut_schaduw
     type: RGB565
     transparency: alpha_channel
     resize: '${(36 * (k | float)) | int}x${(266 * (k | float)) | int}'
   - platform: file
-    file: ../afbeeldingen/as.png
+    file: ../afbeeldingen/600/as.png
     id: img_as
     type: RGB565
     transparency: alpha_channel
@@ -510,7 +510,7 @@ lvgl:
                             cycle: true
                       widgets:
                         # ---- 1. Digitaal: lcd-wekker
-                        - !include { file: klok-lcd.yaml, vars: { s: '1.75', onder: 14 } }
+                        - !include { file: klok-lcd.yaml, vars: { s: '1.75', onder: 44 } }
 
                         # ---- 2. Zwevend: dikke ronde cijfers in de klokkleur
                         - obj:
@@ -549,6 +549,10 @@ lvgl:
                             width: 1024
                             height: 600
                             styles: leeg
+                            # Zwarte nachthemel: de maan (RGB565-canvas) heeft
+                            # zwart rondom en is anders een vierkant vlak
+                            bg_color: 0x000000
+                            bg_opa: COVER
                             hidden: true
                             widgets:
                               - obj:
@@ -724,6 +728,7 @@ lvgl:
                       width: 964
                       height: 230
                       styles: tegel_stijl
+                      scrollable: false
                       widgets:
                         - label: { text: "\U000F0393", text_font: f_icoon, text_color: 0xF5C35A }
                         - label: { text: "Thermostaat", x: 80, y: 4, text_font: f_midden }
@@ -784,9 +789,9 @@ lvgl:
                   # ---- Rolluik: kaart gevuld tot de positie, knoppen eronder ----
                   - obj:
                       x: 30
-                      y: 326
+                      y: 324
                       width: 964
-                      height: 220
+                      height: 232
                       styles: leeg
                       widgets:
                         - slider:
@@ -903,6 +908,7 @@ lvgl:
                       width: 964
                       height: 300
                       styles: kaart
+                      scrollable: false
                       widgets:
                         - obj:
                             x: 0
@@ -1253,15 +1259,15 @@ lvgl:
                   # Langzaam luider: aan = "Wekgeluid oplopen" op 60 s (of wat
                   # in HA is ingesteld), uit = meteen vol volume
                   - label:
-                      x: 706
+                      x: 694
                       y: 462
                       text: "Langzaam luider"
                       text_color: 0xB0B6C0
                   - switch:
                       id: sw_oplopen
-                      x: 880
+                      x: 886
                       y: 452
-                      width: 90
+                      width: 84
                       height: 46
                       on_change:
                         - number.set:

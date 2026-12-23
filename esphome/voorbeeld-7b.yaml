@@ -1,0 +1,26 @@
+# =============================================================================
+#  Schermafdrukken van de 7"-klok (1024x600), gemaakt op de computer
+#
+#  Zelfde demo als voorbeeld-4inch.yaml, met de liggende indeling van de 7"
+#  (onderdelen/scherm.yaml). De camerapagina staat er niet bij.
+#
+#    tools/afdrukken.sh docs/screenshots/7b voorbeeld-7b
+# =============================================================================
+
+substitutions:
+  name: alarmklok-voorbeeld-7b
+  friendly_name: Alarmklok voorbeeld
+  mediaspeler: media_player.slaapkamer
+  k: "1.25"
+
+packages:
+  instellingen: !include instellingen.yaml
+  kern: !include onderdelen/kern.yaml
+  hardware: !include onderdelen/voorbeeld-host.yaml
+  scherm: !include onderdelen/scherm.yaml
+  detail: !include onderdelen/detail-pagina.yaml
+  demo: !include onderdelen/voorbeeld-demo.yaml
+
+display:
+  - id: !extend scherm
+    dimensions: 1024x600

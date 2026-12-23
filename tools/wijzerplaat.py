@@ -3,10 +3,11 @@
 
     python3 tools/wijzerplaat.py
 
-Schrijft twee sets: voor 480x480 (4" en 7") en rechtstreeks
-op 720x720 getekend (4B). ESPHome vergroot beelden niet (resize maakt ze alleen kleiner),
+Schrijft drie sets: voor 480x480 (4"), 600x600 (7") en 720x720 (4B), elk rechtstreeks
+op die maat getekend. ESPHome vergroot beelden niet (resize maakt ze alleen kleiner),
 dus een groter scherm heeft een eigen set nodig. Voor 720x720 staan de bestanden in
-esphome/afbeeldingen/720/ en heet de textuur wijzerplaat_textuur_720.h (756x756).
+esphome/afbeeldingen/720/ en heet de textuur wijzerplaat_textuur_720.h (756x756); voor
+600x600 in afbeeldingen/600/ en wijzerplaat_textuur_600.h (630x630).
 
 Voor 480x480:
   esphome/wijzerplaat_textuur.h        grijze textuur 504x504 (128 = plaatkleur): geborstelde
@@ -28,7 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 AFB = ROOT / "esphome" / "afbeeldingen"
 MAAT = 504            # textuur: dial van 480 plus 12 rand rondom (dagelijkse verschuiving)
 RAND = 12
-SETS = {"": 1, "720": 1.5}  # map/achtervoegsel -> schaal t.o.v. 480x480
+SETS = {"": 1, "600": 1.25, "720": 1.5}  # map/achtervoegsel -> schaal t.o.v. 480x480
 S = 4                 # supersampling voor de wijzers en het asje
 
 # Wijzers: lengte vanaf het draaipunt, halve breedte bij de voet, staart (pixels bij 480x480)

@@ -25,17 +25,18 @@ def main(bron: str, doel: str) -> None:
         beeld.save(doel_map / (pad.stem + ".png"), optimize=True)
         plaatjes.append((pad.stem, beeld))
 
-    # Overzicht: 4 per rij, verkleind tot 240 px, met de naam eronder
+    # Overzicht: 4 per rij, verkleind tot 240 px breed, met de naam eronder
     kolommen, maat, rand, tekst = 4, 240, 12, 18
+    hoogte = round(maat * plaatjes[0][1].height / plaatjes[0][1].width)
     rijen = math.ceil(len(plaatjes) / kolommen)
-    overzicht = Image.new("RGB", (kolommen * (maat + rand) + rand, rijen * (maat + tekst + rand) + rand),
+    overzicht = Image.new("RGB", (kolommen * (maat + rand) + rand, rijen * (hoogte + tekst + rand) + rand),
                           (32, 34, 38))
     teken = ImageDraw.Draw(overzicht)
     for i, (naam, beeld) in enumerate(plaatjes):
         x = rand + (i % kolommen) * (maat + rand)
-        y = rand + (i // kolommen) * (maat + tekst + rand)
-        overzicht.paste(beeld.resize((maat, maat), Image.LANCZOS), (x, y))
-        teken.text((x, y + maat + 3), naam, fill=(200, 204, 210))
+        y = rand + (i // kolommen) * (hoogte + tekst + rand)
+        overzicht.paste(beeld.resize((maat, hoogte), Image.LANCZOS), (x, y))
+        teken.text((x, y + hoogte + 3), naam, fill=(200, 204, 210))
     overzicht.save(doel_map / "overzicht.png", optimize=True)
     print(f"{len(plaatjes)} afdrukken naar {doel_map}")
 
