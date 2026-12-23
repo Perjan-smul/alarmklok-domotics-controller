@@ -482,6 +482,22 @@ Curtain 3**, zonder SwitchBot-hub:
    batterijsensoren in de lijst `batterijen` (bij de trigger en bij de
    variabelen); dat mogen er meer zijn dan alleen het gordijn.
 
+**Loopt het gordijn nu via een SwitchBot-hub (Hub 2, Hub 3, ...)?** Dan kan het
+zo zonder hub:
+
+1. Laat de hub nog even aan en voeg het gordijn toe bij **SwitchBot Bluetooth**
+   in HA. Het staat dan twee keer in HA: via de hub en via de klok.
+2. Test open, dicht en een tussenstand met het nieuwe gordijn, en kijk of het
+   ook een dag lang bereikbaar blijft. Een gordijn in een andere kamer kan
+   buiten bereik van de klok zijn; daar is dan een eigen Bluetooth-proxy nodig.
+3. Haal de stekker uit de hub en test nog eens.
+4. Verwijder het oude gordijn in HA en geef het nieuwe dezelfde entiteit-ID.
+   Automations, tegels en de rolluikkaart werken dan door zonder aanpassing.
+
+Zonder hub werkt de SwitchBot-app alleen nog dichtbij, via Bluetooth. Van
+buitenshuis gaat het via HA, en tijdschema's en scènes die op de hub draaien
+moet je in HA opnieuw maken.
+
 In HA zelf krijg je van de SwitchBot-integratie ook de batterijstand, het
 lichtniveau en de signaalsterkte van het gordijn.
 
@@ -561,7 +577,7 @@ Installatie, stap 4).
 | *Swipe-animatie* | Aan: de pagina schuift mee. Uit: de nieuwe pagina staat er meteen, veel sneller op de 4" (daar standaard uit) |
 | *Thermostaat*, *Rolluik*, *Rolluik batterij*, *Mediaspeler*, *Dimlamp*, *Dimlamp naam* | De entiteiten op Klimaat, Muziek en de dimmerkaart (leeg *Dimlamp* = geen dimmerkaart). 4B: is *Mediaspeler* leeg of de speaker van de klok zelf, dan werken de radioknoppen, pauze en het volume rechtstreeks, zonder Home Assistant; vorige/volgende kiest dan een andere zender |
 | *Radio 1-3 naam* en *adres* (4B) | De drie radioknoppen. Het adres is een directe mp3-stream (`http://` of `https://`), geen afspeellijst (.m3u, .pls) en geen AAC. Leeg = de zender uit `instellingen.yaml`. Werkt meteen, zonder herstart |
-| *Cover bij radio* (4B) | De klok toont bij zijn eigen radioknoppen titel en artiest uit de stream (elke 20 s; niet elke zender stuurt ze mee). Aan: hij zoekt met die titel ook de cover op bij Apple (iTunes, zonder account). Uit: er gaat niets naar Apple |
+| *Cover bij radio* (4B) | De klok toont bij zijn eigen radioknoppen titel en artiest uit de stream (elke 20 s; niet elke zender stuurt ze mee). Aan: hij zoekt met die titel ook de cover op bij iTunes en anders bij MusicBrainz (zonder account). Uit: er gaat niets naar die twee |
 | *Muziekinformatie* (4B) | Voor muziek uit Music Assistant: de speler die Music Assistant voor deze klok in HA zet (niet de speaker van ESPHome zelf). De muziekpagina toont dan titel, artiest en cover, en vorige/volgende en pauze gaan naar Music Assistant. De cover komt van HA via `ha_url` (in `instellingen.yaml`) |
 | *Camera*, *Deurbel*, *Camera verversen* (7" en 4B) | Camera-entiteit, optioneel een deurbel (bij "on" springt de klok naar de camera en gaat het scherm aan, ook 's nachts) en om de hoeveel seconden een nieuw beeld. De klok haalt het beeld bij HA op via `ha_url` (in `instellingen.yaml`); er is geen token nodig. |
 

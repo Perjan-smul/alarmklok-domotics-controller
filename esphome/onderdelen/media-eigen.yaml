@@ -7,7 +7,7 @@
 #  - haalt de mp3 van de zender zelf op. Via HA wordt die eerst omgezet naar
 #    FLAC, en dat is een paar keer zoveel data over wifi;
 #  - laat zien welke zender speelt: de speaker geeft HA geen titel door.
-#    Titel en artiest haalt de klok uit de stream, de cover bij Apple
+#    Titel en artiest haalt de klok uit de stream, de cover bij iTunes of MusicBrainz
 #    (radio_info.h; uit te zetten met de schakelaar "Cover bij radio").
 #  Vorige/volgende gaan dan naar de vorige of volgende zender.
 #
@@ -63,6 +63,17 @@ globals:
     type: std::string
   - id: radio_cover
     type: std::string
+  # Zo vaak is de cover van dit nummer opnieuw gezocht (catalogus te druk)
+  - id: radio_opnieuw
+    type: int
+    initial_value: "0"
+  - id: radio_zoek_opnieuw
+    type: bool
+    initial_value: "false"
+  # Zo vaak is het ophalen van dit coverplaatje mislukt
+  - id: hoes_fouten
+    type: int
+    initial_value: "0"
   # Volgende keer kijken (millis), en of de zender titels meestuurt
   - id: radio_kijk_ms
     type: uint32_t
@@ -138,7 +149,7 @@ text:
             - script.execute: tegels_herladen
 
 switch:
-  # Uit: alleen titel en artiest, en er gaat niets naar Apple
+  # Uit: alleen titel en artiest, en er gaat niets naar iTunes en MusicBrainz
   - platform: template
     id: radio_cover_zoeken
     name: Cover bij radio
@@ -165,7 +176,13 @@ interval:
             if (i.gelukt && !i.heeft) {
               ESP_LOGI("media", "Deze zender stuurt geen titels mee");
               id(radio_heeft_titels) = false;
-            } else if (i.gelukt && i.ruw != id(radio_ruw)) {
+            } else if (i.gelukt && i.nieuw) {
+              if (i.ruw != id(radio_ruw))
+                id(radio_opnieuw) = 0;
+              // Catalogus te druk of geen contact: nog twee keer, na 20 en 60 s
+              id(radio_zoek_opnieuw) = i.druk && id(radio_opnieuw) < 2;
+              if (id(radio_zoek_opnieuw) && id(radio_opnieuw)++ > 0)
+                id(radio_kijk_ms) = millis() + 60000;
               ESP_LOGI("media", "Op de radio: %s%s", i.ruw.c_str(), i.cover.empty() ? "" : " (met cover)");
               id(radio_ruw) = i.ruw;
               id(radio_titel) = i.titel;
@@ -178,8 +195,10 @@ interval:
               id(speler).state == media_player::MEDIA_PLAYER_STATE_PLAYING &&
               (int32_t) (millis() - id(radio_kijk_ms)) >= 0) {
             id(radio_kijk_ms) = millis() + 20000;
-            radioinfo::vraag(alarmklok::radio[id(eigen_zender)].adres, id(radio_ruw),
-                             id(radio_cover_zoeken).state, (int) (96 * ${k}));
+            const auto &zender = alarmklok::radio[id(eigen_zender)];
+            if (radioinfo::vraag(zender.adres, zender.naam, id(radio_zoek_opnieuw) ? "" : id(radio_ruw),
+                                 id(radio_cover_zoeken).state, (int) (96 * ${k})))
+              id(radio_zoek_opnieuw) = false;
           }
 
 image:
@@ -199,6 +218,9 @@ image:
           ESP_LOGW("media", "Cover ophalen mislukt (bij Music Assistant: klopt ha_url?)");
           id(hoes_geladen).clear();
           lv_obj_add_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
+          // Nog twee keer proberen
+          if (id(hoes_fouten)++ < 2)
+            id(hoes_opnieuw).execute();
 
 esphome:
   includes:
@@ -357,6 +379,7 @@ script:
           id(radio_titel).clear();
           id(radio_artiest).clear();
           id(radio_cover).clear();
+          id(radio_zoek_opnieuw) = false;
           id(radio_heeft_titels) = true;
           id(radio_kijk_ms) = millis();
       - script.execute: eigen_tonen
@@ -450,7 +473,7 @@ script:
                     // Titel, en daaronder "Artiest · Zender"
                     const std::string &zender = alarmklok::radio[id(eigen_zender)].naam;
                     id(media_titel).publish_state(id(radio_titel));
-                    id(media_artiest).publish_state(id(radio_artiest).empty() || radioinfo::kern(id(radio_artiest)) == radioinfo::kern(zender) ? zender : id(radio_artiest) + " \u00B7 " + zender);
+                    id(media_artiest).publish_state(id(radio_artiest).empty() || radioinfo::norm(id(radio_artiest)) == radioinfo::norm(zender) ? zender : id(radio_artiest) + " \u00B7 " + zender);
                   } else {
                     id(media_titel).publish_state(id(eigen_radio) ? alarmklok::radio[id(eigen_zender)].naam : std::string("Speelt af"));
                     id(media_artiest).publish_state(buffert ? "Even laden..." : (pauze ? "Gepauzeerd" : hint));
@@ -533,6 +556,12 @@ script:
           }
       - script.execute: eigen_tonen
 
+  - id: hoes_opnieuw
+    mode: restart
+    then:
+      - delay: 5s
+      - script.execute: hoes_tonen
+
   # Cover ophalen als het adres nieuw is, en tonen of verbergen
   - id: hoes_tonen
     mode: restart
@@ -560,6 +589,8 @@ script:
           if (adres.empty())
             return;
           id(hoes_geladen).clear();
+          if (adres != id(hoes_bezig))
+            id(hoes_fouten) = 0;
           id(hoes_bezig) = adres;
           id(hoes_beeld)->set_url(adres);
           id(hoes_beeld)->update();
