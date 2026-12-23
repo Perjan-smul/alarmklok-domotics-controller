@@ -23,6 +23,8 @@
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
+#else
+#include <thread>
 #endif
 
 namespace radioinfo {
@@ -309,14 +311,11 @@ inline Info ophalen(const std::string &adres, const std::string &vorige, bool zo
       return false;
     }
     gelezen += n;
-    return lezer.lees(d, n, metaint) && gelezen < 300000;
+    return lezer.lees(d, n, metaint) && gelezen < 2 * metaint + 8192;
   });
   if (!info.gelukt || !info.heeft)
     return info;
-  if (!lezer.klaar) {
-    info.gelukt = false;
-    return info;
-  }
+  // Lege blokjes: er is nu geen titel (nieuws, reclame)
   info.ruw = stream_titel(lezer.tekst);
   if (info.ruw == vorige)
     return info;  // nog hetzelfde nummer: niet opnieuw zoeken
@@ -385,7 +384,7 @@ inline bool vraag(const std::string &adres, const std::string &vorige, bool zoek
   }
   xTaskNotifyGive(taak);
 #else
-  uitvoeren();
+  std::thread(uitvoeren).detach();
 #endif
   return true;
 }

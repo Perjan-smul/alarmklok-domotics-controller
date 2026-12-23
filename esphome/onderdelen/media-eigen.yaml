@@ -450,7 +450,7 @@ script:
                     // Titel, en daaronder "Artiest · Zender"
                     const std::string &zender = alarmklok::radio[id(eigen_zender)].naam;
                     id(media_titel).publish_state(id(radio_titel));
-                    id(media_artiest).publish_state(id(radio_artiest).empty() ? zender : id(radio_artiest) + " \u00B7 " + zender);
+                    id(media_artiest).publish_state(id(radio_artiest).empty() || radioinfo::kern(id(radio_artiest)) == radioinfo::kern(zender) ? zender : id(radio_artiest) + " \u00B7 " + zender);
                   } else {
                     id(media_titel).publish_state(id(eigen_radio) ? alarmklok::radio[id(eigen_zender)].naam : std::string("Speelt af"));
                     id(media_artiest).publish_state(buffert ? "Even laden..." : (pauze ? "Gepauzeerd" : hint));
