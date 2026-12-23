@@ -1,7 +1,9 @@
 // Test van de rekenlogica in esphome/alarmklok.h, zonder ESPHome of hardware.
 // Draaien:  g++ -std=c++17 -Wall -Werror -o /tmp/test_alarmklok tests/test_alarmklok.cpp && /tmp/test_alarmklok
 #include "../esphome/alarmklok.h"
+#include "../esphome/radio_info.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -244,6 +246,71 @@ int main() {
   CONTROLEER(radio_adres(1, "s") == "http://x" && radio_adres(0, "s") == "s");
   CONTROLEER(op_pagina({0, 3}, 1, P_MUZIEK) && !op_pagina({0, 3}, 0, P_MUZIEK) && !op_pagina({}, 0, P_MUZIEK));
   CONTROLEER(camera_url("http://ha:8123", "", 800).empty() && camera_url("http://ha", "None", 8).empty());
+
+  // Titel van de radio (radio_info.h)
+  {
+    using namespace radioinfo;
+    CONTROLEER(stream_titel("StreamTitle='De Dijk - Nergens goed voor';") == "De Dijk - Nergens goed voor");
+    CONTROLEER(stream_titel("StreamTitle='Guns N' Roses - Don't Cry';StreamUrl='';") == "Guns N' Roses - Don't Cry");
+    CONTROLEER(stream_titel("StreamTitle='';").empty() && stream_titel("onzin").empty() && stream_titel("StreamTitle='").empty());
+    CONTROLEER(stream_titel("StreamTitle='Caf\xE9';") == "Caf\u00E9" && naar_utf8("Caf\u00E9") == "Caf\u00E9");
+    std::string a, t;
+    splits("A - B - C", a, t);
+    CONTROLEER(a == "A" && t == "B - C");
+    splits("Het nieuws", a, t);
+    CONTROLEER(a.empty() && t == "Het nieuws");
+    CONTROLEER(lijkt("The Kid LAROI & Justin Bieber", "The Kid Laroi") && !lijkt("U2", "Blau2u2x"));
+    CONTROLEER(!lijkt("", "x") && lijkt("Feels, Pt. 2", "Feels Pt. 2") && !lijkt("Queen", "Abba"));
+    CONTROLEER(norm("Beyonc\u00E9 & \u017Diga \u0141\u00F3d\u017A") == "beyonceandzigalodz" && norm("Zo\u00EB") == "zoe");
+    CONTROLEER(url_tekst("a & \u00E9") == "a%20%26%20%C3%A9");
+    // Liedje, programma of reclame (voorbeelden uit de Volumio-plugin)
+    for (const char *x : {"Queen - Radio Ga Ga", "Crowded House - Weather With You", "Mac Miller - Good News", "Adele - Spotlight"})
+      CONTROLEER(is_liedje(x, "Radio 538"));
+    for (const char *x : {"dynamic_break_1", "commercial-in", "ADBREAK_END", "Commercial", "Reclame", "Song - Spot", "Qmusic - Reclame"})
+      CONTROLEER(is_reclame(x) && !is_liedje(x, "Qmusic"));
+    for (const char *x : {"Jingle Qmusic", "Adele - Spotlight", "Qmusic", ""})
+      CONTROLEER(!is_reclame(x));
+    CONTROLEER(!is_liedje("NPO 3FM - 3FM Serious Request - BNNVARA", "NPO 3FM") && !is_liedje("Qmusic nieuws", "Qmusic"));
+    CONTROLEER(net("PAUL MCCARTNEY") == "Paul McCartney" && net("SINEAD O'CONNOR") == "Sinead O'Connor");
+    CONTROLEER(net("MACKLEMORE") == "Macklemore" && net("BEYONC\u00C9") == "Beyonc\u00E9" && net("a-ha") == "a-ha");
+    CONTROLEER(splits_liedje("Shape of You - ED SHEERAN", a, t) && a == "Ed Sheeran" && t == "Shape of You");
+    CONTROLEER(!splits_liedje("ABBA - Waterloo", a, t) && a == "ABBA" && t == "Waterloo");
+    CONTROLEER(!splits_liedje("KELLY CLARKSON - UNDERNEATH THE TREE", a, t) && a == "Kelly Clarkson" && t == "Underneath The Tree");
+    CONTROLEER(kaal("Heroes (2017 Remaster)") == "Heroes" && kaal("Heroes - 2017 Remaster") == "Heroes");
+    CONTROLEER(kaal("Heroes (Live)") == "Heroes (Live)" && kaal("Stay (feat. X) [Radio Edit]") == "Stay" && kaal("A (B)", true) == "A");
+    CONTROLEER(eerste_artiest("Hugel & Topic & Arash") == "Hugel" && eerste_artiest("Queen") == "Queen");
+    // iTunes: omgekeerd gestuurd, en het eigen album boven een verzamelaar of live-versie
+    const std::string it = R"x( { "resultCount":3, "results": [
+      {"wrapperType":"track", "artistName":"Son Mieux", "collectionName":"Greatest Hits", "trackName":"Feels, Pt. 2", "artworkUrl100":"https://x/hits/100x100bb.jpg"},
+      {"artistName":"Son Mieux", "collectionName":"Los", "trackName":"Feels, Pt. 2 (Live)", "artworkUrl100":"https://x/live/100x100bb.jpg", "n":[{"a":"}]\"" }]},
+      {"artistName":"Son Mieux", "collectionName":"24 Hours", "trackName":"Feels, Pt. 2", "p":-1.5, "artworkUrl100":"https:\/\/x\/goed\/100x100bb.jpg"}] } )x";
+    auto r = passend(itunes_lezen(it, 144), "Feels Pt. 2", "SON MIEUX");
+    CONTROLEER(r.size() == 3 && r[0].omgekeerd && r[0].rang == 0 && r[2].rang >= ANDERE_OPNAME);
+    Info i;
+    splits("Feels Pt. 2 - SON MIEUX", i.artiest, i.titel);
+    overnemen(r[0], i);
+    CONTROLEER(i.artiest == "Son Mieux" && i.titel == "Feels, Pt. 2" && i.cover == "https://x/goed/144x144bb.jpg");
+    CONTROLEER(passend(itunes_lezen(it, 144), "Queen", "Radio Ga Ga").empty() && itunes_lezen("", 1).empty() && itunes_lezen("{\"results\":[{\"a", 1).empty());
+    // MusicBrainz: geen verzamelalbum, wel de single
+    const std::string mb = R"x({"count":1,"recordings":[{"id":"r","score":100,"title":"Waterloo","artist-credit":[{"name":"ABBA","joinphrase":" & "},{"name":"X"}],
+      "releases":[{"status":"Official","release-group":{"id":"g1","title":"Pop","primary-type":"Album","secondary-types":["Compilation"]}},
+      {"status":"Bootleg","release-group":{"id":"g2","title":"B","primary-type":"Album"}},
+      {"status":"Official","release-group":{"id":"g3","title":"Waterloo","primary-type":"Single"}}]}]})x";
+    const auto m = mb_lezen(mb);
+    CONTROLEER(m.size() == 1 && m[0].artiest == "ABBA & X" && m[0].cover == "https://coverartarchive.org/release-group/g3/front-250");
+    // Volgorde per zender leren
+    Volgorde v;
+    leer(v, true), leer(v, true);
+    CONTROLEER(geleerd(v) == -1);
+    leer(v, true);
+    CONTROLEER(geleerd(v) == 1);
+    // Een leeg blokje, dan een titel van 16 bytes, in brokjes van 3
+    TitelLezer l;
+    const std::string s = std::string("mmmmm") + '\0' + "mmmmm" + '\1' + "StreamTitle='X';" + "mmm";
+    for (size_t p = 0; p < s.size() && l.lees(s.data() + p, std::min<size_t>(3, s.size() - p), 5); p += 3) {
+    }
+    CONTROLEER(l.klaar && stream_titel(l.tekst) == "X");
+  }
 
   // Rijen en airco
   CONTROLEER(tegel_rijen("Rijen") == 5 && tegel_rijen("6 tegels") == 0 && tegel_aantal("Rijen") == 5);

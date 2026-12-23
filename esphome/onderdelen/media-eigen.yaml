@@ -7,6 +7,8 @@
 #  - haalt de mp3 van de zender zelf op. Via HA wordt die eerst omgezet naar
 #    FLAC, en dat is een paar keer zoveel data over wifi;
 #  - laat zien welke zender speelt: de speaker geeft HA geen titel door.
+#    Titel en artiest haalt de klok uit de stream, de cover bij iTunes of MusicBrainz
+#    (radio_info.h; uit te zetten met de schakelaar "Cover bij radio").
 #  Vorige/volgende gaan dan naar de vorige of volgende zender.
 #
 #  Speelt Music Assistant op de klok, dan komen titel, artiest en cover van de
@@ -48,6 +50,41 @@ globals:
   - id: eigen_radio_ms
     type: uint32_t
     initial_value: "0"
+  # De klok heeft zelf een zender gestart; de speler moet hem nog openen
+  - id: eigen_start_verwacht
+    type: bool
+    initial_value: "false"
+  # Wat er op de eigen zender speelt (radio_info.h)
+  - id: radio_ruw
+    type: std::string
+  - id: radio_titel
+    type: std::string
+  - id: radio_artiest
+    type: std::string
+  - id: radio_cover
+    type: std::string
+  # Zo vaak is de cover van dit nummer opnieuw gezocht (catalogus te druk)
+  - id: radio_opnieuw
+    type: int
+    initial_value: "0"
+  - id: radio_zoek_opnieuw
+    type: bool
+    initial_value: "false"
+  # Zo vaak is het ophalen van dit coverplaatje mislukt
+  - id: hoes_fouten
+    type: int
+    initial_value: "0"
+  # Volgende keer kijken (millis), en of de zender titels meestuurt
+  - id: radio_kijk_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: radio_heeft_titels
+    type: bool
+    initial_value: "true"
+  # Nieuwe titel van Music Assistant, terwijl die nog niet "speelt" meldde
+  - id: ma_nieuw
+    type: bool
+    initial_value: "false"
   # Wat Music Assistant (Muziekinformatie) meldt. ma_aan: die speelt op de
   # klok, en niet een zender van de klok zelf
   - id: ma_aan
@@ -81,6 +118,17 @@ globals:
 logger:
   logs:
     online_image: INFO
+  # De speler vertelt niet wie er muziek op zet, en gaat van de ene stream
+  # zonder "stop" naar de volgende. Hij logt het openen van een mp3 wel: was
+  # dat geen zender van de klok, dan heeft HA of Music Assistant het
+  # overgenomen. (Meldingen zijn FLAC.) Valt die regel ooit weg, dan blijft
+  # de nieuwe titel in ma_bijwerken over.
+  on_message:
+    level: DEBUG
+    then:
+      - lambda: |-
+          if (strcmp(tag, "speaker_media_player.pipeline") == 0 && strstr(message, "Reading MP3") != nullptr)
+            id(mp3_geopend).execute();
 
 text:
   - platform: template
@@ -100,6 +148,59 @@ text:
           then:
             - script.execute: tegels_herladen
 
+switch:
+  # Uit: alleen titel en artiest, en er gaat niets naar iTunes en MusicBrainz
+  - platform: template
+    id: radio_cover_zoeken
+    name: Cover bij radio
+    icon: mdi:album
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - lambda: |-
+          id(radio_ruw).clear();
+          id(radio_kijk_ms) = millis();
+    on_turn_off:
+      - lambda: id(radio_cover).clear();
+      - script.execute: hoes_tonen
+
+# Elke 20 s kijken wat er op de zender speelt
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          radioinfo::Info i;
+          if (radioinfo::antwoord(i) && id(eigen_radio) && i.adres == alarmklok::radio[id(eigen_zender)].adres) {
+            id(radio_kijk_ms) = millis() + 20000;
+            if (i.gelukt && !i.heeft) {
+              ESP_LOGI("media", "Deze zender stuurt geen titels mee");
+              id(radio_heeft_titels) = false;
+            } else if (i.gelukt && i.nieuw) {
+              if (i.ruw != id(radio_ruw))
+                id(radio_opnieuw) = 0;
+              // Catalogus te druk of geen contact: nog twee keer, na 20 en 60 s
+              id(radio_zoek_opnieuw) = i.druk && id(radio_opnieuw) < 2;
+              if (id(radio_zoek_opnieuw) && id(radio_opnieuw)++ > 0)
+                id(radio_kijk_ms) = millis() + 60000;
+              ESP_LOGI("media", "Op de radio: %s%s", i.ruw.c_str(), i.cover.empty() ? "" : " (met cover)");
+              id(radio_ruw) = i.ruw;
+              id(radio_titel) = i.titel;
+              id(radio_artiest) = i.artiest;
+              id(radio_cover) = id(radio_cover_zoeken).state ? i.cover : "";
+              id(eigen_tonen).execute();
+            }
+          }
+          if (id(ui_klaar) && id(eigen_radio) && id(radio_heeft_titels) && !id(eigen_buffert) &&
+              id(speler).state == media_player::MEDIA_PLAYER_STATE_PLAYING &&
+              (int32_t) (millis() - id(radio_kijk_ms)) >= 0) {
+            id(radio_kijk_ms) = millis() + 20000;
+            const auto &zender = alarmklok::radio[id(eigen_zender)];
+            if (radioinfo::vraag(zender.adres, zender.naam, id(radio_zoek_opnieuw) ? "" : id(radio_ruw),
+                                 id(radio_cover_zoeken).state, (int) (96 * ${k})))
+              id(radio_zoek_opnieuw) = false;
+          }
+
 image:
   - platform: online_image
     id: hoes_beeld
@@ -114,11 +215,16 @@ image:
       - script.execute: hoes_tonen
     on_error:
       - lambda: |-
-          ESP_LOGW("media", "Cover ophalen mislukt (klopt ha_url?)");
+          ESP_LOGW("media", "Cover ophalen mislukt (bij Music Assistant: klopt ha_url?)");
           id(hoes_geladen).clear();
           lv_obj_add_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
+          // Nog twee keer proberen
+          if (id(hoes_fouten)++ < 2)
+            id(hoes_opnieuw).execute();
 
 esphome:
+  includes:
+    - ../radio_info.h
   on_boot:
     # Het coverplaatje, over het muziekicoon heen
     - priority: -105
@@ -157,6 +263,26 @@ media_player:
       - script.execute: eigen_tonen
 
 script:
+  # Even later, dus buiten het loggen om
+  - id: mp3_geopend
+    mode: queued
+    max_runs: 3
+    then:
+      - delay: 50ms
+      - if:
+          condition:
+            lambda: return id(eigen_start_verwacht) && millis() - id(eigen_radio_ms) < 20000;
+          then:
+            - lambda: id(eigen_start_verwacht) = false;
+          else:
+            - script.stop: eigen_radio_starten
+            - lambda: |-
+                id(eigen_buffert) = false;
+                id(eigen_radio) = false;
+            - script.execute:
+                id: ma_bijwerken
+                nieuw_nummer: false
+
   - id: !extend media_radio
     then:
       - if:
@@ -246,7 +372,16 @@ script:
           id(eigen_radio) = true;
           id(eigen_buffert) = true;
           id(eigen_radio_ms) = millis();
+          id(eigen_start_verwacht) = false;
+          id(ma_nieuw) = false;
           id(ma_aan) = false;
+          id(radio_ruw).clear();
+          id(radio_titel).clear();
+          id(radio_artiest).clear();
+          id(radio_cover).clear();
+          id(radio_zoek_opnieuw) = false;
+          id(radio_heeft_titels) = true;
+          id(radio_kijk_ms) = millis();
       - script.execute: eigen_tonen
       - if:
           condition:
@@ -261,6 +396,7 @@ script:
             # De speler heft na het stoppen zelf nog een pauze op (binnen 150 ms)
             - delay: 200ms
       - lambda: |-
+          id(eigen_start_verwacht) = true;
           id(speler).make_call().set_media_url(alarmklok::radio[zender].adres).perform();
       - media_player.pause: speler
       - delay: ${radio_buffer}
@@ -278,6 +414,7 @@ script:
             media_player.is_idle: speler
           then:
             - lambda: |-
+                id(eigen_start_verwacht) = false;
                 id(media_titel).publish_state(alarmklok::radio[zender].naam);
                 id(media_artiest).publish_state("Start niet: klopt het adres?");
             - delay: 8s
@@ -326,8 +463,21 @@ script:
                   id(media_titel).publish_state(id(ma_titel));
                   id(media_artiest).publish_state(id(ma_artiest));
                 } else if (speelt || pauze || buffert) {
-                  id(media_titel).publish_state(id(eigen_radio) ? alarmklok::radio[id(eigen_zender)].naam : std::string("Speelt af"));
-                  id(media_artiest).publish_state(buffert ? "Even laden..." : (pauze ? "Gepauzeerd" : ""));
+                  // Muziek van buiten zonder titel: zeg waar het aan ligt
+                  const std::string &info = id(cfg_muziekinfo).state;
+                  const char *hint = id(eigen_radio) ? ""
+                                     : info.empty() ? "Vul in HA Muziekinformatie in"
+                                     : alarmklok::eigen_speaker(info, "${eigen_speaker}")
+                                         ? "Muziekinformatie: kies de speler van Music Assistant" : "";
+                  if (id(eigen_radio) && speelt && !buffert && !id(radio_titel).empty()) {
+                    // Titel, en daaronder "Artiest · Zender"
+                    const std::string &zender = alarmklok::radio[id(eigen_zender)].naam;
+                    id(media_titel).publish_state(id(radio_titel));
+                    id(media_artiest).publish_state(id(radio_artiest).empty() || radioinfo::norm(id(radio_artiest)) == radioinfo::norm(zender) ? zender : id(radio_artiest) + " \u00B7 " + zender);
+                  } else {
+                    id(media_titel).publish_state(id(eigen_radio) ? alarmklok::radio[id(eigen_zender)].naam : std::string("Speelt af"));
+                    id(media_artiest).publish_state(buffert ? "Even laden..." : (pauze ? "Gepauzeerd" : hint));
+                  }
                 }
             # Gestopt: even wachten, want tussen twee nummers is hij ook kort stil
             - if:
@@ -380,7 +530,9 @@ script:
           });
 
   # Speelt Music Assistant op de klok? Na een zender van de klok zelf pas weer
-  # bij een nieuw nummer: Music Assistant ziet die zender ook als "speelt"
+  # als de speler iets anders opent (mp3_geopend) of bij een nieuw nummer:
+  # Music Assistant ziet die zender ook als "speelt". Titel en stand komen in
+  # willekeurige volgorde binnen, dus een nieuwe titel wordt onthouden.
   - id: ma_bijwerken
     mode: queued
     max_runs: 6
@@ -389,10 +541,13 @@ script:
     then:
       - lambda: |-
           const bool speelt = id(ma_stand) == "playing" || id(ma_stand) == "buffering";
+          if (nieuw_nummer && id(eigen_radio) && !id(eigen_buffert) && millis() - id(eigen_radio_ms) > 10000)
+            id(ma_nieuw) = true;
           if (id(ma_titel).empty() || !(speelt || id(ma_stand) == "paused")) {
             id(ma_aan) = false;
           } else if (id(eigen_radio)) {
-            if (nieuw_nummer && speelt && !id(eigen_buffert) && millis() - id(eigen_radio_ms) > 10000) {
+            if (id(ma_nieuw) && speelt) {
+              id(ma_nieuw) = false;
               id(eigen_radio) = false;
               id(ma_aan) = true;
             }
@@ -400,6 +555,12 @@ script:
             id(ma_aan) = true;
           }
       - script.execute: eigen_tonen
+
+  - id: hoes_opnieuw
+    mode: restart
+    then:
+      - delay: 5s
+      - script.execute: hoes_tonen
 
   # Cover ophalen als het adres nieuw is, en tonen of verbergen
   - id: hoes_tonen
@@ -416,7 +577,9 @@ script:
             return;
           const std::string stand = id(media_status).state;
           const bool aan = id(media_eigen) ? id(ma_aan) : (stand == "playing" || stand == "paused" || stand == "buffering");
-          const std::string adres = aan ? alarmklok::hoes_url("${ha_url}", id(hoes_plaatje), id(hoes_lokaal)) : "";
+          std::string adres = aan ? alarmklok::hoes_url("${ha_url}", id(hoes_plaatje), id(hoes_lokaal)) : "";
+          if (id(media_eigen) && id(eigen_radio) && !id(eigen_buffert))
+            adres = id(radio_cover);
           if (!adres.empty() && adres == id(hoes_geladen)) {
             lv_image_set_src(id(hoes_img), id(hoes_beeld)->get_lv_image_dsc());
             lv_obj_clear_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
@@ -426,6 +589,8 @@ script:
           if (adres.empty())
             return;
           id(hoes_geladen).clear();
+          if (adres != id(hoes_bezig))
+            id(hoes_fouten) = 0;
           id(hoes_bezig) = adres;
           id(hoes_beeld)->set_url(adres);
           id(hoes_beeld)->update();
