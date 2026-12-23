@@ -476,7 +476,7 @@ script:
                   const std::string &info = id(cfg_muziekinfo).state;
                   const char *hint = id(eigen_radio) ? ""
                                      : info.empty() ? "Vul in HA Muziekinformatie in"
-                                     : alarmklok::eigen_speaker(info, "${eigen_speaker}")
+                                     : id(ma_titel).empty()
                                          ? "Muziekinformatie: kies de speler van Music Assistant" : "";
                   if (id(eigen_radio) && speelt && !buffert && !id(radio_titel).empty()) {
                     // Titel, en daaronder "Artiest · Zender"
@@ -507,8 +507,10 @@ script:
     then:
       - lambda: |-
           const std::string bron = id(media_eigen) ? id(cfg_muziekinfo).state : id(cfg_mediaspeler).state;
-          // De eigen speaker geeft geen titel en geen cover door
-          if (bron.empty() || alarmklok::eigen_speaker(bron, "${eigen_speaker}"))
+          // Niet op naam weigeren: Music Assistant noemt zijn speler vaak net zo
+          // als de speaker van de klok. Is het toch die speaker, dan komt er
+          // geen titel, en zegt eigen_tonen dat.
+          if (bron.empty())
             return;
           auto volg = [&](const char *attr, std::function<void(const std::string &)> doe) {
             api::global_api_server->subscribe_home_assistant_state(
