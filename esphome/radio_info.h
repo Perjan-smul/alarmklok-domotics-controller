@@ -848,14 +848,30 @@ struct Opdracht {
   std::string adres, zender, vorige;
   bool zoeken = false;
   int px = 96;
+  std::string artiest, titel;  // ingevuld: alleen de cover van dit nummer
 };
 inline Opdracht opdracht;
+
+// Zo heet het antwoord op vraag_lied (in Info::ruw; Info::adres is dan leeg)
+inline std::string lied(const std::string &artiest, const std::string &titel) { return artiest + "\n" + titel; }
 
 inline void uitvoeren() {
   Opdracht o;
   {
     std::lock_guard<std::mutex> l(slot);
     o = opdracht;
+  }
+  if (!o.titel.empty()) {
+    Info i;
+    i.artiest = o.artiest;
+    i.titel = o.titel;
+    i.ruw = lied(o.artiest, o.titel);
+    cover_zoeken(i, o.px);
+    std::lock_guard<std::mutex> l(slot);
+    resultaat = std::move(i);
+    binnen = true;
+    bezig = false;
+    return;
   }
   Info i = ophalen(o.adres, o.zender, o.vorige, o.zoeken, o.px, [](const Info &t) {
     std::lock_guard<std::mutex> l(slot);
@@ -869,13 +885,13 @@ inline void uitvoeren() {
 }
 
 // false: er loopt nog een aanvraag
-inline bool vraag(const std::string &adres, const std::string &zender, const std::string &vorige, bool zoeken, int px) {
+inline bool starten(const Opdracht &o) {
   {
     std::lock_guard<std::mutex> l(slot);
     if (bezig)
       return false;
     bezig = true;
-    opdracht = {adres, zender, vorige, zoeken, px};
+    opdracht = o;
   }
 #ifdef USE_ESP32
   // Blijvende taak met lage prioriteit: de muziek gaat voor
@@ -899,6 +915,15 @@ inline bool vraag(const std::string &adres, const std::string &zender, const std
   std::thread(uitvoeren).detach();
 #endif
   return true;
+}
+
+// Wat speelt er op deze zender?
+inline bool vraag(const std::string &adres, const std::string &zender, const std::string &vorige, bool zoeken, int px) {
+  return starten({adres, zender, vorige, zoeken, px, "", ""});
+}
+// Alleen de cover van een nummer (Music Assistant)
+inline bool vraag_lied(const std::string &artiest, const std::string &titel, int px) {
+  return starten({"", "", "", true, px, artiest, titel});
 }
 
 inline bool antwoord(Info &uit) {
