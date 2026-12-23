@@ -1,7 +1,9 @@
 // Test van de rekenlogica in esphome/alarmklok.h, zonder ESPHome of hardware.
 // Draaien:  g++ -std=c++17 -Wall -Werror -o /tmp/test_alarmklok tests/test_alarmklok.cpp && /tmp/test_alarmklok
 #include "../esphome/alarmklok.h"
+#include "../esphome/radio_info.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -244,6 +246,43 @@ int main() {
   CONTROLEER(radio_adres(1, "s") == "http://x" && radio_adres(0, "s") == "s");
   CONTROLEER(op_pagina({0, 3}, 1, P_MUZIEK) && !op_pagina({0, 3}, 0, P_MUZIEK) && !op_pagina({}, 0, P_MUZIEK));
   CONTROLEER(camera_url("http://ha:8123", "", 800).empty() && camera_url("http://ha", "None", 8).empty());
+
+  // Titel van de radio (radio_info.h)
+  {
+    using namespace radioinfo;
+    CONTROLEER(stream_titel("StreamTitle='De Dijk - Nergens goed voor';") == "De Dijk - Nergens goed voor");
+    CONTROLEER(stream_titel("StreamTitle='Guns N' Roses - Don't Cry';StreamUrl='';") == "Guns N' Roses - Don't Cry");
+    CONTROLEER(stream_titel("StreamTitle='';").empty() && stream_titel("onzin").empty() && stream_titel("StreamTitle='").empty());
+    CONTROLEER(stream_titel("StreamTitle='Caf\xE9';") == "Caf\u00E9" && naar_utf8("Caf\u00E9") == "Caf\u00E9");
+    std::string a, t;
+    splits("A - B - C", a, t);
+    CONTROLEER(a == "A" && t == "B - C");
+    splits("Het nieuws", a, t);
+    CONTROLEER(a.empty() && t == "Het nieuws");
+    CONTROLEER(lijkt("The Kid LAROI & Justin Bieber", "The Kid Laroi Ft. Justin Bieber") && !lijkt("U2", "Blau2u2x"));
+    CONTROLEER(!lijkt("", "x") && lijkt("Feels, Pt. 2", "Feels Pt. 2") && !lijkt("Queen", "Abba"));
+    CONTROLEER(url_tekst("Guns N' Roses & Caf\u00E9 ") == "Guns+N+Roses+Caf%C3%A9");
+    CONTROLEER(json_veld("{\"a\":\"x\\u00e9\\\"y\\/z\"}", "a") == "x\u00E9\"y/z" && json_veld("{}", "a").empty());
+    const std::string json = "{\"resultCount\":2, \"results\": [{\"wrapperType\":\"track\",\"artistName\":\"Coverband\","
+                             "\"trackName\":\"Feels, Pt. 2\",\"artworkUrl100\":\"https://x/fout/100x100bb.jpg\"},"
+                             "{\"wrapperType\":\"track\",\"artistName\":\"Son Mieux\",\"trackName\":\"Feels, Pt. 2\","
+                             "\"artworkUrl100\":\"https://x/goed/100x100bb.jpg\"}]}";
+    Info i;
+    splits("Feels Pt. 2 - SON MIEUX", i.artiest, i.titel);
+    cover_kiezen(json, 144, i);
+    CONTROLEER(i.artiest == "Son Mieux" && i.titel == "Feels, Pt. 2" && i.cover == "https://x/goed/144x144bb.jpg");
+    Info n;
+    splits("Queen - Radio Ga Ga", n.artiest, n.titel);
+    cover_kiezen(json, 144, n);
+    CONTROLEER(n.artiest == "Queen" && n.titel == "Radio Ga Ga" && n.cover.empty());
+    cover_kiezen("", 144, n);
+    // Een leeg blokje, dan een titel van 16 bytes, in brokjes van 3
+    TitelLezer l;
+    const std::string s = std::string("mmmmm") + '\0' + "mmmmm" + '\1' + "StreamTitle='X';" + "mmm";
+    for (size_t p = 0; p < s.size() && l.lees(s.data() + p, std::min<size_t>(3, s.size() - p), 5); p += 3) {
+    }
+    CONTROLEER(l.klaar && stream_titel(l.tekst) == "X");
+  }
 
   // Rijen en airco
   CONTROLEER(tegel_rijen("Rijen") == 5 && tegel_rijen("6 tegels") == 0 && tegel_aantal("Rijen") == 5);

@@ -207,6 +207,7 @@ esphome/
   alarmklok-4inch.yaml           De 4"-klok (dit flash je)
   instellingen.yaml              Standaardwaarden voor tegels en pagina's (hier pas je dingen aan)
   alarmklok.h                    Hulpfuncties in C++ (datum, wekdagen, volgende wekker, iconen, maanfase)
+  radio_info.h                   Titel, artiest en cover van de radiozender (4B)
   maan_textuur.h                 De maan in grijstinten (gemaakt met tools/maan_textuur.py)
   wijzerplaat_textuur.h          Plaat van de klok Vierkant (gemaakt met tools/wijzerplaat.py)
   wijzerplaat_textuur_600.h      Dezelfde plaat, getekend voor de 7"
@@ -560,6 +561,7 @@ Installatie, stap 4).
 | *Swipe-animatie* | Aan: de pagina schuift mee. Uit: de nieuwe pagina staat er meteen, veel sneller op de 4" (daar standaard uit) |
 | *Thermostaat*, *Rolluik*, *Rolluik batterij*, *Mediaspeler*, *Dimlamp*, *Dimlamp naam* | De entiteiten op Klimaat, Muziek en de dimmerkaart (leeg *Dimlamp* = geen dimmerkaart). 4B: is *Mediaspeler* leeg of de speaker van de klok zelf, dan werken de radioknoppen, pauze en het volume rechtstreeks, zonder Home Assistant; vorige/volgende kiest dan een andere zender |
 | *Radio 1-3 naam* en *adres* (4B) | De drie radioknoppen. Het adres is een directe mp3-stream (`http://` of `https://`), geen afspeellijst (.m3u, .pls) en geen AAC. Leeg = de zender uit `instellingen.yaml`. Werkt meteen, zonder herstart |
+| *Cover bij radio* (4B) | De klok toont bij zijn eigen radioknoppen titel en artiest uit de stream (elke 20 s; niet elke zender stuurt ze mee). Aan: hij zoekt met die titel ook de cover op bij Apple (iTunes, zonder account). Uit: er gaat niets naar Apple |
 | *Muziekinformatie* (4B) | Voor muziek uit Music Assistant: de speler die Music Assistant voor deze klok in HA zet (niet de speaker van ESPHome zelf). De muziekpagina toont dan titel, artiest en cover, en vorige/volgende en pauze gaan naar Music Assistant. De cover komt van HA via `ha_url` (in `instellingen.yaml`) |
 | *Camera*, *Deurbel*, *Camera verversen* (7" en 4B) | Camera-entiteit, optioneel een deurbel (bij "on" springt de klok naar de camera en gaat het scherm aan, ook 's nachts) en om de hoeveel seconden een nieuw beeld. De klok haalt het beeld bij HA op via `ha_url` (in `instellingen.yaml`); er is geen token nodig. |
 
