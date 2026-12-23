@@ -427,3 +427,5 @@ script:
               - lambda: return !id(gaat_af) && !id(overlay_zichtbaar);
           then:
             - script.execute: naar_klokscherm
+            # In de nachtstand nu wel de nachtklok
+            - script.execute: helderheid_regelen

@@ -95,7 +95,9 @@ Verder:
   iconen, zoals de nachtstand van StandBy. De eerste tik wekt alleen het
   scherm, zodat je in het donker niet per ongeluk een lamp aanzet. Na een
   aanraking blijft het scherm *Fel na aanraken* minuten fel en bedienbaar
-  (standaard 30; 0 = nooit dimmen). Welke klok
+  (standaard 30; 0 = nooit dimmen). Speelt er muziek op de 4B en staat de
+  muziekpagina open, dan blijft die gedimd staan; is het 30 seconden stil,
+  dan komt de nachtklok. Welke klok
   je 's nachts ziet kies je in HA met *Nachtklok*: *Vierkant zwart*
   (standaard), *Maan* of *Rood filter* over je eigen ontwerp.
 - **Vierkant** (standaard klokscherm) ([screenshot](docs/screenshots/4inch/08-wijzerplaten.png)):
