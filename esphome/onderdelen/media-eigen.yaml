@@ -17,7 +17,8 @@
 #  cover komt van HA (ha_url) of, als HA alleen een internetadres geeft,
 #  rechtstreeks daarvandaan. Lukt dat niet, of is er geen, dan zoekt de klok hem
 #  zelf, net als bij de radio. De cover staat ook vaag achter de hele pagina
-#  (hoes_waas.h; uit te zetten met "Cover als achtergrond").
+#  (hoes_waas.h; uit te zetten met "Cover als achtergrond"). De laatste 100
+#  covers blijven tot een herstart in het geheugen, per album (hoes_cache.h).
 #
 #  Zolang er muziek speelt blijft de klok op de muziekpagina staan, ook in de
 #  nachtstand: dan gedimd (nacht_muziek in kern.yaml).
@@ -116,6 +117,22 @@ globals:
     type: std::string
   - id: ma_cover_voor
     type: std::string
+  # Voor hoes_cache.h: het album, bij welke cover de download hoort, en of het
+  # adres bij het nummer hoort (de titel kan er eerder zijn dan de cover)
+  - id: ma_album
+    type: std::string
+  - id: hoes_sleutel_bezig
+    type: std::string
+  - id: hoes_nieuw
+    type: bool
+    initial_value: "false"
+  - id: hoes_vorige_sleutel
+    type: std::string
+  - id: hoes_vorig_adres
+    type: std::string
+  - id: hoes_oud_adres
+    type: bool
+    initial_value: "false"
   # Van deze cover is de vage achtergrond gemaakt
   - id: waas_van
     type: std::string
@@ -252,7 +269,9 @@ image:
     resize: '${(96 * (k | float)) | int}x${(96 * (k | float)) | int}'
     http_request_id: http_verzoek
     on_download_finished:
-      - lambda: id(hoes_geladen) = id(hoes_bezig);
+      - lambda: |-
+          id(hoes_geladen) = id(hoes_bezig);
+          id(hoes_nieuw) = true;
       - script.execute: hoes_tonen
     on_error:
       - lambda: |-
@@ -276,6 +295,8 @@ esphome:
   includes:
     - ../radio_info.h
     - ../hoes_waas.h
+    - ../hoes_cache.h
+    - ../hoes_lvgl.h
   on_boot:
     # Het coverplaatje, over het muziekicoon heen
     - priority: -105
@@ -591,6 +612,7 @@ script:
             id(ma_artiest) = w;
             id(ma_bijwerken).execute(false);
           });
+          volg("media_album_name", [](const std::string &w) { id(ma_album) = w; id(hoes_tonen).execute(); });
 
   # Speelt Music Assistant op de klok? Na een zender van de klok zelf pas weer
   # als de speler iets anders opent (stream_geopend) of bij een nieuw nummer:
@@ -643,7 +665,7 @@ script:
   - id: waas_maken
     mode: restart
     then:
-      - lambda: id(waas_bezig) = waas::beginnen(id(hoes_beeld)->get_lv_image_dsc());
+      - lambda: id(waas_bezig) = waas::beginnen((const lv_image_dsc_t *) lv_image_get_src(id(hoes_img)));
       - while:
           condition:
             lambda: return id(waas_bezig);
@@ -669,6 +691,36 @@ script:
           std::string adres = aan ? alarmklok::hoes_url("${ha_url}", id(hoes_plaatje), id(hoes_lokaal)) : "";
           if (id(media_eigen) && id(eigen_radio) && !id(eigen_buffert))
             adres = id(radio_cover);
+          auto toon = [&](const lv_image_dsc_t *dsc, const std::string &naam) {
+            lv_image_set_src(id(hoes_img), dsc);
+            lv_obj_clear_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
+            if (id(hoes_achtergrond).state && naam != id(waas_van)) {
+              id(waas_van) = naam;
+              id(waas_maken).execute();
+            } else if (id(hoes_achtergrond).state && !id(waas_maken).is_running()) {
+              waas::tonen(true);
+            }
+          };
+          // Eerder gehad? Dan staat hij nog in het geheugen (hoes_cache.h)
+          std::string sleutel = adres;
+          if (id(media_eigen) && id(ma_aan)) {
+            sleutel = hoescache::sleutel(id(ma_album), id(ma_artiest), id(ma_titel));
+            if (sleutel != id(hoes_vorige_sleutel)) {
+              id(hoes_vorige_sleutel) = sleutel;
+              id(hoes_oud_adres) = !adres.empty() && adres == id(hoes_vorig_adres);
+            } else if (adres != id(hoes_vorig_adres)) {
+              id(hoes_oud_adres) = false;
+            }
+            id(hoes_vorig_adres) = adres;
+          }
+          if (const uint8_t *punten = hoescache::cache.zoek(sleutel)) {
+            id(hoes_zoeken).stop();
+            id(hoes_opnieuw).stop();
+            if (sleutel != id(waas_van) || lv_obj_has_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN))
+              ESP_LOGI("media", "Cover uit het geheugen (%d bewaard)", (int) hoescache::cache.aantal());
+            toon(hoescache::beeld(punten, nullptr), sleutel);
+            return;
+          }
           // Music Assistant heeft geen (leesbare) cover: zelf zoeken
           if (id(media_eigen) && id(ma_aan) && (adres.empty() || adres == id(hoes_mislukt))) {
             adres.clear();
@@ -678,14 +730,17 @@ script:
               id(hoes_zoeken).execute();
           }
           if (!adres.empty() && adres == id(hoes_geladen)) {
-            if (id(hoes_achtergrond).state && adres != id(waas_van)) {
-              id(waas_van) = adres;
-              id(waas_maken).execute();
-            } else if (id(hoes_achtergrond).state && !id(waas_maken).is_running()) {
-              waas::tonen(true);
-            }
-            lv_image_set_src(id(hoes_img), id(hoes_beeld)->get_lv_image_dsc());
-            lv_obj_clear_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
+            // Net opgehaald: bewaren, maar alleen als hij zeker bij dit album hoort
+            const lv_image_dsc_t *dsc = id(hoes_beeld)->get_lv_image_dsc();
+            const uint8_t *punten = nullptr;
+            if (id(hoes_nieuw) && sleutel == id(hoes_sleutel_bezig) &&
+                (!id(hoes_oud_adres) || adres != id(hoes_vorig_adres)))
+              punten = hoescache::cache.bewaar(sleutel, dsc->data, dsc->data_size);
+            id(hoes_nieuw) = false;
+            if (punten != nullptr)
+              toon(hoescache::beeld(punten, dsc), sleutel);
+            else
+              toon(dsc, adres);
             return;
           }
           lv_obj_add_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
@@ -700,5 +755,7 @@ script:
           if (adres != id(hoes_bezig))
             id(hoes_fouten) = 0;
           id(hoes_bezig) = adres;
+          id(hoes_sleutel_bezig) = sleutel;
+          id(hoes_nieuw) = false;
           id(hoes_beeld)->set_url(adres);
           id(hoes_beeld)->update();

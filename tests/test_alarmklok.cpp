@@ -1,6 +1,7 @@
 // Test van de rekenlogica in esphome/alarmklok.h, zonder ESPHome of hardware.
 // Draaien:  g++ -std=c++17 -Wall -Werror -o /tmp/test_alarmklok tests/test_alarmklok.cpp && /tmp/test_alarmklok
 #include "../esphome/alarmklok.h"
+#include "../esphome/hoes_cache.h"
 #include "../esphome/radio_info.h"
 
 #include <algorithm>
@@ -317,6 +318,30 @@ int main() {
     for (size_t p = 0; p < s.size() && l.lees(s.data() + p, std::min<size_t>(3, s.size() - p), 5); p += 3) {
     }
     CONTROLEER(l.klaar && stream_titel(l.tekst) == "X");
+  }
+
+  // Covers in het geheugen
+  {
+    using namespace hoescache;
+    // Zelfde album: zelfde naam, ook met een gast erbij
+    CONTROLEER(sleutel("Back to Black", "Amy Winehouse", "Rehab") == sleutel("Back To Black", "Amy Winehouse, Gast", "X"));
+    CONTROLEER(sleutel("Greatest Hits", "Queen", "") != sleutel("Greatest Hits", "ABBA", ""));
+    CONTROLEER(sleutel("", "ABBA", "SOS") != sleutel("", "ABBA", "Fernando") && sleutel("X", "", "Y").empty());
+    static int vrij;
+    vrij = 2;
+    static uint8_t ruimte[3][4];
+    Cache c([](size_t) -> uint8_t * { return vrij > 0 ? ruimte[--vrij] : nullptr; }, 3);
+    const uint8_t p1[4] = {1, 1, 1, 1}, p2[4] = {2, 2, 2, 2}, p3[4] = {3, 3, 3, 3};
+    CONTROLEER(c.zoek("a") == nullptr && c.bewaar("", p1, 4) == nullptr);
+    CONTROLEER(c.bewaar("a", p1, 4) && c.bewaar("b", p2, 4) && c.zoek("a")[0] == 1);
+    // Geheugen op: de langst niet gebruikte (b) gaat eruit
+    CONTROLEER(c.bewaar("c", p3, 4)[0] == 3 && c.aantal() == 2);
+    CONTROLEER(c.zoek("b") == nullptr && c.zoek("a")[0] == 1 && c.zoek("c")[3] == 3);
+    CONTROLEER(c.bewaar("d", p1, 3) == nullptr);
+    // Aantal bereikt
+    vrij = 3;
+    Cache e([](size_t) -> uint8_t * { return ruimte[--vrij]; }, 1);
+    CONTROLEER(e.bewaar("a", p1, 4) && e.bewaar("b", p2, 4) && e.aantal() == 1 && e.zoek("b")[0] == 2);
   }
 
   // Rijen en airco
