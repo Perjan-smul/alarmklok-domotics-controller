@@ -254,6 +254,7 @@ int main() {
     CONTROLEER(stream_titel("StreamTitle='Guns N' Roses - Don't Cry';StreamUrl='';") == "Guns N' Roses - Don't Cry");
     CONTROLEER(stream_titel("StreamTitle='';").empty() && stream_titel("onzin").empty() && stream_titel("StreamTitle='").empty());
     CONTROLEER(stream_titel("StreamTitle='Caf\xE9';") == "Caf\u00E9" && naar_utf8("Caf\u00E9") == "Caf\u00E9");
+    CONTROLEER(stream_titel("StreamTitle='commercial-in';").empty());
     std::string a, t;
     splits("A - B - C", a, t);
     CONTROLEER(a == "A" && t == "B - C");

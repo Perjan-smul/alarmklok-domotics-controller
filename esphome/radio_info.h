@@ -90,7 +90,11 @@ inline std::string stream_titel(const std::string &meta) {
   auto eind = meta.find("';", begin);  // in de titel zelf mag een ' staan
   if (eind == std::string::npos)
     eind = meta.rfind('\'');
-  return eind == std::string::npos || eind < begin ? "" : knip(naar_utf8(meta.substr(begin, eind - begin)));
+  if (eind == std::string::npos || eind < begin)
+    return "";
+  const std::string t = knip(naar_utf8(meta.substr(begin, eind - begin)));
+  // Qmusic zet zijn reclameblok met een code in de titel
+  return t.compare(0, 11, "commercial-") == 0 ? "" : t;
 }
 
 // "Artiest - Titel" -> twee delen; zonder streepje is alles de titel

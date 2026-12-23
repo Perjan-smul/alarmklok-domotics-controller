@@ -518,11 +518,11 @@ script:
     then:
       - lambda: |-
           const bool speelt = id(ma_stand) == "playing" || id(ma_stand) == "buffering";
+          if (nieuw_nummer && id(eigen_radio) && !id(eigen_buffert) && millis() - id(eigen_radio_ms) > 10000)
+            id(ma_nieuw) = true;
           if (id(ma_titel).empty() || !(speelt || id(ma_stand) == "paused")) {
             id(ma_aan) = false;
           } else if (id(eigen_radio)) {
-            if (nieuw_nummer && !id(eigen_buffert) && millis() - id(eigen_radio_ms) > 10000)
-              id(ma_nieuw) = true;
             if (id(ma_nieuw) && speelt) {
               id(ma_nieuw) = false;
               id(eigen_radio) = false;
