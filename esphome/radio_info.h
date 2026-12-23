@@ -250,24 +250,78 @@ inline bool splits_liedje(const std::string &ruw, std::string &artiest, std::str
 
 // ---- Vergelijken -------------------------------------------------------------------
 
-// Kleine letters en cijfers, zonder accenten en leestekens
+// Om te vergelijken: letters en cijfers van elk schrift, klein, zonder accenten en
+// leestekens. BLØF = BLOF, en Xmas = Christmas.
 inline std::string norm(const std::string &t) {
-  static const char *const L1 = "aaaaaa.ceeeeiiii.nooooo..uuuuy..aaaaaa.ceeeeiiii.nooooo..uuuuy.y";
+  // '.' = geen losse letter: hieronder apart, of geen letter (\u00D7 en \u00F7)
+  static const char *const L1 = "aaaaaa.ceeeeiiiidnooooo.ouuuuy..aaaaaa.ceeeeiiiidnooooo.ouuuuy.y";
   static const char *const L2 = "aaaaaaccccccccddddeeeeeeeeeegggggggghhhhiiiiiiiiii..jjkk.lllllll"
                                 "lllnnnnnnn..oooooo..rrrrrrssssssssttttttuuuuuuuuuuuuwwyyyzzzzzzs";
   std::string uit;
-  for (size_t i = 0; i < t.size(); i++) {
+  for (size_t i = 0; i < t.size();) {
     const uint8_t c = t[i];
     if (c < 0x80) {
+      const bool begin = i == 0 || !(std::isalnum((unsigned char) t[i - 1]) || t[i - 1] == '_');
+      if (begin && (c == 'x' || c == 'X')) {
+        const size_t m = i + (i + 1 < t.size() && t[i + 1] == '-' ? 2 : 1);
+        if (klein(t.substr(m, 3)) == "mas" && (m + 3 >= t.size() || !(std::isalnum((unsigned char) t[m + 3]) || t[m + 3] == '_'))) {
+          uit += "christmas";
+          i = m + 3;
+          continue;
+        }
+      }
       if (std::isalnum(c))
         uit += (char) std::tolower(c);
       else if (c == '&')
         uit += "and";
-    } else if (c >= 0xC3 && c <= 0xC5 && i + 1 < t.size()) {
-      const int u = ((c & 0x1F) << 6) | ((uint8_t) t[++i] & 0x3F);
+      i++;
+      continue;
+    }
+    const int n = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2;
+    if (c < 0xC2 || i + n > t.size()) {
+      i++;  // geen geldige utf-8
+      continue;
+    }
+    uint32_t u = c & (0xFF >> (n + 1));
+    for (int k = 1; k < n; k++)
+      u = (u << 6) | ((uint8_t) t[i + k] & 0x3F);
+    i += n;
+    if (u == 0xC6 || u == 0xE6) {
+      uit += "ae";
+    } else if (u == 0xDF || u == 0x1E9E) {
+      uit += "ss";
+    } else if (u == 0xDE || u == 0xFE) {
+      uit += "th";
+    } else if (u == 0x152 || u == 0x153) {
+      uit += "oe";
+    } else if (u == 0x132 || u == 0x133) {
+      uit += "ij";
+    } else if (u >= 0xC0 && u < 0x180) {
       const char d = u < 0x100 ? L1[u - 0xC0] : L2[u - 0x100];
-      if (std::isalpha((unsigned char) d))
+      if (d != '.')
         uit += d;
+    } else if (u < 0xC0 || (u >= 0x2B0 && u < 0x370) || (u >= 0x2000 && u < 0x2C00) || (u >= 0x3000 && u <= 0x3004) ||
+               (u >= 0x3008 && u <= 0x3020) || u == 0x30FB || (u >= 0xFE00 && u < 0xFE70) || (u >= 0xFF00 && u <= 0xFF0F) ||
+               u == 0xFEFF || (u >= 0x1F000 && u < 0x20000)) {
+      // leestekens, losse accenten, symbolen en emoji
+    } else {
+      // Grieks en Cyrillisch: ook klein en zonder accent
+      static const uint16_t los[][2] = {{0x386, 0x3B1}, {0x388, 0x3B5}, {0x389, 0x3B7}, {0x38A, 0x3B9}, {0x38C, 0x3BF},
+                                        {0x38E, 0x3C5}, {0x38F, 0x3C9}, {0x3AC, 0x3B1}, {0x3AD, 0x3B5}, {0x3AE, 0x3B7},
+                                        {0x3AF, 0x3B9}, {0x3CC, 0x3BF}, {0x3CD, 0x3C5}, {0x3CE, 0x3C9}, {0x3C2, 0x3C3},
+                                        {0x401, 0x435}, {0x451, 0x435}, {0x419, 0x438}, {0x439, 0x438}, {0x407, 0x456},
+                                        {0x457, 0x456}};
+      bool klaar = false;
+      for (const auto &l : los)
+        if (!klaar && u == l[0]) {
+          u = l[1];
+          klaar = true;
+        }
+      if (!klaar && ((u >= 0x391 && u <= 0x3A9) || (u >= 0x410 && u <= 0x42F)))
+        u += 0x20;
+      else if (!klaar && u >= 0x400 && u <= 0x40F)
+        u += 0x50;
+      utf8_erbij(uit, u);
     }
   }
   return uit;
@@ -278,7 +332,10 @@ inline bool lijkt(const std::string &a, const std::string &b) {
   if (x.empty() || y.empty())
     return false;
   const std::string &kort = x.size() < y.size() ? x : y, &lang = x.size() < y.size() ? y : x;
-  return x == y || (kort.size() >= 4 && lang.find(kort) != std::string::npos);
+  int letters = 0;
+  for (char c : kort)
+    letters += ((uint8_t) c & 0xC0) != 0x80;
+  return x == y || (letters >= 4 && lang.find(kort) != std::string::npos);
 }
 
 inline bool andere_opname(const std::string &t) {

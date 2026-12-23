@@ -262,6 +262,13 @@ int main() {
     CONTROLEER(lijkt("The Kid LAROI & Justin Bieber", "The Kid Laroi") && !lijkt("U2", "Blau2u2x"));
     CONTROLEER(!lijkt("", "x") && lijkt("Feels, Pt. 2", "Feels Pt. 2") && !lijkt("Queen", "Abba"));
     CONTROLEER(norm("Beyonc\u00E9 & \u017Diga \u0141\u00F3d\u017A") == "beyonceandzigalodz" && norm("Zo\u00EB") == "zoe");
+    // Andere spelling of ander schrift
+    CONTROLEER(lijkt("Blof", "BL\u00D8F") && norm("\u00C6 \u0152 \u00DF \u00DE\u00F0") == "aeoessthd" && norm("\u00D7\u00F7").empty());
+    CONTROLEER(norm("Merry X-Mas & XMAS") == "merrychristmasandchristmas" && norm("Xmass Xma") == "xmassxma" && norm("maxmas") == "maxmas");
+    CONTROLEER(lijkt("Merry Christmas Everybody", "Merry Xmas Everybody") && norm("Don\u2019t \u2026") == "dont");
+    CONTROLEER(lijkt("\u041A\u0438\u043D\u043E", "\u041A\u0418\u041D\u041E") && lijkt("\u0391\u03BB\u03AD\u03BE\u03B7\u03C2", "\u0391\u039B\u0395\u039E\u0397\u03A3"));
+    CONTROLEER(!lijkt("\u041A\u0438\u043D\u043E", "\u041C\u0443\u043C\u0438\u0439 \u0422\u0440\u043E\u043B\u043B\u044C") && !lijkt("\u043D\u043E", "\u043A\u0438\u043D\u043E"));
+    CONTROLEER(norm("\xC3") == "" && norm("a\xFF\xE2\x82") == "a");
     CONTROLEER(url_tekst("a & \u00E9") == "a%20%26%20%C3%A9");
     // Liedje, programma of reclame (voorbeelden uit de Volumio-plugin)
     for (const char *x : {"Queen - Radio Ga Ga", "Crowded House - Weather With You", "Mac Miller - Good News", "Adele - Spotlight"})
