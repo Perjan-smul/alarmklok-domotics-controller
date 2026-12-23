@@ -33,15 +33,28 @@ inline void opmaak(const Delen &d, int vorm, bool aan, int procent, bool dimbaar
   lv_obj_update_layout(d.tegel);
   const int32_t b = lv_obj_get_width(d.tegel);
   // Knop (smal, naast elkaar): kleiner icoonvlak midden boven, naam eronder,
-  // geen statusregel
+  // geen statusregel. Past dat niet in de hoogte (7", liggend): het icoonvlak
+  // links en de tekst ernaast
+  const int32_t h = lv_obj_get_height(d.tegel);
+  const bool knop_laag = knop && h < px(70), tegel_laag = !knop && !rij && h < px(98);
   const int32_t chip = px(knop ? 38 : 46);
   lv_obj_set_size(d.chip, chip, chip);
   if (knop)
     lv_obj_add_flag(d.status, LV_OBJ_FLAG_HIDDEN);
   else
     lv_obj_clear_flag(d.status, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_set_style_text_align(d.naam, knop ? LV_TEXT_ALIGN_CENTER : LV_TEXT_ALIGN_LEFT, 0);
-  if (knop) {
+  lv_obj_set_style_text_align(d.naam, knop && !knop_laag ? LV_TEXT_ALIGN_CENTER : LV_TEXT_ALIGN_LEFT, 0);
+  if (knop_laag) {
+    lv_obj_align(d.chip, LV_ALIGN_LEFT_MID, px(12), 0);
+    lv_obj_set_width(d.naam, b - px(76));
+    lv_obj_align(d.naam, LV_ALIGN_LEFT_MID, px(64), 0);
+  } else if (tegel_laag) {
+    lv_obj_align(d.chip, LV_ALIGN_LEFT_MID, px(12), 0);
+    lv_obj_align(d.naam, LV_ALIGN_LEFT_MID, px(72), px(-11));
+    lv_obj_align(d.status, LV_ALIGN_LEFT_MID, px(72), px(12));
+    lv_obj_set_width(d.naam, b - px(84));
+    lv_obj_set_width(d.status, b - px(84));
+  } else if (knop) {
     lv_obj_align(d.chip, LV_ALIGN_TOP_MID, 0, px(8));
     lv_obj_set_width(d.naam, b - px(12));
     lv_obj_align(d.naam, LV_ALIGN_BOTTOM_MID, 0, px(-7));
@@ -54,7 +67,7 @@ inline void opmaak(const Delen &d, int vorm, bool aan, int procent, bool dimbaar
     lv_obj_align(d.pct, LV_ALIGN_RIGHT_MID, px(-16), 0);
   } else {
     // Kleine tegels (9 op een pagina): alles iets dichter naar de rand
-    const bool klein = lv_obj_get_height(d.tegel) < px(118);
+    const bool klein = h < px(118);
     lv_obj_align(d.chip, LV_ALIGN_TOP_LEFT, px(klein ? 8 : 12), px(klein ? 8 : 12));
     lv_obj_align(d.naam, LV_ALIGN_BOTTOM_LEFT, px(12), px(klein ? -26 : -32));
     lv_obj_align(d.status, LV_ALIGN_BOTTOM_LEFT, px(12), px(klein ? -7 : -12));

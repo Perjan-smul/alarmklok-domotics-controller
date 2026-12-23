@@ -36,6 +36,9 @@ esp32:
       CONFIG_ESP_HOSTED_USE_MEMPOOL: "n"
       CONFIG_ESP_HOSTED_DFLT_TASK_FROM_SPIRAM: "y"
       CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: "y"
+      # Downloads houden hooguit 64 kB onderweg in plaats van 512 kB (die
+      # ESPHome door de mediaspeler kiest): zie waveshare-p4-4b.yaml
+      CONFIG_LWIP_TCP_WND_DEFAULT: "65534"
 
 substitutions:
   # Camerapagina (camera.yaml) en swipe-animatie standaard aan (in HA te wijzigen)

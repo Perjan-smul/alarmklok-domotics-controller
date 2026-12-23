@@ -1,6 +1,6 @@
 # Controleert bij elke push en pull request dat de rekenlogica klopt en dat
-# alle klokken nog compileren, en maakt echte schermafdrukken van de 4"-klok en de 4B
-# (computer-build, zie esphome/voorbeeld-4inch.yaml en voorbeeld-4b.yaml). Een geslaagde build zegt niets over
+# alle klokken nog compileren, en maakt echte schermafdrukken van de 4"-klok, de 4B en de 7"
+# (computer-build, zie esphome/voorbeeld-*.yaml). Een geslaagde build zegt niets over
 # de echte hardware; dat blijft met de hand testen.
 name: Controle
 
@@ -79,7 +79,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scherm: [4inch, 4b]
+        scherm: [4inch, 4b, 7b]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -61,8 +61,12 @@ letterranden):
 
 ![Alle schermen van de 4B](docs/screenshots/4b/overzicht.png)
 
-De losse afdrukken staan in `docs/screenshots/4inch/` en `docs/screenshots/4b/`. De tabel hieronder
-toont oudere ontwerpweergaven van de 7".
+En op de **7"** (1024×600, liggend):
+
+![Alle schermen van de 7"-klok](docs/screenshots/7b/overzicht.png)
+
+De losse afdrukken staan in `docs/screenshots/4inch/`, `docs/screenshots/4b/` en
+`docs/screenshots/7b/`. De tabel hieronder toont oudere ontwerpweergaven van de 7".
 
 | | |
 |---|---|
@@ -205,18 +209,21 @@ esphome/
   alarmklok.h                    Hulpfuncties in C++ (datum, wekdagen, volgende wekker, iconen, maanfase)
   maan_textuur.h                 De maan in grijstinten (gemaakt met tools/maan_textuur.py)
   wijzerplaat_textuur.h          Plaat van de klok Vierkant (gemaakt met tools/wijzerplaat.py)
+  wijzerplaat_textuur_600.h      Dezelfde plaat, getekend voor de 7"
   wijzerplaat_textuur_720.h      Dezelfde plaat, getekend voor de 4B
-  afbeeldingen/                  Achtergrond, wijzers en asje (480x480); in 720/ die van de 4B
+  afbeeldingen/                  Achtergrond, wijzers en asje (480x480); in 600/ de wijzers van de 7", in 720/ alles van de 4B
   lettertypen/                   Lcd-cijfers van de klok Digitaal (gemaakt met tools/lcd_letters.py)
   secrets.yaml.example           Voorbeeld voor je wifi-gegevens en sleutels
   alarmklok-4b.yaml              De 4B-klok zonder spraak (dit flash je eerst)
   alarmklok-4b-spraak.yaml       De 4B-klok met spraakassistent
   voorbeeld-4inch.yaml           De 4"-schermen op de computer, voor schermafdrukken
   voorbeeld-4b.yaml              De 4B-schermen op de computer (720x720)
+  voorbeeld-7b.yaml              De 7"-schermen op de computer (1024x600)
   onderdelen/
     kern.yaml                    Wekkers, instellingen en logica (gedeeld door alle klokken)
     esp.yaml                     Wifi, internettijd, updates en diagnose (alleen op de ESP32)
     voorbeeld-host.yaml          "Hardware" voor de computer-build: geheugenscherm, demotijd
+    voorbeeld-demo.yaml          De demo daarbij: voorbeelddata, alle klokken en pagina's langs, afdrukken maken
     waveshare-p4-7b.yaml         Hardware 7": scherm, touch, backlight, wifi
     waveshare-p4-4b.yaml         Hardware 4B: scherm, touch, backlight, wifi
     paneel-4b-herkennen.yaml     4B: herkent zelf het paneeltype (ST7703 of JD9365DA)
@@ -242,7 +249,7 @@ esphome/
     radio-knop.yaml              Eén radiozender-knop
     radio-instelling.yaml        Naam en adres van een zender, instelbaar in HA (4B)
 installeren/                     Eén bestand per klok voor de ESPHome-add-on (haalt de rest van GitHub)
-docs/screenshots/                Ontwerpweergaven (7") en in 4inch/ en 4b/ echte afdrukken
+docs/screenshots/                Ontwerpweergaven (7") en in 4inch/, 4b/ en 7b/ echte afdrukken
 homeassistant/
   packages/alarmklok.yaml        Automations: wake-up light, radio, goedemorgen
   dashboard-kaart.yaml           Kaart voor je HA-dashboard
@@ -705,7 +712,8 @@ paar uur wisselend beeld zien; bij LCD trekt dat meestal weg.
   voor de computer (ESPHome `host` met de snapshot-display), loopt met
   voorbeelddata alle klokontwerpen en pagina's langs en zet de afdrukken als PNG
   in `docs/screenshots/4inch/` (met `overzicht.png`). Nodig: ESPHome 2026.10 en
-  Pillow. Voor de 4B: `tools/afdrukken.sh docs/screenshots/4b voorbeeld-4b`.
+  Pillow. Voor de 4B: `tools/afdrukken.sh docs/screenshots/4b voorbeeld-4b`,
+  voor de 7": `tools/afdrukken.sh docs/screenshots/7b voorbeeld-7b`.
   Controleer na een wijziging in de indeling altijd beide.
 - **Beelden per schermmaat:** ESPHome's `resize` maakt een beeld alleen kleiner,
   nooit groter. `tools/wijzerplaat.py` en `tools/achtergrond.py` maken daarom een
