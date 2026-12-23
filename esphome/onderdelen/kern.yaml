@@ -125,6 +125,10 @@ globals:
   - id: overlay_zichtbaar
     type: bool
     initial_value: "false"
+  # Nachtstand terwijl er muziek speelt: de muziekpagina blijft staan, gedimd
+  - id: nacht_muziek
+    type: bool
+    initial_value: "false"
   # Lichtsensor uit Home Assistant (lux, NaN = geen) en of het nu donker is
   - id: licht_lux
     type: float
@@ -1024,7 +1028,7 @@ script:
     then:
       - if:
           condition:
-            lambda: return id(melding_wacht) && !id(overlay_zichtbaar) && !id(gaat_af);
+            lambda: return id(melding_wacht) && !id(overlay_zichtbaar) && !id(nacht_muziek) && !id(gaat_af);
           then:
             - lambda: |-
                 id(melding_wacht) = false;
@@ -1673,7 +1677,25 @@ script:
           then:
             - if:
                 condition:
-                  lambda: return !id(overlay_zichtbaar);
+                  # Muziekpagina met muziek (tot 30 s stil, zie klok_na_muziek):
+                  # die blijft staan, alleen gedimd
+                  lambda: |-
+                    return !id(overlay_zichtbaar) && id(muziek_vasthouden) &&
+                           (id(media_status).state == "playing" || (id(nacht_muziek) && millis() - id(muziek_ms) < 30000)) &&
+                           alarmklok::op_pagina(id(pag_volgorde), id(pag_index), alarmklok::P_MUZIEK);
+                then:
+                  # Alleen bij de overgang: elke seconde "show" tekent alles opnieuw
+                  - if:
+                      condition:
+                        lambda: return !id(nacht_muziek);
+                      then:
+                        - lambda: id(nacht_muziek) = true;
+                        - lvgl.widget.show: wek_laag
+                else:
+                  - lambda: id(nacht_muziek) = false;
+            - if:
+                condition:
+                  lambda: return !id(overlay_zichtbaar) && !id(nacht_muziek);
                 then:
                   - lambda: id(overlay_zichtbaar) = true;
                   - script.execute: naar_klokscherm
@@ -1682,6 +1704,12 @@ script:
                   # Maanscherm of rood filter over alles (zoals StandBy)
                   - script.execute: nacht_stijl
           else:
+            - if:
+                condition:
+                  lambda: return id(nacht_muziek);
+                then:
+                  - lambda: id(nacht_muziek) = false;
+                  - lvgl.widget.hide: wek_laag
             - if:
                 condition:
                   lambda: return id(overlay_zichtbaar);
@@ -1699,7 +1727,7 @@ script:
           float doel;
           if (id(gaat_af))
             doel = 1.0f;
-          else if (id(overlay_zichtbaar))
+          else if (id(overlay_zichtbaar) || id(nacht_muziek))
             doel = id(helderheid_nacht).state / 100.0f;
           else
             doel = id(helderheid_dag).state / 100.0f;

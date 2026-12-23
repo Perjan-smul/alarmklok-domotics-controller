@@ -17,8 +17,8 @@
 #  cover komt van HA (ha_url) of, als HA alleen een internetadres geeft,
 #  rechtstreeks daarvandaan.
 #
-#  Zolang er muziek speelt blijft de klok op de muziekpagina staan. In de
-#  nachtstand gaat hij toch naar de klok.
+#  Zolang er muziek speelt blijft de klok op de muziekpagina staan, ook in de
+#  nachtstand: dan gedimd (nacht_muziek in kern.yaml).
 #
 #  Een andere Mediaspeler loopt via HA, zie de scripts in ha-bediening.yaml.
 #  Die scripts worden hier aangevuld (!extend); media_eigen bepaalt wie werkt.
@@ -119,16 +119,16 @@ logger:
   logs:
     online_image: INFO
   # De speler vertelt niet wie er muziek op zet, en gaat van de ene stream
-  # zonder "stop" naar de volgende. Hij logt het openen van een mp3 wel: was
-  # dat geen zender van de klok, dan heeft HA of Music Assistant het
-  # overgenomen. (Meldingen zijn FLAC.) Valt die regel ooit weg, dan blijft
-  # de nieuwe titel in ma_bijwerken over.
+  # zonder "stop" naar de volgende. Hij logt het openen van een stream wel: was
+  # dat geen zender van de klok (altijd mp3), dan heeft HA of Music Assistant
+  # het overgenomen. Die sturen FLAC, of soms toch mp3. Valt die regel ooit
+  # weg, dan blijft de nieuwe titel in ma_bijwerken over.
   on_message:
     level: DEBUG
     then:
       - lambda: |-
-          if (strcmp(tag, "speaker_media_player.pipeline") == 0 && strstr(message, "Reading MP3") != nullptr)
-            id(mp3_geopend).execute();
+          if (strcmp(tag, "speaker_media_player.pipeline") == 0 && strstr(message, "Reading ") != nullptr)
+            id(stream_geopend).execute(strstr(message, "Reading MP3") != nullptr);
 
 text:
   - platform: template
@@ -264,24 +264,33 @@ media_player:
 
 script:
   # Even later, dus buiten het loggen om
-  - id: mp3_geopend
+  - id: stream_geopend
     mode: queued
     max_runs: 3
+    parameters:
+      mp3: bool
     then:
       - delay: 50ms
       - if:
           condition:
-            lambda: return id(eigen_start_verwacht) && millis() - id(eigen_radio_ms) < 20000;
+            lambda: return mp3 && id(eigen_start_verwacht) && millis() - id(eigen_radio_ms) < 20000;
           then:
             - lambda: id(eigen_start_verwacht) = false;
           else:
-            - script.stop: eigen_radio_starten
-            - lambda: |-
-                id(eigen_buffert) = false;
-                id(eigen_radio) = false;
-            - script.execute:
-                id: ma_bijwerken
-                nieuw_nummer: false
+            - if:
+                condition:
+                  # Een melding of antwoord van de spraakassistent speelt over
+                  # de radio heen; die blijft daarna gewoon doorgaan
+                  not:
+                    media_player.is_announcing: speler
+                then:
+                  - script.stop: eigen_radio_starten
+                  - lambda: |-
+                      id(eigen_buffert) = false;
+                      id(eigen_radio) = false;
+                  - script.execute:
+                      id: ma_bijwerken
+                      nieuw_nummer: false
 
   - id: !extend media_radio
     then:
@@ -467,7 +476,7 @@ script:
                   const std::string &info = id(cfg_muziekinfo).state;
                   const char *hint = id(eigen_radio) ? ""
                                      : info.empty() ? "Vul in HA Muziekinformatie in"
-                                     : alarmklok::eigen_speaker(info, "${eigen_speaker}")
+                                     : id(ma_titel).empty()
                                          ? "Muziekinformatie: kies de speler van Music Assistant" : "";
                   if (id(eigen_radio) && speelt && !buffert && !id(radio_titel).empty()) {
                     // Titel, en daaronder "Artiest · Zender"
@@ -498,8 +507,10 @@ script:
     then:
       - lambda: |-
           const std::string bron = id(media_eigen) ? id(cfg_muziekinfo).state : id(cfg_mediaspeler).state;
-          // De eigen speaker geeft geen titel en geen cover door
-          if (bron.empty() || alarmklok::eigen_speaker(bron, "${eigen_speaker}"))
+          // Niet op naam weigeren: Music Assistant noemt zijn speler vaak net zo
+          // als de speaker van de klok. Is het toch die speaker, dan komt er
+          // geen titel, en zegt eigen_tonen dat.
+          if (bron.empty())
             return;
           auto volg = [&](const char *attr, std::function<void(const std::string &)> doe) {
             api::global_api_server->subscribe_home_assistant_state(
@@ -530,7 +541,7 @@ script:
           });
 
   # Speelt Music Assistant op de klok? Na een zender van de klok zelf pas weer
-  # als de speler iets anders opent (mp3_geopend) of bij een nieuw nummer:
+  # als de speler iets anders opent (stream_geopend) of bij een nieuw nummer:
   # Music Assistant ziet die zender ook als "speelt". Titel en stand komen in
   # willekeurige volgorde binnen, dus een nieuwe titel wordt onthouden.
   - id: ma_bijwerken

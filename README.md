@@ -95,7 +95,9 @@ Verder:
   iconen, zoals de nachtstand van StandBy. De eerste tik wekt alleen het
   scherm, zodat je in het donker niet per ongeluk een lamp aanzet. Na een
   aanraking blijft het scherm *Fel na aanraken* minuten fel en bedienbaar
-  (standaard 30; 0 = nooit dimmen). Welke klok
+  (standaard 30; 0 = nooit dimmen). Speelt er muziek op de 4B en staat de
+  muziekpagina open, dan blijft die gedimd staan; is het 30 seconden stil,
+  dan komt de nachtklok. Welke klok
   je 's nachts ziet kies je in HA met *Nachtklok*: *Vierkant zwart*
   (standaard), *Maan* of *Rood filter* over je eigen ontwerp.
 - **Vierkant** (standaard klokscherm) ([screenshot](docs/screenshots/4inch/08-wijzerplaten.png)):
@@ -578,7 +580,7 @@ Installatie, stap 4).
 | *Thermostaat*, *Rolluik*, *Rolluik batterij*, *Mediaspeler*, *Dimlamp*, *Dimlamp naam* | De entiteiten op Klimaat, Muziek en de dimmerkaart (leeg *Dimlamp* = geen dimmerkaart). 4B: is *Mediaspeler* leeg of de speaker van de klok zelf, dan werken de radioknoppen, pauze en het volume rechtstreeks, zonder Home Assistant; vorige/volgende kiest dan een andere zender |
 | *Radio 1-3 naam* en *adres* (4B) | De drie radioknoppen. Het adres is een directe mp3-stream (`http://` of `https://`), geen afspeellijst (.m3u, .pls) en geen AAC. Leeg = de zender uit `instellingen.yaml`. Werkt meteen, zonder herstart |
 | *Cover bij radio* (4B) | De klok toont bij zijn eigen radioknoppen titel en artiest uit de stream (elke 20 s; niet elke zender stuurt ze mee). Aan: hij zoekt met die titel ook de cover op bij iTunes en anders bij MusicBrainz (zonder account). Uit: er gaat niets naar die twee |
-| *Muziekinformatie* (4B) | Voor muziek uit Music Assistant: de speler die Music Assistant voor deze klok in HA zet (niet de speaker van ESPHome zelf). De muziekpagina toont dan titel, artiest en cover, en vorige/volgende en pauze gaan naar Music Assistant. De cover komt van HA via `ha_url` (in `instellingen.yaml`) |
+| *Muziekinformatie* (4B) | Voor muziek uit Music Assistant: de speler die Music Assistant voor deze klok in HA zet (niet de speaker van ESPHome zelf; de namen lijken vaak op elkaar, kijk bij de integratie *Music Assistant*). Druk daarna op *Instellingen opslaan*. De muziekpagina toont dan titel, artiest en cover, en vorige/volgende en pauze gaan naar Music Assistant. De cover komt van HA via `ha_url` (in `instellingen.yaml`) |
 | *Camera*, *Deurbel*, *Camera verversen* (7" en 4B) | Camera-entiteit, optioneel een deurbel (bij "on" springt de klok naar de camera en gaat het scherm aan, ook 's nachts) en om de hoeveel seconden een nieuw beeld. De klok haalt het beeld bij HA op via `ha_url` (in `instellingen.yaml`); er is geen token nodig. |
 
 Een andere entiteit volgt de klok pas na een herstart; die wacht als er een
