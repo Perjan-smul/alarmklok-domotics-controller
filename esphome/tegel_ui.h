@@ -126,6 +126,10 @@ inline void opmaak_kamer(const Delen &d, int vorm, bool aan, int procent, bool d
   if (status.compare(0, AAN.size(), AAN) == 0)
     status = status.substr(AAN.size());
   lv_obj_set_style_text_align(d.naam, knop ? LV_TEXT_ALIGN_CENTER : LV_TEXT_ALIGN_LEFT, 0);
+  // Eén regel; een te lange naam eindigt op puntjes in plaats van over de status
+  // te lopen
+  for (lv_obj_t *o : {d.naam, d.status})
+    lv_obj_set_height(o, lv_font_get_line_height(lv_obj_get_style_text_font(o, LV_PART_MAIN)));
   zichtbaar(d.status, schakelaar && !knop);
   zichtbaar(d.vul, balk);
   if (knop) {
@@ -133,16 +137,16 @@ inline void opmaak_kamer(const Delen &d, int vorm, bool aan, int procent, bool d
     lv_obj_set_width(d.naam, b - px(12));
     lv_obj_align(d.naam, LV_ALIGN_BOTTOM_MID, 0, px(-7));
   } else if (rij) {
-    const int32_t tekst = balk ? px(126) : b - px(84) - px(schakelaar ? 84 : 16);
+    const int32_t tekst = balk ? px(158) : b - px(84) - px(schakelaar ? 84 : 16);
     lv_obj_align(kop, LV_ALIGN_LEFT_MID, px(12), 0);
     lv_obj_align(d.naam, LV_ALIGN_LEFT_MID, px(84), px(schakelaar ? -11 : 0));
     lv_obj_align(d.status, LV_ALIGN_LEFT_MID, px(84), px(12));
     lv_obj_set_width(d.naam, tekst);
     lv_obj_set_width(d.status, tekst);
     if (balk) {
-      const int32_t baan = b - px(218) - px(16);
+      const int32_t baan = b - px(250) - px(16);
       lv_obj_set_size(d.vul, baan, px(42));
-      lv_obj_align(d.vul, LV_ALIGN_LEFT_MID, px(218), 0);
+      lv_obj_align(d.vul, LV_ALIGN_LEFT_MID, px(250), 0);
       const int pct = aan ? (procent < 0 ? 100 : procent) : 0;
       zichtbaar(deel, pct > 0);
       const int32_t w = baan * pct / 100;
