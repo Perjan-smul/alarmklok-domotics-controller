@@ -216,11 +216,15 @@ switch:
           id(waas_van).clear();
           waas::tonen(false);
 
-# Elke 20 s kijken wat er op de zender speelt
+# Elke 20 s kijken wat er op de zender speelt; de eerste minuut na het starten
+# elke 5 s tot er een titel is
 interval:
   - interval: 1s
     then:
       - lambda: |-
+          auto straks = [](bool titel) {
+            return millis() + (!titel && millis() - id(eigen_radio_ms) < 60000 ? 5000 : 20000);
+          };
           radioinfo::Info i;
           const bool binnen = radioinfo::antwoord(i);
           if (binnen && i.adres.empty() && i.ruw == radioinfo::lied(id(ma_artiest), id(ma_titel))) {
@@ -230,11 +234,13 @@ interval:
             id(hoes_tonen).execute();
           }
           if (binnen && id(eigen_radio) && i.adres == alarmklok::radio[id(eigen_zender)].adres) {
-            id(radio_kijk_ms) = millis() + 20000;
-            if (i.gelukt && !i.heeft) {
+            id(radio_kijk_ms) = straks(!i.ruw.empty());
+            if (!i.gelukt) {
+              ESP_LOGW("media", "Titel ophalen mislukt: geen contact met de zender");
+            } else if (!i.heeft) {
               ESP_LOGI("media", "Deze zender stuurt geen titels mee");
               id(radio_heeft_titels) = false;
-            } else if (i.gelukt && i.nieuw) {
+            } else if (i.nieuw) {
               if (i.ruw != id(radio_ruw))
                 id(radio_opnieuw) = 0;
               // Catalogus te druk of geen contact: nog twee keer, na 20 en 60 s
@@ -252,7 +258,7 @@ interval:
           if (id(ui_klaar) && id(eigen_radio) && id(radio_heeft_titels) && !id(eigen_buffert) &&
               id(speler).state == media_player::MEDIA_PLAYER_STATE_PLAYING &&
               (int32_t) (millis() - id(radio_kijk_ms)) >= 0) {
-            id(radio_kijk_ms) = millis() + 20000;
+            id(radio_kijk_ms) = straks(!id(radio_ruw).empty());
             const auto &zender = alarmklok::radio[id(eigen_zender)];
             if (radioinfo::vraag(zender.adres, zender.naam, id(radio_zoek_opnieuw) ? "" : id(radio_ruw),
                                  id(radio_cover_zoeken).state, (int) (200 * ${k})))
