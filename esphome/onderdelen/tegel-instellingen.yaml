@@ -87,6 +87,10 @@ select:
       - bed
       - silverware-fork-knife
       - lightning-bolt
+      - book
+      - power
+      - light-recessed
+      - wall-sconce
     initial_option: ${icoon}
     on_value:
       - if:
@@ -162,7 +166,8 @@ script:
           const tegelui::Delen delen{id(tegel_${nr}), id(tegel_${nr}_vul), id(tegel_${nr}_chip), id(tegel_${nr}_icoon_tekst),
                                      id(tegel_${nr}_naam_tekst), id(tegel_${nr}_status_tekst), id(tegel_${nr}_pct)};
           if (tegelui::kamerstijl)
-            tegelui::opmaak_kamer(delen, vorm, aan, id(tegel_${nr}_procent), dimbaar, schakelaar, tekst.c_str(), ${k});
+            tegelui::opmaak_kamer(delen, vorm, aan, id(tegel_${nr}_procent), dimbaar, schakelaar,
+                                  id(tegel_${nr}_icoon).current_option().str(), tekst, ${k});
           else
             tegelui::opmaak(delen, vorm, aan, id(tegel_${nr}_procent), dimbaar, tekst.c_str(), ${k});
           if (schakelaar && !entiteit.empty() && id(detail_entiteit) == entiteit) {

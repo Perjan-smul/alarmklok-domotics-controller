@@ -26,6 +26,15 @@ script:
           const bool aan = alarmklok::status_aan(id(detail_status));
           lv_obj_set_style_text_color(id(detail_aan_tekst), lv_color_hex(aan ? 0x1E1E22 : 0xF0F2F6), 0);
           lv_obj_set_style_text_color(id(detail_uit_tekst), lv_color_hex(aan ? 0xF0F2F6 : 0x1E1E22), 0);
+          // Het plaatje van de tegel; onbekend icoon: het gewone icoon
+          const auto *beeld = tegelui::plaatje(id(detail_icoon));
+          tegelui::zichtbaar(id(detail_plaat), beeld != nullptr);
+          tegelui::zichtbaar(id(detail_icoon_tekst), beeld == nullptr);
+          if (beeld != nullptr) {
+            lv_image_set_src(id(detail_plaat), beeld->groot != nullptr ? beeld->groot : beeld->klein);
+            lv_image_set_scale(id(detail_plaat), beeld->groot != nullptr ? 256 : 384);
+            lv_obj_set_style_image_opa(id(detail_plaat), aan ? LV_OPA_COVER : LV_OPA_50, 0);
+          }
           const bool schuif = !lv_obj_has_flag(id(detail_schuif_vak), LV_OBJ_FLAG_HIDDEN);
           lv_obj_set_height(id(detail_kaart), (int) ((schuif ? 205 : 315) * ${k}));
 
@@ -61,6 +70,7 @@ lvgl:
               bg_color: 0x5E4B22
             widgets:
               - label: { id: detail_icoon_tekst, align: CENTER, y: '${(-20 * (k | float)) | int}', text_font: f_icoon_groot, text: "" }
+              - image: { id: detail_plaat, src: pl_lichtbol, align: CENTER, y: '${(-22 * (k | float)) | int}', clickable: false }
               - label: { id: detail_status_tekst, align: BOTTOM_MID, y: '${(-18 * (k | float)) | int}', text_font: f_titel, text_color: 0xC4C8D0, text: "" }
         # ---- Schuif: helderheid, stand of snelheid ----
         - obj:

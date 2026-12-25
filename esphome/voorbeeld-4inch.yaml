@@ -46,7 +46,10 @@ script:
           id(media_artiest).publish_state("Amy Winehouse");
           id(tegel_licht_2_status) = "on";
           id(tegel_licht_2_procent) = 45;
+          id(tegel_licht_2_icoon).publish_state("light-recessed");
+          id(tegel_licht_5_icoon).publish_state("wall-sconce");
       - script.execute: tegel_licht_2_status_tonen
+      - script.execute: tegel_licht_5_status_tonen
       - script.execute: klimaat_modus_tonen
       - script.execute: klimaat_status_tonen
       - script.execute: muziek_extra_tonen

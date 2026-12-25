@@ -16,8 +16,11 @@ static const char *const DAGNAMEN[] = {"Zondag", "Maandag", "Dinsdag", "Woensdag
 
 // day_of_week volgt ESPTime: 1 = zondag ... 7 = zaterdag.
 // Modus is een van de opties van "Wekker N dagen": Elke dag, Werkdagen,
-// Weekend, Eenmalig (gaat één keer af en zet zichzelf dan uit) of een dagnaam.
+// Weekend, Eenmalig (gaat één keer af en zet zichzelf dan uit) of een dagnaam;
+// of "Dagen:0101010" (zondag eerst) voor "Eigen dagen", zie dagen_modus.
 inline bool wekdag_actief(const std::string &modus, int day_of_week) {
+  if (modus.compare(0, 6, "Dagen:") == 0 && modus.size() == 13)
+    return modus[5 + day_of_week] == '1';
   if (modus == "Werkdagen")
     return day_of_week >= 2 && day_of_week <= 6;
   if (modus == "Weekend")
@@ -27,6 +30,63 @@ inline bool wekdag_actief(const std::string &modus, int day_of_week) {
       return day_of_week == i + 1;
   }
   return true;  // "Elke dag" en "Eenmalig"
+}
+
+// "Eigen dagen" met het masker van de aangetikte dagen (bit 0 = zondag) als
+// modus. Een leeg masker telt als elke dag: liever een keer te vaak dan niet.
+inline std::string dagen_modus(const std::string &keuze, int masker) {
+  if (keuze != "Eigen dagen")
+    return keuze;
+  if ((masker & 127) == 0)
+    return "Elke dag";
+  std::string s = "Dagen:";
+  for (int i = 0; i < 7; i++)
+    s += (masker >> i) & 1 ? '1' : '0';
+  return s;
+}
+
+// Welke dagen staan aan (bit 0 = zondag)? Eenmalig = geen vaste dagen.
+inline int dagen_masker(const std::string &modus) {
+  if (modus == "Eenmalig")
+    return 0;
+  int m = 0;
+  for (int i = 0; i < 7; i++)
+    m |= wekdag_actief(modus, i + 1) << i;
+  return m;
+}
+
+// De keuze die bij een masker hoort: geen dag = Eenmalig. Ma-vr blijft
+// "Werkdagen", zodat "Niet op feestdagen" daar blijft werken.
+inline std::string dagen_keuze(int masker) {
+  masker &= 127;
+  if (masker == 0)
+    return "Eenmalig";
+  if (masker == 127)
+    return "Elke dag";
+  if (masker == 0x3E)
+    return "Werkdagen";
+  if (masker == 0x41)
+    return "Weekend";
+  for (int i = 0; i < 7; i++) {
+    if (masker == 1 << i)
+      return DAGNAMEN[i];
+  }
+  return "Eigen dagen";
+}
+
+// "Gaat af over 9 uur en 40 min"
+inline std::string over_tekst(int minuten) {
+  char buf[48];
+  const int dagen = minuten / 1440, uren = minuten / 60, rest = minuten % 60;
+  if (dagen >= 2)
+    snprintf(buf, sizeof(buf), "Gaat af over %d dagen", dagen);
+  else if (uren == 0)
+    snprintf(buf, sizeof(buf), "Gaat af over %d min", rest);
+  else if (rest == 0)
+    snprintf(buf, sizeof(buf), "Gaat af over %d uur", uren);
+  else
+    snprintf(buf, sizeof(buf), "Gaat af over %d uur en %d min", uren, rest);
+  return buf;
 }
 
 // Minuten tot de wekker de volgende keer afgaat (de huidige minuut telt niet
@@ -156,6 +216,8 @@ inline const char *icoon(const std::string &naam, const char *standaard = "\U000
       {"weather-sunset-up", "\U000F059C"}, {"home", "\U000F02DC"},
       {"sofa", "\U000F04B9"},             {"bed", "\U000F02E3"},
       {"silverware-fork-knife", "\U000F0A70"}, {"lightning-bolt", "\U000F140B"},
+      {"book", "\U000F05DA"},             {"power", "\U000F0425"},
+      {"light-recessed", "\U000F179B"},   {"wall-sconce", "\U000F091C"},
       // Vooral voor meldingen
       {"bell", "\U000F009A"},             {"information", "\U000F02FC"},
       {"alert", "\U000F0026"},            {"door-open", "\U000F081C"},
@@ -363,6 +425,12 @@ inline void verschuiving(int stap, int max, int &dx, int &dy) {
   const int i = VOLGORDE[((stap % 9) + 9) % 9];
   dx = (i % 3 - 1) * max;
   dy = (i / 3 - 1) * max;
+}
+
+// Digitaal: het blok met de cijfers zweeft omhoog en omlaag, -max tot max
+inline int zweven(int stap, int max) {
+  static const int HALVEN[6] = {0, -2, 1, -1, 2, -1};
+  return HALVEN[((stap % 6) + 6) % 6] * max / 2;
 }
 
 // Kleuren van de vierkante wijzerplaat (select "Wijzerplaat"): de plaat, de

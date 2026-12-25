@@ -10,6 +10,8 @@
 //   tegel - blokje in een raster: chip linksboven, naam en status onderaan
 #include <cstdlib>
 #include <functional>
+#include <string>
+#include <vector>
 
 namespace tegelui {
 
@@ -25,8 +27,8 @@ struct Delen {
 };
 
 // ---- Kamerstijl (vierkante schermen) ----------------------------------------
-// Zoals de kaarten op de kamerpagina: een warme kaart als iets aan staat, een
-// schakelaar rechts en bij een dimbare rij een losse balk. De 7" houdt de
+// Zoals de kaarten op de kamerpagina: een getekend plaatje, een warme kaart als
+// iets aan staat en bij een dimbare rij een losse balk. De 7" houdt de
 // gevulde rijen. Aan te zetten vóór de eerste opmaak (scherm-vierkant.yaml).
 inline bool kamerstijl = false;
 inline lv_obj_t *teller = nullptr;       // "3 aan" rechtsboven
@@ -52,74 +54,97 @@ inline void zichtbaar(lv_obj_t *o, bool aan) {
     lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
 }
 
+// Getekend plaatje bij een icoonnaam (plaatjes.yaml); groot = voor de detailpagina
+struct Plaatje {
+  const char *naam;
+  const lv_image_dsc_t *klein, *groot;
+};
+inline std::vector<Plaatje> plaatjes;
+
+inline const Plaatje *plaatje(const std::string &naam) {
+  for (const auto &p : plaatjes) {
+    if (naam == p.naam)
+      return &p;
+  }
+  return nullptr;
+}
+
+constexpr int PLAAT = 60;  // maat van een plaatje bij k = 1
+
 inline void opmaak_kamer(const Delen &d, int vorm, bool aan, int procent, bool dimbaar, bool schakelaar,
-                         const char *status, float k) {
+                         const std::string &icoon, std::string status, float k) {
   auto px = [k](int v) { return (int32_t) (v * k); };
   const bool rij = vorm == 1, knop = vorm == 2;
-  // Eén keer: de schakelaar (kind 5) en het gevulde deel van de balk
+  // Eén keer: het plaatje (kind 5) en het gevulde deel van de balk
   if (lv_obj_get_child_count(d.tegel) < 6) {
-    vlakje(vlakje(d.tegel, CHIP), 0xFFFFFF);
+    lv_image_create(d.tegel);
     lv_obj_t *deel = vlakje(d.vul, 0xDB9628);
     lv_obj_set_style_bg_grad_color(deel, lv_color_hex(0xF5C450), 0);
     lv_obj_set_style_bg_grad_dir(deel, LV_GRAD_DIR_HOR, 0);
-    lv_obj_set_style_radius(deel, px(12), 0);
-    lv_obj_set_style_radius(d.vul, px(12), 0);
+    lv_obj_set_style_radius(deel, px(13), 0);
+    lv_obj_set_style_radius(d.vul, px(13), 0);
     lv_obj_set_style_pad_all(d.vul, 0, 0);
     lv_obj_set_style_bg_color(d.vul, lv_color_hex(BAAN), 0);
     lv_obj_set_style_bg_color(d.tegel, lv_color_hex(KAART_AAN), LV_STATE_CHECKED);
     lv_obj_set_style_bg_color(d.tegel, lv_color_hex(KAART_AAN), LV_STATE_PRESSED);
     lv_obj_add_flag(d.pct, LV_OBJ_FLAG_HIDDEN);
   }
-  lv_obj_t *pil = lv_obj_get_child(d.tegel, 5), *deel = lv_obj_get_child(d.vul, 0);
+  lv_obj_t *plaat = lv_obj_get_child(d.tegel, 5), *deel = lv_obj_get_child(d.vul, 0);
+  // Onbekend icoon: het gewone icoonvlak
+  const Plaatje *beeld = plaatje(icoon);
+  zichtbaar(plaat, beeld != nullptr);
+  zichtbaar(d.chip, beeld == nullptr);
+  if (beeld != nullptr && lv_image_get_src(plaat) != beeld->klein)
+    lv_image_set_src(plaat, beeld->klein);
+  lv_obj_t *kop = beeld != nullptr ? plaat : d.chip;
+  // Uit: het plaatje gedimd
+  lv_obj_set_style_image_opa(plaat, schakelaar && !aan ? LV_OPA_40 : LV_OPA_COVER, 0);
+  lv_image_set_scale(plaat, knop ? 180 : 256);
   lv_obj_update_layout(d.tegel);
   const int32_t b = lv_obj_get_width(d.tegel);
   const bool klein = !rij && !knop && b < px(180);
   const bool balk = rij && dimbaar && schakelaar;
   const int32_t chip = px(knop ? 38 : 46);
   lv_obj_set_size(d.chip, chip, chip);
+  // De warme kaart zegt al "Aan": dan alleen het percentage
+  static const std::string AAN = "Aan \u00B7 ";
+  if (status.compare(0, AAN.size(), AAN) == 0)
+    status = status.substr(AAN.size());
   lv_obj_set_style_text_align(d.naam, knop ? LV_TEXT_ALIGN_CENTER : LV_TEXT_ALIGN_LEFT, 0);
-  zichtbaar(d.status, !knop);
-  zichtbaar(pil, schakelaar && !knop);
+  zichtbaar(d.status, schakelaar && !knop);
   zichtbaar(d.vul, balk);
-  const int32_t pb = px(klein ? 44 : 56), ph = px(klein ? 24 : 30), rand = px(3);
-  lv_obj_set_size(pil, pb, ph);
   if (knop) {
-    lv_obj_align(d.chip, LV_ALIGN_TOP_MID, 0, px(8));
+    lv_obj_align(kop, LV_ALIGN_TOP_MID, 0, px(beeld != nullptr ? -2 : 8));
     lv_obj_set_width(d.naam, b - px(12));
     lv_obj_align(d.naam, LV_ALIGN_BOTTOM_MID, 0, px(-7));
   } else if (rij) {
-    const int32_t tekst = balk ? px(136) : b - px(72) - px(84);
-    lv_obj_align(d.chip, LV_ALIGN_LEFT_MID, px(14), 0);
-    lv_obj_align(d.naam, LV_ALIGN_LEFT_MID, px(72), px(-11));
-    lv_obj_align(d.status, LV_ALIGN_LEFT_MID, px(72), px(12));
+    const int32_t tekst = balk ? px(126) : b - px(84) - px(16);
+    lv_obj_align(kop, LV_ALIGN_LEFT_MID, px(12), 0);
+    lv_obj_align(d.naam, LV_ALIGN_LEFT_MID, px(84), px(schakelaar ? -11 : 0));
+    lv_obj_align(d.status, LV_ALIGN_LEFT_MID, px(84), px(12));
     lv_obj_set_width(d.naam, tekst);
     lv_obj_set_width(d.status, tekst);
-    lv_obj_align(pil, LV_ALIGN_RIGHT_MID, px(-14), 0);
     if (balk) {
-      const int32_t baan = b - px(216) - px(84);
-      lv_obj_set_size(d.vul, baan, px(38));
-      lv_obj_align(d.vul, LV_ALIGN_LEFT_MID, px(216), 0);
+      const int32_t baan = b - px(218) - px(16);
+      lv_obj_set_size(d.vul, baan, px(42));
+      lv_obj_align(d.vul, LV_ALIGN_LEFT_MID, px(218), 0);
       const int pct = aan ? (procent < 0 ? 100 : procent) : 0;
       zichtbaar(deel, pct > 0);
       const int32_t w = baan * pct / 100;
-      lv_obj_set_size(deel, w < px(24) ? px(24) : w, px(38));
+      lv_obj_set_size(deel, w < px(26) ? px(26) : w, px(42));
     }
   } else {
-    lv_obj_align(d.chip, LV_ALIGN_TOP_LEFT, px(klein ? 10 : 14), px(klein ? 8 : 14));
-    lv_obj_align(d.naam, LV_ALIGN_BOTTOM_LEFT, px(klein ? 12 : 16), px(klein ? -26 : -34));
-    lv_obj_align(d.status, LV_ALIGN_BOTTOM_LEFT, px(klein ? 12 : 16), px(klein ? -7 : -13));
+    const int32_t links = px(klein ? 12 : 18), onder = px(klein ? 7 : 14);
+    lv_obj_align(kop, LV_ALIGN_TOP_LEFT, px(klein ? 6 : 12), px(klein ? 1 : 10));
+    lv_obj_align(d.status, LV_ALIGN_BOTTOM_LEFT, links, -onder);
+    lv_obj_align(d.naam, LV_ALIGN_BOTTOM_LEFT, links, -onder - (schakelaar ? px(klein ? 19 : 21) : 0));
     lv_obj_set_width(d.naam, b - px(28));
     lv_obj_set_width(d.status, b - px(28));
-    lv_obj_align(pil, LV_ALIGN_TOP_RIGHT, px(klein ? -10 : -14), px(klein ? 19 : 22));
   }
-  lv_obj_t *bol = lv_obj_get_child(pil, 0);
-  lv_obj_set_size(bol, ph - 2 * rand, ph - 2 * rand);
-  lv_obj_set_pos(bol, aan ? pb - ph + rand : rand, rand);
-  lv_obj_set_style_bg_color(pil, lv_color_hex(aan ? OKER : CHIP), 0);
   lv_obj_set_style_bg_color(d.chip, lv_color_hex(aan ? OKER : CHIP), 0);
   lv_obj_set_style_text_color(d.icoon, lv_color_hex(aan ? TEKST_DONKER : 0xF0F2F6), 0);
   lv_obj_set_style_text_color(d.status, lv_color_hex(0xC4C8D0), 0);
-  lv_label_set_text(d.status, status);
+  lv_label_set_text(d.status, status.c_str());
   if (aan)
     lv_obj_add_state(d.tegel, LV_STATE_CHECKED);
   else

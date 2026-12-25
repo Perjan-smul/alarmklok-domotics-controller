@@ -150,6 +150,28 @@ int main() {
     CONTROLEER(x == x2 && y == y2 && x < 100 && y < 50 && g >= 1 && g <= 3);
   }
 
+  // Eigen dagen: ma, wo en vr (bit 0 = zondag)
+  {
+    const int mwv = 1 << 1 | 1 << 3 | 1 << 5;
+    const std::string m = dagen_modus("Eigen dagen", mwv);
+    CONTROLEER(m == "Dagen:0101010");
+    CONTROLEER(!wekdag_actief(m, 1) && wekdag_actief(m, 2) && !wekdag_actief(m, 3) && wekdag_actief(m, 6) && !wekdag_actief(m, 7));
+    CONTROLEER(minuten_tot_wekker(m, 7 * 60, 2, 8 * 60) == 2 * 1440 - 60);  // ma 08:00 -> wo 07:00
+    CONTROLEER(minuten_tot_wekker(m, 7 * 60, 6, 8 * 60) == 3 * 1440 - 60);  // vr 08:00 -> ma 07:00
+    CONTROLEER(dagen_masker(m) == mwv && dagen_keuze(mwv) == "Eigen dagen");
+    CONTROLEER(dagen_modus("Eigen dagen", 0) == "Elke dag");
+    CONTROLEER(dagen_modus("Werkdagen", mwv) == "Werkdagen");
+    for (const char *k : {"Elke dag", "Werkdagen", "Weekend", "Eenmalig", "Dinsdag", "Zondag"})
+      CONTROLEER(dagen_keuze(dagen_masker(k)) == k);
+    CONTROLEER(over_tekst(580) == "Gaat af over 9 uur en 40 min");
+    CONTROLEER(over_tekst(5) == "Gaat af over 5 min" && over_tekst(120) == "Gaat af over 2 uur");
+    CONTROLEER(over_tekst(3000) == "Gaat af over 2 dagen");
+    for (int n = 0; n < 12; n++) {
+      CONTROLEER(zweven(n, 60) >= -60 && zweven(n, 60) <= 60);
+      CONTROLEER(zweven(n, 60) != zweven(n + 1, 60));
+    }
+  }
+
   // Verschuiving tegen inbranden: binnen het raster, 9 verschillende punten,
   // nooit twee keer achter elkaar hetzelfde (ook niet over de rand van 9)
   {

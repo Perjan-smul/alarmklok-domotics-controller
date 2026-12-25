@@ -1,0 +1,263 @@
+# =============================================================================
+#  Plaatjes op de tegels van de vierkante schermen (tools/plaatjes.py), voor
+#  elk icoon dat je in Home Assistant bij een tegel kunt kiezen. De lampen ook
+#  groot, voor de detailpagina.
+# =============================================================================
+image:
+  - platform: file
+    file: ../afbeeldingen/plaatjes/bank.svg
+    id: pl_bank
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/bed.svg
+    id: pl_bed
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/bliksem.svg
+    id: pl_bliksem
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/boek.svg
+    id: pl_boek
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/bureaulamp.svg
+    id: pl_bureaulamp
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/eten.svg
+    id: pl_eten
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/film.svg
+    id: pl_film
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/gordijn.svg
+    id: pl_gordijn
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/hanglamp.svg
+    id: pl_hanglamp
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/huis.svg
+    id: pl_huis
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/jaloezie.svg
+    id: pl_jaloezie
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/lampen.svg
+    id: pl_lampen
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/lichtbol.svg
+    id: pl_lichtbol
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/maan.svg
+    id: pl_maan
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/muziek.svg
+    id: pl_muziek
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/overslaan.svg
+    id: pl_overslaan
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/radiator.svg
+    id: pl_radiator
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/radio.svg
+    id: pl_radio
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/speaker.svg
+    id: pl_speaker
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/staande-lamp.svg
+    id: pl_staande_lamp
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/tafellamp.svg
+    id: pl_tafellamp
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/televisie.svg
+    id: pl_televisie
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/thermostaat.svg
+    id: pl_thermostaat
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/uit.svg
+    id: pl_uit
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/ventilator.svg
+    id: pl_ventilator
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/wekker.svg
+    id: pl_wekker
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/zon.svg
+    id: pl_zon
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/lichtbol.svg
+    id: pl_lichtbol_groot
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/hanglamp.svg
+    id: pl_hanglamp_groot
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/staande-lamp.svg
+    id: pl_staande_lamp_groot
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/bureaulamp.svg
+    id: pl_bureaulamp_groot
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/tafellamp.svg
+    id: pl_tafellamp_groot
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/inbouwspot.svg
+    id: pl_inbouwspot
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/inbouwspot.svg
+    id: pl_inbouwspot_groot
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/wandlamp.svg
+    id: pl_wandlamp
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/wandlamp.svg
+    id: pl_wandlamp_groot
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
+
+esphome:
+  on_boot:
+    # Na LVGL, vóór de eerste opmaak van de tegels (kern.yaml)
+    - priority: -80
+      then:
+        - lambda: |-
+            tegelui::plaatjes = {
+                {"lightbulb", id(pl_lichtbol)->get_lv_image_dsc(), id(pl_lichtbol_groot)->get_lv_image_dsc()},
+                {"lightbulb-on", id(pl_lichtbol)->get_lv_image_dsc(), id(pl_lichtbol_groot)->get_lv_image_dsc()},
+                {"lightbulb-group", id(pl_lampen)->get_lv_image_dsc(), nullptr},
+                {"ceiling-light", id(pl_hanglamp)->get_lv_image_dsc(), id(pl_hanglamp_groot)->get_lv_image_dsc()},
+                {"floor-lamp", id(pl_staande_lamp)->get_lv_image_dsc(), id(pl_staande_lamp_groot)->get_lv_image_dsc()},
+                {"desk-lamp", id(pl_bureaulamp)->get_lv_image_dsc(), id(pl_bureaulamp_groot)->get_lv_image_dsc()},
+                {"lamp", id(pl_tafellamp)->get_lv_image_dsc(), id(pl_tafellamp_groot)->get_lv_image_dsc()},
+                {"blinds", id(pl_jaloezie)->get_lv_image_dsc(), nullptr},
+                {"window-shutter", id(pl_jaloezie)->get_lv_image_dsc(), nullptr},
+                {"roller-shade", id(pl_jaloezie)->get_lv_image_dsc(), nullptr},
+                {"curtains", id(pl_gordijn)->get_lv_image_dsc(), nullptr},
+                {"music", id(pl_muziek)->get_lv_image_dsc(), nullptr},
+                {"radio", id(pl_radio)->get_lv_image_dsc(), nullptr},
+                {"radio-tower", id(pl_radio)->get_lv_image_dsc(), nullptr},
+                {"speaker", id(pl_speaker)->get_lv_image_dsc(), nullptr},
+                {"television", id(pl_televisie)->get_lv_image_dsc(), nullptr},
+                {"movie-open", id(pl_film)->get_lv_image_dsc(), nullptr},
+                {"fan", id(pl_ventilator)->get_lv_image_dsc(), nullptr},
+                {"radiator", id(pl_radiator)->get_lv_image_dsc(), nullptr},
+                {"thermostat", id(pl_thermostaat)->get_lv_image_dsc(), nullptr},
+                {"power-sleep", id(pl_maan)->get_lv_image_dsc(), nullptr},
+                {"weather-night", id(pl_maan)->get_lv_image_dsc(), nullptr},
+                {"weather-sunset-up", id(pl_zon)->get_lv_image_dsc(), nullptr},
+                {"home", id(pl_huis)->get_lv_image_dsc(), nullptr},
+                {"sofa", id(pl_bank)->get_lv_image_dsc(), nullptr},
+                {"bed", id(pl_bed)->get_lv_image_dsc(), nullptr},
+                {"silverware-fork-knife", id(pl_eten)->get_lv_image_dsc(), nullptr},
+                {"lightning-bolt", id(pl_bliksem)->get_lv_image_dsc(), nullptr},
+                {"book", id(pl_boek)->get_lv_image_dsc(), nullptr},
+                {"power", id(pl_uit)->get_lv_image_dsc(), nullptr},
+                {"light-recessed", id(pl_inbouwspot)->get_lv_image_dsc(), id(pl_inbouwspot_groot)->get_lv_image_dsc()},
+                {"wall-sconce", id(pl_wandlamp)->get_lv_image_dsc(), id(pl_wandlamp_groot)->get_lv_image_dsc()},
+            };

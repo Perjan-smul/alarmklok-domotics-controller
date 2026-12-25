@@ -62,9 +62,12 @@ esphome:
             // wisselen; op de wekker-laag van de nachtstand alleen wekken
             static auto mag_vegen = [](lv_obj_t *actief) {
               for (lv_obj_t *o = actief; o != nullptr; o = lv_obj_get_parent(o)) {
-                if (lv_obj_check_type(o, &lv_slider_class) ||
-                    lv_obj_check_type(o, &lv_roller_class) || o == id(wek_laag))
+                if (lv_obj_check_type(o, &lv_slider_class) || o == id(wek_laag))
                   return false;
+            #if LV_USE_ROLLER  // alleen de 7" heeft keuzewielen
+                if (lv_obj_check_type(o, &lv_roller_class))
+                  return false;
+            #endif
               }
               return true;
             };

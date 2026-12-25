@@ -29,7 +29,7 @@ esphome:
             }, LV_EVENT_VALUE_CHANGED, nullptr);
             lv_obj_add_event_cb(id(instel_nachtklok)->obj, [](lv_event_t *e) {
               const uint32_t i = lv_buttonmatrix_get_selected_button(id(instel_nachtklok)->obj);
-              if (i >= 3)
+              if (i >= 4)
                 return;
               id(nachtklok).make_call().set_index(i).perform();
               id(instel_tonen).execute();

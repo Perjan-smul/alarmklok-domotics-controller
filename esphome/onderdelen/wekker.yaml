@@ -1,5 +1,12 @@
 # Eén wekker met eigen tijd, aan/uit en dagen. Geluid, volume, snooze en het
 # wake-up light gelden voor alle wekkers samen (zie alarmklok.yaml).
+globals:
+  # Eigen dagen: bit 0 = zondag ... bit 6 = zaterdag
+  - id: wekker_${nr}_masker
+    type: int
+    restore_value: true
+    initial_value: "127"
+
 datetime:
   - platform: template
     id: wekker_${nr}_tijd
@@ -57,6 +64,8 @@ select:
       - Vrijdag
       - Zaterdag
       - Zondag
+      # De dagen die je op het scherm aantikt (wekker_N_masker)
+      - Eigen dagen
     initial_option: ${dagen}
     on_value:
       - if:

@@ -1,0 +1,135 @@
+# Geluid en licht van de wekker (vierkante schermen; vanaf de pagina Wekker)
+id: pagina_wekker_extra
+bg_color: 0x0E1118
+bg_opa: COVER
+bg_image_src: img_achtergrond
+scrollable: false
+widgets:
+  - button:
+      x: '${(12 * (k | float)) | int}'
+      y: '${(8 * (k | float)) | int}'
+      width: '${(52 * (k | float)) | int}'
+      height: '${(44 * (k | float)) | int}'
+      on_click:
+        - lvgl.page.show: { id: pagina_hoofd, animation: NONE }
+      widgets:
+        - label: { text: "\U000F004D", text_font: f_icoon_tegel, align: CENTER }
+  - label: { text: "Geluid en licht", x: '${(78 * (k | float)) | int}', y: '${(13 * (k | float)) | int}', styles: titel, text_font: f_lied }
+  - buttonmatrix:
+      id: wek_geluid
+      x: '${(12 * (k | float)) | int}'
+      y: '${(61 * (k | float)) | int}'
+      width: '${(456 * (k | float)) | int}'
+      height: '${(56 * (k | float)) | int}'
+      bg_opa: TRANSP
+      border_width: 0
+      pad_all: 0
+      pad_column: '${(8 * (k | float)) | int}'
+      items:
+        bg_color: 0x3E4350
+        bg_opa: COVER
+        text_color: 0xF0F2F6
+        text_font: f_naam
+        border_width: 0
+        shadow_width: 0
+        radius: '${(18 * (k | float)) | int}'
+        checked:
+          bg_color: 0xE8B23C
+          text_color: 0x1E1E22
+      rows:
+        - buttons:
+            - text: "Klassiek"
+            - text: "Zacht"
+            - text: "Mario"
+            - text: "Radio"
+  - obj:
+      x: '${(12 * (k | float)) | int}'
+      y: '${(127 * (k | float)) | int}'
+      width: '${(456 * (k | float)) | int}'
+      height: '${(106 * (k | float)) | int}'
+      styles: kaart
+      pad_all: 0
+      scrollable: false
+      widgets:
+        - label: { id: lbl_volume, x: '${(16 * (k | float)) | int}', y: '${(12 * (k | float)) | int}', text_font: f_naam, text: "" }
+        - slider:
+            id: sl_volume
+            x: '${(14 * (k | float)) | int}'
+            y: '${(46 * (k | float)) | int}'
+            width: '${(426 * (k | float)) | int}'
+            height: '${(44 * (k | float)) | int}'
+            min_value: 10
+            max_value: 100
+            bg_color: 0x1D2028
+            bg_opa: COVER
+            radius: '${(14 * (k | float)) | int}'
+            pad_all: 0
+            indicator: { bg_color: 0xDB9628, bg_grad_color: 0xF5C450, bg_grad_dir: HOR, radius: '${(14 * (k | float)) | int}' }
+            knob: { bg_opa: TRANSP, shadow_width: 0, pad_all: 0 }
+            on_value:
+              - lambda: |-
+                  lv_label_set_text_fmt(id(lbl_volume), "Wekvolume: %d%%", (int) (roundf(x / 10.0f) * 10));
+            on_release:
+              - number.set:
+                  id: volume
+                  value: !lambda return roundf(x / 10.0f) * 10.0f;
+  - obj:
+      x: '${(12 * (k | float)) | int}'
+      y: '${(243 * (k | float)) | int}'
+      width: '${(456 * (k | float)) | int}'
+      height: '${(106 * (k | float)) | int}'
+      styles: kaart
+      pad_all: 0
+      scrollable: false
+      widgets:
+        - label: { id: lbl_wakeup, x: '${(16 * (k | float)) | int}', y: '${(12 * (k | float)) | int}', text_font: f_naam, text: "" }
+        - slider:
+            id: sl_wakeup
+            x: '${(14 * (k | float)) | int}'
+            y: '${(46 * (k | float)) | int}'
+            width: '${(426 * (k | float)) | int}'
+            height: '${(44 * (k | float)) | int}'
+            min_value: 0
+            max_value: 60
+            bg_color: 0x1D2028
+            bg_opa: COVER
+            radius: '${(14 * (k | float)) | int}'
+            pad_all: 0
+            indicator: { bg_color: 0xDB9628, bg_grad_color: 0xF5C450, bg_grad_dir: HOR, radius: '${(14 * (k | float)) | int}' }
+            knob: { bg_opa: TRANSP, shadow_width: 0, pad_all: 0 }
+            on_value:
+              - lambda: |-
+                  lv_label_set_text_fmt(id(lbl_wakeup), "Wake-up light: %d min vooraf", (int) (roundf(x / 5.0f) * 5));
+            on_release:
+              - number.set:
+                  id: wakeup_minuten
+                  value: !lambda return roundf(x / 5.0f) * 5.0f;
+  - button:
+      id: knop_oplopen
+      x: '${(12 * (k | float)) | int}'
+      y: '${(359 * (k | float)) | int}'
+      width: '${(223 * (k | float)) | int}'
+      height: '${(109 * (k | float)) | int}'
+      styles: kaart
+      pad_all: 0
+      checked:
+        bg_color: 0x5E4B22
+      on_click:
+        - number.set:
+            id: oplopen_seconden
+            value: !lambda "return id(oplopen_seconden).state > 0 ? 0.0f : 60.0f;"
+      widgets:
+        - image: { src: pl_speaker, x: '${(10 * (k | float)) | int}', align: LEFT_MID, clickable: false }
+        - label: { text: "Langzaam\nluider", x: '${(80 * (k | float)) | int}', align: LEFT_MID, text_font: f_naam }
+  - button:
+      x: '${(245 * (k | float)) | int}'
+      y: '${(359 * (k | float)) | int}'
+      width: '${(223 * (k | float)) | int}'
+      height: '${(109 * (k | float)) | int}'
+      styles: kaart
+      pad_all: 0
+      on_click:
+        - script.execute: test_wekker
+      widgets:
+        - image: { src: pl_wekker, x: '${(12 * (k | float)) | int}', align: LEFT_MID, clickable: false }
+        - label: { text: "Test\nwekker", x: '${(86 * (k | float)) | int}', align: LEFT_MID, text_font: f_naam }
