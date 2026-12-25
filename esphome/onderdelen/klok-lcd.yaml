@@ -15,7 +15,7 @@ obj:
   bg_color: 0x050608
   bg_opa: COVER
   widgets:
-    # Zweeft elke tien minuten omhoog of omlaag (lcd_zweven in kern.yaml)
+    # Zweeft elk uur omhoog of omlaag (lcd_zweven in kern.yaml)
     - obj:
         id: lcd_blok
         align: CENTER

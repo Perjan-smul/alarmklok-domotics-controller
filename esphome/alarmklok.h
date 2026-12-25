@@ -432,10 +432,11 @@ inline void verschuiving(int stap, int max, int &dx, int &dy) {
   dy = (i / 3 - 1) * max;
 }
 
-// Digitaal: het blok met de cijfers zweeft omhoog en omlaag, -max tot max
+// Digitaal: het blok met de cijfers zweeft omhoog en omlaag, -max tot max.
+// Vijf standen: met een stap per uur staat hij elke dag op een andere hoogte.
 inline int zweven(int stap, int max) {
-  static const int HALVEN[6] = {0, -2, 1, -1, 2, -1};
-  return HALVEN[((stap % 6) + 6) % 6] * max / 2;
+  static const int HALVEN[5] = {0, -2, 1, -1, 2};
+  return HALVEN[((stap % 5) + 5) % 5] * max / 2;
 }
 
 // Kleuren van de vierkante wijzerplaat (select "Wijzerplaat"): de plaat, de

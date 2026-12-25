@@ -169,6 +169,7 @@ int main() {
     for (int n = 0; n < 12; n++) {
       CONTROLEER(zweven(n, 60) >= -60 && zweven(n, 60) <= 60);
       CONTROLEER(zweven(n, 60) != zweven(n + 1, 60));
+      CONTROLEER(zweven(n, 60) != zweven(n + 24, 60));  // morgen op dit uur
     }
   }
 

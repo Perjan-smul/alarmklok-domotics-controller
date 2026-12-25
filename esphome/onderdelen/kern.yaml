@@ -614,11 +614,6 @@ script:
           then:
             - script.execute: maan_tekenen
             - script.execute: klok_verschuiven
-      # Digitaal zweeft elke tien minuten naar een andere hoogte
-      - if:
-          condition:
-            lambda: return id(ui_klaar) && id(klok).now().minute % 10 == 0;
-          then:
             - script.execute: lcd_zweven
 
   # De tijd is (opnieuw) gelijkgezet: scherm, klokchip en tegen inbranden
@@ -1153,7 +1148,7 @@ script:
 
   # De maan in de fase van nu: textuur (maan_textuur.h) x licht van de zon.
   # Rechtstreeks in de canvasbuffer; daarna één keer opnieuw tekenen.
-  # Tegen inbranden: het lcd-blok staat elke tien minuten hoger of lager
+  # Tegen inbranden: het lcd-blok staat elk uur hoger of lager
   - id: lcd_zweven
     then:
       - lambda: |-
@@ -1166,7 +1161,7 @@ script:
           const int ruimte = (lv_obj_get_height(lv_obj_get_parent(blok)) - lv_obj_get_height(blok)) / 2;
           const int max = ruimte - (int) (40 * ${k});
           lv_obj_align(blok, LV_ALIGN_CENTER, 0,
-                       max > 0 ? alarmklok::zweven(nu.hour * 6 + nu.minute / 10, max) : 0);
+                       max > 0 ? alarmklok::zweven(nu.day_of_year * 24 + nu.hour, max) : 0);
 
   # Tegen inbranden: het hele klokvlak staat elk uur een paar pixels anders
   - id: klok_verschuiven
