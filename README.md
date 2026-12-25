@@ -750,7 +750,7 @@ daartegen doet:
 
 | Wat | Hoe |
 |---|---|
-| Lcd-klok gaat op en neer | Bij Digitaal, ook als nachtklok, staat het hele blok elke tien minuten hoger of lager (tot 60 px op 480×480). |
+| Lcd-klok gaat op en neer | Bij Digitaal, ook als nachtklok, staat het hele blok elk uur hoger of lager (tot 60 px op 480×480). |
 | Klok verschuift elk uur | Het hele klokvlak (alle ontwerpen, ook de stippen) staat elk uur een paar pixels anders: een vaste ronde langs 9 posities, max. 8 px op 480×480 (12 px op 720×720). Ook meteen na het opstarten. De donkere achtergrond van Digitaal, Maan en Vierkant loopt rondom een stukje door, zodat er na het verschuiven geen rand oplicht. |
 | Maan zwerft | Op het maanscherm schuift de maan elk uur naar een andere plek in een klein gebied (max. 14 px op 480×480). |
 | Dimmen | *Helderheid overdag* en *'s nachts*; een lagere stand overdag rekt de levensduur van de verlichting. |
