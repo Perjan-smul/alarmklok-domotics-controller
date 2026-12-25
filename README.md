@@ -31,7 +31,7 @@ maar zijn **nog niet op de echte borden getest**; zie [Bekende aandachtspunten](
 | **Lang drukken op de klok** | 4" en 4B: basisinstellingen op het scherm zelf: helderheid overdag en 's nachts, hoe lang het scherm helder blijft na aanraken, tijden van de nachtstand (tik op de eerste tijd voor zonsondergang), nachtklok en klokkleur. Werkt ook zonder HA. 7": volgende klokkleur |
 | **Tik op de airco** (pagina Klimaat, 4" en 4B) | Aircopagina met alle standen, temperatuur, ventilator, luchtrichting en extra's. Terug met de pijl. |
 | **Tik op een lamp** | Aan/uit |
-| **Links/rechts slepen over een lamp** (indeling *Rijen*) | Dimmen: de rij vult zich tot de helderheid; loslaten stuurt het naar HA |
+| **Links/rechts slepen over een lamp** (indeling *Rijen*) | Dimmen; loslaten stuurt het naar HA. Op de 4" en 4B kan ook een tik op de balk: meteen naar die helderheid |
 | **Lang drukken op een lamp** | Detailpagina: groot icoon, status, schuif voor helderheid (of positie/snelheid) en knoppen Aan/Uit. Terug met de pijl. |
 | 30 s niets aanraken | Terug naar de klok |
 
@@ -257,7 +257,9 @@ esphome/
     wekker.yaml                  Eén wekker: tijd, aan/uit en dagen
     tegel.yaml                   Eén bedieningstegel op het scherm
     tegel-instellingen.yaml      Naam, entiteit en icoon van een tegel (in te stellen vanuit HA)
-    detail-pagina.yaml           Detailpagina bij lang drukken op een tegel
+    detail-pagina.yaml           Detailpagina bij lang drukken op een tegel (7")
+    detail-vierkant.yaml         Dezelfde pagina voor de 4" en de 4B
+    detail-regels.yaml           Wat de detailpagina doet (voor allebei)
     klok-lcd.yaml                Klokontwerp Digitaal: lcd-wekker met 7-segmentcijfers
     klok-vierkant.yaml           Klokontwerp Vierkant: analoge klok over het hele scherm
     media-eigen.yaml             Muziekpagina rechtstreeks op de eigen speaker (4B), met buffer

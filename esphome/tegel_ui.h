@@ -24,6 +24,119 @@ struct Delen {
   lv_obj_t *tegel, *vul, *chip, *icoon, *naam, *status, *pct;
 };
 
+// ---- Kamerstijl (vierkante schermen) ----------------------------------------
+// Zoals de kaarten op de kamerpagina: een warme kaart als iets aan staat, een
+// schakelaar rechts en bij een dimbare rij een losse balk. De 7" houdt de
+// gevulde rijen. Aan te zetten vóór de eerste opmaak (scherm-vierkant.yaml).
+inline bool kamerstijl = false;
+inline lv_obj_t *teller = nullptr;       // "3 aan" rechtsboven
+inline lv_obj_t *teller_raster = nullptr;  // telt de tegels in dit raster
+constexpr uint32_t KAART_AAN = 0x5E4B22;
+constexpr uint32_t BAAN = 0x1D2028;
+
+inline lv_obj_t *vlakje(lv_obj_t *ouder, uint32_t kleur) {
+  lv_obj_t *o = lv_obj_create(ouder);
+  lv_obj_remove_style_all(o);
+  lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+  lv_obj_set_style_bg_color(o, lv_color_hex(kleur), 0);
+  return o;
+}
+
+inline void zichtbaar(lv_obj_t *o, bool aan) {
+  if (aan)
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+  else
+    lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+}
+
+inline void opmaak_kamer(const Delen &d, int vorm, bool aan, int procent, bool dimbaar, bool schakelaar,
+                         const char *status, float k) {
+  auto px = [k](int v) { return (int32_t) (v * k); };
+  const bool rij = vorm == 1, knop = vorm == 2;
+  // Eén keer: de schakelaar (kind 5) en het gevulde deel van de balk
+  if (lv_obj_get_child_count(d.tegel) < 6) {
+    vlakje(vlakje(d.tegel, CHIP), 0xFFFFFF);
+    lv_obj_t *deel = vlakje(d.vul, 0xDB9628);
+    lv_obj_set_style_bg_grad_color(deel, lv_color_hex(0xF5C450), 0);
+    lv_obj_set_style_bg_grad_dir(deel, LV_GRAD_DIR_HOR, 0);
+    lv_obj_set_style_radius(deel, px(12), 0);
+    lv_obj_set_style_radius(d.vul, px(12), 0);
+    lv_obj_set_style_pad_all(d.vul, 0, 0);
+    lv_obj_set_style_bg_color(d.vul, lv_color_hex(BAAN), 0);
+    lv_obj_set_style_bg_color(d.tegel, lv_color_hex(KAART_AAN), LV_STATE_CHECKED);
+    lv_obj_set_style_bg_color(d.tegel, lv_color_hex(KAART_AAN), LV_STATE_PRESSED);
+    lv_obj_add_flag(d.pct, LV_OBJ_FLAG_HIDDEN);
+  }
+  lv_obj_t *pil = lv_obj_get_child(d.tegel, 5), *deel = lv_obj_get_child(d.vul, 0);
+  lv_obj_update_layout(d.tegel);
+  const int32_t b = lv_obj_get_width(d.tegel);
+  const bool klein = !rij && !knop && b < px(180);
+  const bool balk = rij && dimbaar && schakelaar;
+  const int32_t chip = px(knop ? 38 : 46);
+  lv_obj_set_size(d.chip, chip, chip);
+  lv_obj_set_style_text_align(d.naam, knop ? LV_TEXT_ALIGN_CENTER : LV_TEXT_ALIGN_LEFT, 0);
+  zichtbaar(d.status, !knop);
+  zichtbaar(pil, schakelaar && !knop);
+  zichtbaar(d.vul, balk);
+  const int32_t pb = px(klein ? 44 : 56), ph = px(klein ? 24 : 30), rand = px(3);
+  lv_obj_set_size(pil, pb, ph);
+  if (knop) {
+    lv_obj_align(d.chip, LV_ALIGN_TOP_MID, 0, px(8));
+    lv_obj_set_width(d.naam, b - px(12));
+    lv_obj_align(d.naam, LV_ALIGN_BOTTOM_MID, 0, px(-7));
+  } else if (rij) {
+    const int32_t tekst = balk ? px(136) : b - px(72) - px(84);
+    lv_obj_align(d.chip, LV_ALIGN_LEFT_MID, px(14), 0);
+    lv_obj_align(d.naam, LV_ALIGN_LEFT_MID, px(72), px(-11));
+    lv_obj_align(d.status, LV_ALIGN_LEFT_MID, px(72), px(12));
+    lv_obj_set_width(d.naam, tekst);
+    lv_obj_set_width(d.status, tekst);
+    lv_obj_align(pil, LV_ALIGN_RIGHT_MID, px(-14), 0);
+    if (balk) {
+      const int32_t baan = b - px(216) - px(84);
+      lv_obj_set_size(d.vul, baan, px(38));
+      lv_obj_align(d.vul, LV_ALIGN_LEFT_MID, px(216), 0);
+      const int pct = aan ? (procent < 0 ? 100 : procent) : 0;
+      zichtbaar(deel, pct > 0);
+      const int32_t w = baan * pct / 100;
+      lv_obj_set_size(deel, w < px(24) ? px(24) : w, px(38));
+    }
+  } else {
+    lv_obj_align(d.chip, LV_ALIGN_TOP_LEFT, px(klein ? 10 : 14), px(klein ? 8 : 14));
+    lv_obj_align(d.naam, LV_ALIGN_BOTTOM_LEFT, px(klein ? 12 : 16), px(klein ? -26 : -34));
+    lv_obj_align(d.status, LV_ALIGN_BOTTOM_LEFT, px(klein ? 12 : 16), px(klein ? -7 : -13));
+    lv_obj_set_width(d.naam, b - px(28));
+    lv_obj_set_width(d.status, b - px(28));
+    lv_obj_align(pil, LV_ALIGN_TOP_RIGHT, px(klein ? -10 : -14), px(klein ? 19 : 22));
+  }
+  lv_obj_t *bol = lv_obj_get_child(pil, 0);
+  lv_obj_set_size(bol, ph - 2 * rand, ph - 2 * rand);
+  lv_obj_set_pos(bol, aan ? pb - ph + rand : rand, rand);
+  lv_obj_set_style_bg_color(pil, lv_color_hex(aan ? OKER : CHIP), 0);
+  lv_obj_set_style_bg_color(d.chip, lv_color_hex(aan ? OKER : CHIP), 0);
+  lv_obj_set_style_text_color(d.icoon, lv_color_hex(aan ? TEKST_DONKER : 0xF0F2F6), 0);
+  lv_obj_set_style_text_color(d.status, lv_color_hex(0xC4C8D0), 0);
+  lv_label_set_text(d.status, status);
+  if (aan)
+    lv_obj_add_state(d.tegel, LV_STATE_CHECKED);
+  else
+    lv_obj_remove_state(d.tegel, LV_STATE_CHECKED);
+  if (teller != nullptr && lv_obj_get_parent(d.tegel) == teller_raster) {
+    int n = 0;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(teller_raster); i++) {
+      lv_obj_t *o = lv_obj_get_child(teller_raster, i);
+      n += lv_obj_has_state(o, LV_STATE_CHECKED) && !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (n > 0)
+      lv_label_set_text_fmt(teller, "%d aan", n);
+    else
+      lv_label_set_text(teller, "");
+  }
+}
+
 // Zet de onderdelen op hun plek en in de juiste kleur. k = schaal (480x480 = 1).
 // vorm: alarmklok::TegelVorm (0 = tegel, 1 = rij, 2 = knop)
 inline void opmaak(const Delen &d, int vorm, bool aan, int procent, bool dimbaar, const char *status, float k) {
@@ -110,7 +223,18 @@ struct Slepen {
   lv_point_t start{};
   int start_pct = 0, nieuw = -1;
   bool bezig = false;
+  // Kamerstijl: op de balk zelf begonnen (dan telt de plek van de vinger)
+  bool op_balk = false, lang = false;
 };
+
+// Kamerstijl: plek van de vinger op de balk in procenten
+inline int balk_procent(lv_obj_t *balk, int32_t x) {
+  lv_area_t a;
+  lv_obj_get_coords(balk, &a);
+  const int32_t b = lv_area_get_width(&a);
+  const int n = b > 0 ? (x - a.x1) * 100 / b : 0;
+  return n < 1 ? 1 : (n > 100 ? 100 : n);
+}
 
 inline void slepen_cb(lv_event_t *e) {
   auto *s = static_cast<Slepen *>(lv_event_get_user_data(e));
@@ -126,6 +250,14 @@ inline void slepen_cb(lv_event_t *e) {
     s->start_pct = s->procent ? s->procent() : 0;
     if (s->start_pct < 0)
       s->start_pct = 0;
+    s->lang = s->op_balk = false;
+    if (kamerstijl && s->mag && s->mag()) {
+      lv_area_t a;
+      lv_obj_get_coords(lv_obj_get_child(s->tegel, 0), &a);
+      s->op_balk = s->start.x >= a.x1 && s->start.x <= a.x2 && s->start.y >= a.y1 && s->start.y <= a.y2;
+      if (s->op_balk)
+        s->start_pct = balk_procent(lv_obj_get_child(s->tegel, 0), s->start.x);
+    }
   } else if (code == LV_EVENT_PRESSING) {
     if (!s->mag || !s->mag())
       return;
@@ -134,7 +266,7 @@ inline void slepen_cb(lv_event_t *e) {
     if (!s->bezig && std::abs(dx) > 14 && std::abs(dx) > std::abs(dy))
       s->bezig = true;
     if (s->bezig) {
-      const int32_t b = lv_obj_get_width(s->tegel);
+      const int32_t b = lv_obj_get_width(kamerstijl ? lv_obj_get_child(s->tegel, 0) : s->tegel);
       int n = s->start_pct + (b > 0 ? dx * 100 / b : 0);
       n = n < 1 ? 1 : (n > 100 ? 100 : n);
       if (n != s->nieuw) {
@@ -143,7 +275,17 @@ inline void slepen_cb(lv_event_t *e) {
           s->tonen(n);
       }
     }
+  } else if (code == LV_EVENT_LONG_PRESSED) {
+    s->lang = true;
   } else if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
+    // Tik op de balk: meteen naar die stand (en niet aan/uit)
+    if (code == LV_EVENT_RELEASED && s->op_balk && !s->bezig && !s->lang &&
+        lv_indev_get_gesture_dir(indev) == LV_DIR_NONE) {
+      s->bezig = true;
+      s->nieuw = s->start_pct;
+      if (s->tonen)
+        s->tonen(s->nieuw);
+    }
     if (s->bezig && s->nieuw > 0 && s->klaar)
       s->klaar(s->nieuw);
   }

@@ -158,10 +158,13 @@ script:
           const bool rij = vorm == alarmklok::V_RIJ;
           const bool dimbaar = alarmklok::waarde_attribuut(dom)[0] != '\0';
           // Als rij staat het percentage rechts: onder de naam dan alleen "Aan"
-          std::string tekst = alarmklok::tegel_status(dom, status, rij && dimbaar ? -1 : id(tegel_${nr}_procent), schakelaar);
-          tegelui::opmaak({id(tegel_${nr}), id(tegel_${nr}_vul), id(tegel_${nr}_chip), id(tegel_${nr}_icoon_tekst),
-                           id(tegel_${nr}_naam_tekst), id(tegel_${nr}_status_tekst), id(tegel_${nr}_pct)},
-                          vorm, aan, id(tegel_${nr}_procent), dimbaar, tekst.c_str(), ${k});
+          std::string tekst = alarmklok::tegel_status(dom, status, rij && dimbaar && !tegelui::kamerstijl ? -1 : id(tegel_${nr}_procent), schakelaar);
+          const tegelui::Delen delen{id(tegel_${nr}), id(tegel_${nr}_vul), id(tegel_${nr}_chip), id(tegel_${nr}_icoon_tekst),
+                                     id(tegel_${nr}_naam_tekst), id(tegel_${nr}_status_tekst), id(tegel_${nr}_pct)};
+          if (tegelui::kamerstijl)
+            tegelui::opmaak_kamer(delen, vorm, aan, id(tegel_${nr}_procent), dimbaar, schakelaar, tekst.c_str(), ${k});
+          else
+            tegelui::opmaak(delen, vorm, aan, id(tegel_${nr}_procent), dimbaar, tekst.c_str(), ${k});
           if (schakelaar && !entiteit.empty() && id(detail_entiteit) == entiteit) {
             id(detail_status) = status;
             id(detail_procent) = id(tegel_${nr}_procent);
