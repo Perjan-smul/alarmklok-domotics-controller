@@ -47,10 +47,13 @@ script:
           id(tegel_licht_2_status) = "on";
           id(tegel_licht_2_procent) = 45;
           id(tegel_licht_2_icoon).publish_state("light-recessed");
+          // Een langere naam moet ook passen
+          id(tegel_licht_3_naam).publish_state("Leeslamp rechts");
           // Een lamp die alleen aan en uit kan: schakelaar in plaats van balk
           id(tegel_licht_4_dimbaar) = false;
           id(tegel_licht_5_icoon).publish_state("wall-sconce");
       - script.execute: tegel_licht_2_status_tonen
+      - script.execute: tegel_licht_3_tonen
       - script.execute: tegel_licht_4_status_tonen
       - script.execute: tegel_licht_5_status_tonen
       - script.execute: klimaat_modus_tonen
