@@ -126,6 +126,10 @@ globals:
   - id: tegel_${nr}_schakelaar
     type: bool
     initial_value: "true"
+  # Onwaar bij een lamp die alleen aan en uit kan (alarmklok.h, lamp_dimbaar)
+  - id: tegel_${nr}_dimbaar
+    type: bool
+    initial_value: "true"
   # Laatste status en percentage (0-100, -1 = geen) uit Home Assistant
   - id: tegel_${nr}_status
     type: std::string
@@ -160,7 +164,7 @@ script:
           const bool aan = schakelaar && alarmklok::status_aan(status);
           const int vorm = alarmklok::tegel_vorm(${index}, id(${rijen}));
           const bool rij = vorm == alarmklok::V_RIJ;
-          const bool dimbaar = alarmklok::waarde_attribuut(dom)[0] != '\0';
+          const bool dimbaar = id(tegel_${nr}_dimbaar) && alarmklok::waarde_attribuut(dom)[0] != '\0';
           // Als rij staat het percentage rechts: onder de naam dan alleen "Aan"
           std::string tekst = alarmklok::tegel_status(dom, status, rij && dimbaar && !tegelui::kamerstijl ? -1 : id(tegel_${nr}_procent), schakelaar);
           const tegelui::Delen delen{id(tegel_${nr}), id(tegel_${nr}_vul), id(tegel_${nr}_chip), id(tegel_${nr}_icoon_tekst),
@@ -173,6 +177,7 @@ script:
           if (schakelaar && !entiteit.empty() && id(detail_entiteit) == entiteit) {
             id(detail_status) = status;
             id(detail_procent) = id(tegel_${nr}_procent);
+            id(detail_dimbaar) = dimbaar;
             id(detail_tonen).execute();
           }
 
@@ -188,7 +193,7 @@ script:
           s->mag = []() {
             const std::string dom = alarmklok::domein(id(tegel_${nr}_entiteit).state);
             return alarmklok::tegel_vorm(${index}, id(${rijen})) == alarmklok::V_RIJ && id(tegel_${nr}_schakelaar) &&
-                   alarmklok::waarde_attribuut(dom)[0] != '\0';
+                   id(tegel_${nr}_dimbaar) && alarmklok::waarde_attribuut(dom)[0] != '\0';
           };
           s->procent = []() {
             return alarmklok::status_aan(id(tegel_${nr}_status)) ? id(tegel_${nr}_procent) : 0;
@@ -214,6 +219,7 @@ script:
           id(detail_icoon) = id(tegel_${nr}_icoon).current_option().str();
           id(detail_status) = id(tegel_${nr}_status);
           id(detail_procent) = id(tegel_${nr}_procent);
+          id(detail_dimbaar) = id(tegel_${nr}_dimbaar);
       - script.execute: detail_openen
 
   # Volgt de status (en het percentage) van de entiteit in Home Assistant.
@@ -233,6 +239,16 @@ script:
           const std::string dom = alarmklok::domein(entiteit);
           const char *attribuut = alarmklok::waarde_attribuut(dom);
           const bool schakelaar = alarmklok::tegel_is_schakelaar(id(tegel_${nr}_soort).current_option().str(), entiteit);
+          // Alleen aan/uit of ook dimmen?
+          id(tegel_${nr}_dimbaar) = true;
+          if (schakelaar && dom == "light") {
+            api::global_api_server->subscribe_home_assistant_state(
+                entiteit, optional<std::string>("supported_color_modes"),
+                std::function<void(StringRef)>([](StringRef standen) {
+                  id(tegel_${nr}_dimbaar) = alarmklok::lamp_dimbaar(standen.str());
+                  id(tegel_${nr}_status_tonen).execute();
+                }));
+          }
           if (schakelaar && attribuut[0] != '\0') {
             api::global_api_server->subscribe_home_assistant_state(
                 entiteit, optional<std::string>(attribuut),

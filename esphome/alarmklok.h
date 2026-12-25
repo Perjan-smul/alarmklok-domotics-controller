@@ -262,6 +262,11 @@ inline const char *waarde_attribuut(const std::string &domein) {
   return "";
 }
 
+// Kan deze lamp dimmen? "supported_color_modes" uit HA, bijvoorbeeld
+// "[<ColorMode.ONOFF: 'onoff'>]"; "onoff" is altijd de enige als hij erin staat.
+// Niets bekend = wel dimbaar.
+inline bool lamp_dimbaar(const std::string &standen) { return standen.find("onoff") == std::string::npos; }
+
 // Ruwe attribuutwaarde uit HA naar 0-100, of -1 als er geen is (lamp uit: "None")
 inline int waarde_procent(const std::string &domein, const std::string &ruw) {
   char *eind = nullptr;

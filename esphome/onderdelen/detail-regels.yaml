@@ -15,6 +15,10 @@ globals:
   - id: detail_procent
     type: int
     initial_value: "-1"
+  # Onwaar bij een lamp die alleen aan en uit kan: geen schuif
+  - id: detail_dimbaar
+    type: bool
+    initial_value: "true"
   # Na een lange druk mag de tik bij het loslaten niet ook nog schakelen
   - id: lang_gedrukt
     type: bool
@@ -52,7 +56,7 @@ script:
           lv_label_set_text(id(detail_status_tekst),
                             alarmklok::tegel_status(dom, id(detail_status), procent).c_str());
           // Schuifkaart alleen als er een percentage te regelen valt
-          const bool schuif = alarmklok::waarde_attribuut(dom)[0] != '\0';
+          const bool schuif = id(detail_dimbaar) && alarmklok::waarde_attribuut(dom)[0] != '\0';
           if (schuif) {
             lv_obj_clear_flag(id(detail_schuif_vak), LV_OBJ_FLAG_HIDDEN);
             const int waarde = aan ? (procent >= 0 ? procent : 100) : 0;

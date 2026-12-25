@@ -8,7 +8,7 @@ script:
           const std::string dom = alarmklok::domein(entiteit);
           const std::string &status = id(tegel_licht_${nr}_status);
           const bool schakelaar = id(tegel_licht_${nr}_schakelaar);
-          const bool dimbaar = schakelaar && alarmklok::waarde_attribuut(dom)[0] != '\0';
+          const bool dimbaar = schakelaar && id(tegel_licht_${nr}_dimbaar) && alarmklok::waarde_attribuut(dom)[0] != '\0';
           const bool aan = schakelaar && alarmklok::status_aan(status);
           const int procent = aan ? id(tegel_licht_${nr}_procent) : 0;
           auto zet = [](lv_obj_t *o, lv_state_t stand, bool aan) {
@@ -24,9 +24,15 @@ script:
               lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
           };
           toon(id(kamer_lamp_${nr}), !entiteit.empty());
+          // Het plaatje van de tegel, gedimd als de lamp uit is
+          const auto *beeld = tegelui::plaatje(id(tegel_licht_${nr}_icoon).current_option().str());
+          if (beeld != nullptr)
+            lv_image_set_src(id(kamer_lamp_${nr}_plaat), beeld->klein);
+          lv_obj_set_style_image_opa(id(kamer_lamp_${nr}_plaat), schakelaar && !aan ? LV_OPA_40 : LV_OPA_COVER, 0);
           zet(id(kamer_lamp_${nr}), LV_STATE_CHECKED, aan);
           zet(id(kamer_lamp_${nr}_aan), LV_STATE_CHECKED, aan);
-          toon(id(kamer_lamp_${nr}_aan), schakelaar);
+          // Dimbaar: de schuif, anders een schakelaar
+          toon(id(kamer_lamp_${nr}_aan), schakelaar && !dimbaar);
           toon(id(kamer_lamp_${nr}_schuif), dimbaar);
           if (!lv_slider_is_dragged(id(kamer_lamp_${nr}_schuif)))
             lv_slider_set_value(id(kamer_lamp_${nr}_schuif), procent < 0 ? 0 : procent, LV_ANIM_OFF);

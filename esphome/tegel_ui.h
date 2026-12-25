@@ -28,7 +28,7 @@ struct Delen {
 
 // ---- Kamerstijl (vierkante schermen) ----------------------------------------
 // Zoals de kaarten op de kamerpagina: een getekend plaatje, een warme kaart als
-// iets aan staat en bij een dimbare rij een losse balk. De 7" houdt de
+// iets aan staat en op een rij een balk (dimbaar) of een schakelaar. De 7" houdt de
 // gevulde rijen. Aan te zetten vóór de eerste opmaak (scherm-vierkant.yaml).
 inline bool kamerstijl = false;
 inline lv_obj_t *teller = nullptr;       // "3 aan" rechtsboven
@@ -75,9 +75,15 @@ inline void opmaak_kamer(const Delen &d, int vorm, bool aan, int procent, bool d
                          const std::string &icoon, std::string status, float k) {
   auto px = [k](int v) { return (int32_t) (v * k); };
   const bool rij = vorm == 1, knop = vorm == 2;
-  // Eén keer: het plaatje (kind 5) en het gevulde deel van de balk
+  // Eén keer: het plaatje (kind 5), de schakelaar (kind 6) en het gevulde deel van de balk
   if (lv_obj_get_child_count(d.tegel) < 6) {
     lv_image_create(d.tegel);
+    lv_obj_t *nieuw = vlakje(d.tegel, CHIP);
+    lv_obj_set_size(nieuw, px(56), px(30));
+    lv_obj_set_style_radius(nieuw, LV_RADIUS_CIRCLE, 0);
+    lv_obj_t *bol = vlakje(nieuw, 0xFFFFFF);
+    lv_obj_set_size(bol, px(24), px(24));
+    lv_obj_set_style_radius(bol, LV_RADIUS_CIRCLE, 0);
     lv_obj_t *deel = vlakje(d.vul, 0xDB9628);
     lv_obj_set_style_bg_grad_color(deel, lv_color_hex(0xF5C450), 0);
     lv_obj_set_style_bg_grad_dir(deel, LV_GRAD_DIR_HOR, 0);
@@ -89,7 +95,8 @@ inline void opmaak_kamer(const Delen &d, int vorm, bool aan, int procent, bool d
     lv_obj_set_style_bg_color(d.tegel, lv_color_hex(KAART_AAN), LV_STATE_PRESSED);
     lv_obj_add_flag(d.pct, LV_OBJ_FLAG_HIDDEN);
   }
-  lv_obj_t *plaat = lv_obj_get_child(d.tegel, 5), *deel = lv_obj_get_child(d.vul, 0);
+  lv_obj_t *plaat = lv_obj_get_child(d.tegel, 5), *pil = lv_obj_get_child(d.tegel, 6),
+           *deel = lv_obj_get_child(d.vul, 0);
   // Onbekend icoon: het gewone icoonvlak
   const Plaatje *beeld = plaatje(icoon);
   zichtbaar(plaat, beeld != nullptr);
@@ -104,6 +111,14 @@ inline void opmaak_kamer(const Delen &d, int vorm, bool aan, int procent, bool d
   const int32_t b = lv_obj_get_width(d.tegel);
   const bool klein = !rij && !knop && b < px(180);
   const bool balk = rij && dimbaar && schakelaar;
+  // Een rij die alleen aan of uit kan: een schakelaar in plaats van de balk
+  const bool alleen_aan_uit = rij && schakelaar && !dimbaar;
+  zichtbaar(pil, alleen_aan_uit);
+  if (alleen_aan_uit) {
+    lv_obj_align(pil, LV_ALIGN_RIGHT_MID, px(-16), 0);
+    lv_obj_set_style_bg_color(pil, lv_color_hex(aan ? OKER : CHIP), 0);
+    lv_obj_align(lv_obj_get_child(pil, 0), aan ? LV_ALIGN_RIGHT_MID : LV_ALIGN_LEFT_MID, px(aan ? -3 : 3), 0);
+  }
   const int32_t chip = px(knop ? 38 : 46);
   lv_obj_set_size(d.chip, chip, chip);
   // De warme kaart zegt al "Aan": dan alleen het percentage
@@ -118,7 +133,7 @@ inline void opmaak_kamer(const Delen &d, int vorm, bool aan, int procent, bool d
     lv_obj_set_width(d.naam, b - px(12));
     lv_obj_align(d.naam, LV_ALIGN_BOTTOM_MID, 0, px(-7));
   } else if (rij) {
-    const int32_t tekst = balk ? px(126) : b - px(84) - px(16);
+    const int32_t tekst = balk ? px(126) : b - px(84) - px(schakelaar ? 84 : 16);
     lv_obj_align(kop, LV_ALIGN_LEFT_MID, px(12), 0);
     lv_obj_align(d.naam, LV_ALIGN_LEFT_MID, px(84), px(schakelaar ? -11 : 0));
     lv_obj_align(d.status, LV_ALIGN_LEFT_MID, px(84), px(12));

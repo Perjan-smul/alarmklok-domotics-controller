@@ -2,8 +2,10 @@
 #  Kamerpagina (tegel vak_klimaat, pagina "Klimaat" in Home Assistant) van de
 #  vierkante schermen: twee lampen, het gordijn en de airco met een plaatje.
 #
-#   - De lampen zijn tegel 1 en 2 van Verlichting (naam, entiteit en stand).
-#     Een tik schakelt, de schuif dimt, lang drukken opent de detailpagina.
+#   - De lampen zijn tegel 1 en 2 van Verlichting (naam, entiteit, plaatje en
+#     stand).
+#     Een tik schakelt. Een dimbare lamp heeft een schuif, een andere een
+#     schakelaar. Lang drukken opent de detailpagina.
 #   - Een tik op de airco opent de aircopagina (airco-pagina.yaml).
 #
 #  De scripts staan in kamer.yaml, kamer-lamp.yaml en ha-bediening.yaml.
@@ -27,7 +29,7 @@
     on_long_press:
       - script.execute: tegel_licht_1_detail
     widgets:
-      - image: { src: img_lamp, x: '${(12 * (k | float)) | int}', y: 0, clickable: false }
+      - image: { id: kamer_lamp_1_plaat, src: pl_lichtbol, x: '${(12 * (k | float)) | int}', y: '${(4 * (k | float)) | int}', clickable: false }
       - switch:
           id: kamer_lamp_1_aan
           align: TOP_RIGHT
@@ -199,7 +201,7 @@
     on_long_press:
       - script.execute: tegel_licht_2_detail
     widgets:
-      - image: { src: img_lichtbol, x: '${(16 * (k | float)) | int}', y: '${(8 * (k | float)) | int}', clickable: false }
+      - image: { id: kamer_lamp_2_plaat, src: pl_lichtbol, x: '${(12 * (k | float)) | int}', y: '${(2 * (k | float)) | int}', clickable: false }
       - switch:
           id: kamer_lamp_2_aan
           align: RIGHT_MID
@@ -213,7 +215,7 @@
           id: kamer_lamp_2_schuif
           x: '${(152 * (k | float)) | int}'
           y: '${(28 * (k | float)) | int}'
-          width: '${(216 * (k | float)) | int}'
+          width: '${(288 * (k | float)) | int}'
           height: '${(56 * (k | float)) | int}'
           min_value: 0
           max_value: 100

@@ -45,13 +45,17 @@ De 4" en 4B hebben de stijl van een donker HA-dashboard: glaskaarten op een
 blauwgrijze achtergrond met zachte lichtvlekken (`tools/achtergrond.py`),
 een getekend plaatje op elke tegel (`tools/plaatjes.py`) en een warme kaart met
 oker voor wat aan staat. De pagina
-**Klimaat** is de kamerpagina: twee lampen met een schuif (tegel 1 en 2 van
+**Klimaat** is de kamerpagina: twee lampen (tegel 1 en 2 van
 *Verlichting*), het gordijn (open, stop, dicht en een schuif voor de stand) en
 de airco met een plaatje van een Daikin Perfera. Een tik op de airco opent een
 eigen pagina. Daar staat wat jouw airco aan HA doorgeeft: standen, ventilator,
 luchtrichting en extra's zoals Eco en Turbo; wat hij niet kent, blijft weg. De
 entiteiten heten in HA nog *Thermostaat* en *Rolluik*. De naam boven de pagina
 is `kamer_naam` (standaard Slaapkamer), in te stellen in het bestand van je klok.
+
+Een dimbare lamp heeft op de 4" en 4B een balk om te dimmen; een lamp die
+alleen aan en uit kan een schakelaar. Dat leest de klok uit HA (het attribuut
+`supported_color_modes`), je hoeft er niets voor in te stellen.
 
 Op de pagina **Muziek** staan de cover (4B), titel en artiest, een tijdlijn,
 shuffle, herhalen, het volume en drie zenders. Tijdlijn, shuffle en herhalen

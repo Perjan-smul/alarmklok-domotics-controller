@@ -172,6 +172,11 @@ int main() {
     }
   }
 
+  // Alleen een lamp met "onoff" kan niet dimmen
+  CONTROLEER(!lamp_dimbaar("[<ColorMode.ONOFF: 'onoff'>]") && !lamp_dimbaar("['onoff']"));
+  CONTROLEER(lamp_dimbaar("[<ColorMode.COLOR_TEMP: 'color_temp'>, <ColorMode.XY: 'xy'>]"));
+  CONTROLEER(lamp_dimbaar("[<ColorMode.BRIGHTNESS: 'brightness'>]") && lamp_dimbaar("None") && lamp_dimbaar(""));
+
   // Verschuiving tegen inbranden: binnen het raster, 9 verschillende punten,
   // nooit twee keer achter elkaar hetzelfde (ook niet over de rand van 9)
   {
