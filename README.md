@@ -31,8 +31,9 @@ maar zijn **nog niet op de echte borden getest**; zie [Bekende aandachtspunten](
 | **Lang drukken op de klok** | 4" en 4B: basisinstellingen op het scherm zelf: helderheid overdag en 's nachts, hoe lang het scherm helder blijft na aanraken, tijden van de nachtstand (tik op de eerste tijd voor zonsondergang), nachtklok en klokkleur. Werkt ook zonder HA. 7": volgende klokkleur |
 | **Tik op de airco** (pagina Klimaat, 4" en 4B) | Aircopagina met alle standen, temperatuur, ventilator, luchtrichting en extra's. Terug met de pijl. |
 | **Tik op een lamp** | Aan/uit |
-| **Links/rechts slepen over een lamp** (indeling *Rijen*) | Dimmen: de rij vult zich tot de helderheid; loslaten stuurt het naar HA |
-| **Lang drukken op een lamp** | Detailpagina: groot icoon, status, schuif voor helderheid (of positie/snelheid) en knoppen Aan/Uit. Terug met de pijl. |
+| **Links/rechts slepen over een lamp** (indeling *Rijen*) | Dimmen; loslaten stuurt het naar HA. Op de 4" en 4B kan ook een tik op de balk: meteen naar die helderheid |
+| **Tik op de tijd** (pagina Wekker, 4" en 4B) | Wekker aan/uit; − en + verzetten 5 minuten, vasthouden gaat per kwartier door. De rondjes zijn de dagen; geen dag aan = eenmalig |
+| **Lang drukken op een lamp** | Detailpagina: groot plaatje of icoon, status, schuif voor helderheid (of positie/snelheid) en knoppen Aan/Uit. Terug met de pijl. |
 | 30 s niets aanraken | Terug naar de klok |
 
 Tijdens het bladeren verschijnen er even stippen: rechts zie je op welke pagina
@@ -42,14 +43,19 @@ Assistant kiezen met `select.alarmklok_klokontwerp`.
 
 De 4" en 4B hebben de stijl van een donker HA-dashboard: glaskaarten op een
 blauwgrijze achtergrond met zachte lichtvlekken (`tools/achtergrond.py`),
-iconen in een afgerond vierkant en okergeel voor wat aan staat. De pagina
-**Klimaat** is de kamerpagina: twee lampen met een schuif (tegel 1 en 2 van
+een getekend plaatje op elke tegel (`tools/plaatjes.py`) en een warme kaart met
+oker voor wat aan staat. De pagina
+**Klimaat** is de kamerpagina: twee lampen (tegel 1 en 2 van
 *Verlichting*), het gordijn (open, stop, dicht en een schuif voor de stand) en
 de airco met een plaatje van een Daikin Perfera. Een tik op de airco opent een
 eigen pagina. Daar staat wat jouw airco aan HA doorgeeft: standen, ventilator,
 luchtrichting en extra's zoals Eco en Turbo; wat hij niet kent, blijft weg. De
 entiteiten heten in HA nog *Thermostaat* en *Rolluik*. De naam boven de pagina
 is `kamer_naam` (standaard Slaapkamer), in te stellen in het bestand van je klok.
+
+Een dimbare lamp heeft op de 4" en 4B een balk om te dimmen; een lamp die
+alleen aan en uit kan een schakelaar. Dat leest de klok uit HA (het attribuut
+`supported_color_modes`), je hoeft er niets voor in te stellen.
 
 Op de pagina **Muziek** staan de cover (4B), titel en artiest, een tijdlijn,
 shuffle, herhalen, het volume en drie zenders. Tijdlijn, shuffle en herhalen
@@ -106,7 +112,9 @@ Verder:
   muziekpagina open, dan blijft die gedimd staan; is het 30 seconden stil,
   dan komt de nachtklok. Welke klok
   je 's nachts ziet kies je in HA met *Nachtklok*: *Vierkant zwart*
-  (standaard), *Maan* of *Rood filter* over je eigen ontwerp.
+  (standaard), *Maan*, *Rood filter* over je eigen ontwerp of *Digitaal*, de
+  lcd-wekker met rode cijfers
+  ([screenshot](docs/screenshots/4b/22-nachtstand-digitaal.png)).
 - **Vierkant** (standaard klokscherm) ([screenshot](docs/screenshots/4inch/08-wijzerplaten.png)):
   een realistische analoge klok over het hele vierkante scherm, in de stijl van
   een vierkant horloge: een geborstelde sunray-plaat met lichtval van
@@ -143,8 +151,9 @@ Verder:
 - **Zonsondergang:** zet je eigen plaats in `instellingen.yaml`
   (`breedtegraad`, `lengtegraad`) voor de nachtstand vanaf zonsondergang.
 - **Drie wekkers:** elk met een eigen tijd, aan/uit en dagen: elke dag,
-  werkdagen, weekend, één vaste dag (bijvoorbeeld alleen dinsdag) of
-  **eenmalig** (gaat één keer af en zet zichzelf daarna uit). Kies op de
+  werkdagen, weekend, één vaste dag (bijvoorbeeld alleen dinsdag),
+  **eenmalig** (gaat één keer af en zet zichzelf daarna uit) of eigen dagen, die
+  je op de 4" en 4B op het scherm aantikt. Kies op de
   wekkerpagina met 1/2/3 welke je instelt. De klokschermen tonen de
   eerstvolgende, bijvoorbeeld "Wekker morgen 07:00" of "Wekker ma 07:15".
 - **Volgende wekker overslaan:** één tik op de wekkerpagina (of de schakelaar
@@ -222,6 +231,7 @@ esphome/
   wijzerplaat_textuur_600.h      Dezelfde plaat, getekend voor de 7"
   wijzerplaat_textuur_720.h      Dezelfde plaat, getekend voor de 4B
   afbeeldingen/                  Achtergrond, wijzers en asje (480x480); in 600/ de wijzers van de 7", in 720/ alles van de 4B
+  afbeeldingen/plaatjes/         Plaatjes op de tegels van de 4" en 4B (gemaakt met tools/plaatjes.py)
   lettertypen/                   Lcd-cijfers van de klok Digitaal (gemaakt met tools/lcd_letters.py)
   secrets.yaml.example           Voorbeeld voor je wifi-gegevens en sleutels
   alarmklok-4b.yaml              De 4B-klok zonder spraak (dit flash je eerst)
@@ -250,6 +260,9 @@ esphome/
     vak-kamer.yaml               Kamerpagina (pagina Klimaat) van de 4" en 4B: lampen, gordijn, airco
     kamer.yaml, kamer-lamp.yaml  Scripts van de kamer- en de aircopagina
     airco-pagina.yaml            Aircopagina: standen, ventilator, luchtrichting en extra's
+    vak-wekker.yaml, wekker-extra-pagina.yaml  Pagina Wekker en Geluid en licht van de 4" en 4B
+    wekker-vierkant.yaml         Scripts van die twee pagina's
+    plaatjes.yaml                Koppelt de plaatjes aan de iconen
     vak-muziek.yaml, radio-pil.yaml  Muziekpagina van de 4" en 4B
     muziek-extra.yaml            Tijdlijn, shuffle en herhalen
     instel-pagina.yaml, klok-instellen.yaml  Basisinstellingen op het scherm (lang drukken op de klok)
@@ -257,7 +270,9 @@ esphome/
     wekker.yaml                  Eén wekker: tijd, aan/uit en dagen
     tegel.yaml                   Eén bedieningstegel op het scherm
     tegel-instellingen.yaml      Naam, entiteit en icoon van een tegel (in te stellen vanuit HA)
-    detail-pagina.yaml           Detailpagina bij lang drukken op een tegel
+    detail-pagina.yaml           Detailpagina bij lang drukken op een tegel (7")
+    detail-vierkant.yaml         Dezelfde pagina voor de 4" en de 4B
+    detail-regels.yaml           Wat de detailpagina doet (voor allebei)
     klok-lcd.yaml                Klokontwerp Digitaal: lcd-wekker met 7-segmentcijfers
     klok-vierkant.yaml           Klokontwerp Vierkant: analoge klok over het hele scherm
     media-eigen.yaml             Muziekpagina rechtstreeks op de eigen speaker (4B), met buffer
@@ -270,7 +285,7 @@ homeassistant/
   packages/alarmklok.yaml        Automations: wake-up light, radio, goedemorgen
   dashboard-kaart.yaml           Kaart voor je HA-dashboard
 espcontrol-port/                 Patch om dit scherm aan EspControl toe te voegen
-tools/                           Maantextuur, wijzerplaat en schermafdrukken (afdrukken.sh)
+tools/                           Maantextuur, wijzerplaat, plaatjes en schermafdrukken (afdrukken.sh)
 ```
 
 ## Installatie
@@ -529,7 +544,7 @@ voor de regel `bluetooth: !include onderdelen/bluetooth-proxy.yaml`.
 |---|---|
 | `time.alarmklok_wekker_1_tijd` (ook `_2_`, `_3_`) | Tijd van wekker 1, 2 en 3 |
 | `switch.alarmklok_wekker_1_aan` (ook `_2_`, `_3_`) | Wekker aan/uit |
-| `select.alarmklok_wekker_1_dagen` (ook `_2_`, `_3_`) | Elke dag / Werkdagen / Weekend / Eenmalig / Maandag … Zondag |
+| `select.alarmklok_wekker_1_dagen` (ook `_2_`, `_3_`) | Elke dag / Werkdagen / Weekend / Eenmalig / Maandag … Zondag / Eigen dagen (de rondjes op het scherm van de 4" en 4B; nog niets gekozen = elke dag) |
 | `select.alarmklok_wekgeluid` | Klassiek / Zacht / Mario / Radio (voor alle wekkers) |
 | `number.alarmklok_wekvolume` | Volume van het wekgeluid |
 | `number.alarmklok_wekgeluid_oplopen` | In zoveel seconden van zacht naar het wekvolume (0 = uit) |
@@ -546,7 +561,7 @@ voor de regel `bluetooth: !include onderdelen/bluetooth-proxy.yaml`.
 | `number.alarmklok_fel_na_aanraken` | Nachtstand: zoveel minuten na een aanraking fel (standaard 30, substitution `fel_na_aanraken`; 0 = nooit dimmen) |
 | `light.alarmklok_schermhelderheid` | Backlight rechtstreeks |
 | `select.alarmklok_klokontwerp` | Digitaal / Zwevend / Maan / Vierkant |
-| `select.alarmklok_nachtklok` | Klok in de nachtstand: Vierkant zwart (vierkante klok, zwarte plaat, kleine maan) / Maan (maanscherm) / Rood filter (eigen ontwerp onder een rood filter) |
+| `select.alarmklok_nachtklok` | Klok in de nachtstand: Vierkant zwart (vierkante klok, zwarte plaat, kleine maan) / Maan (maanscherm) / Rood filter (eigen ontwerp onder een rood filter) / Digitaal (lcd-klok met rode cijfers) |
 | `sensor.alarmklok_wekker_status` | Wacht / Gaat af / Snooze |
 | `button.alarmklok_snooze`, `button.alarmklok_wekker_stoppen`, `button.alarmklok_wekker_testen` | Bediening op afstand |
 | `button.alarmklok_instellingen_opslaan`, `binary_sensor.…_opslaan_nodig` (4B) | Eén herstart nadat je entiteiten hebt gewijzigd |
@@ -674,10 +689,16 @@ opstarten staat in het log welke entiteiten de klok gebruikt
 `desk-lamp`, `lamp`, `blinds`, `window-shutter`, `roller-shade`, `curtains`,
 `music`, `radio`, `radio-tower`, `speaker`, `television`, `movie-open`, `fan`,
 `radiator`, `thermostat`, `power-sleep`, `weather-night`, `weather-sunset-up`,
-`home`, `sofa`, `bed`, `silverware-fork-knife`, `lightning-bolt`.
+`home`, `sofa`, `bed`, `silverware-fork-knife`, `lightning-bolt`,
+`book`, `power`, `light-recessed` (inbouwspot), `wall-sconce` (wandlamp).
 
-Ze zien eruit zoals op [Material Design Icons](https://pictogrammers.com/library/mdi/).
-Wil je een ander icoon? Dan moet het op drie plekken bij: de lijst `glyphs:` van
+Op de 4" en 4B zijn het getekende plaatjes:
+
+![Plaatjes](docs/screenshots/plaatjes.png)
+
+Op de 7" zien ze eruit zoals op [Material Design Icons](https://pictogrammers.com/library/mdi/).
+Wil je een ander icoon? Dan moet het op drie plekken bij (en voor een plaatje ook in
+`tools/plaatjes.py` en `onderdelen/plaatjes.yaml`): de lijst `glyphs:` van
 het font `f_icoon` in `onderdelen/scherm.yaml`, de functie `icoon()` in
 `alarmklok.h` en de `options:` in `onderdelen/tegel-instellingen.yaml`.
 
@@ -729,7 +750,8 @@ daartegen doet:
 
 | Wat | Hoe |
 |---|---|
-| Klok verschuift elke dag | Het hele klokvlak (alle ontwerpen, ook de stippen) staat elke dag een paar pixels anders: een vaste ronde langs 9 posities, max. 8 px op 480×480 (12 px op 720×720). Om middernacht en na het opstarten. De donkere achtergrond van Digitaal, Maan en Vierkant loopt rondom een stukje door, zodat er na het verschuiven geen rand oplicht. |
+| Lcd-klok gaat op en neer | Bij Digitaal, ook als nachtklok, staat het hele blok elke tien minuten hoger of lager (tot 60 px op 480×480). |
+| Klok verschuift elk uur | Het hele klokvlak (alle ontwerpen, ook de stippen) staat elk uur een paar pixels anders: een vaste ronde langs 9 posities, max. 8 px op 480×480 (12 px op 720×720). Ook meteen na het opstarten. De donkere achtergrond van Digitaal, Maan en Vierkant loopt rondom een stukje door, zodat er na het verschuiven geen rand oplicht. |
 | Maan zwerft | Op het maanscherm schuift de maan elk uur naar een andere plek in een klein gebied (max. 14 px op 480×480). |
 | Dimmen | *Helderheid overdag* en *'s nachts*; een lagere stand overdag rekt de levensduur van de verlichting. |
 | Nachtstand | Donkere achtergrond met weinig, gedimd rood licht. |

@@ -106,7 +106,7 @@ substitutions:
   scene_2_icoon: weather-sunset-up
   scene_3_naam: Lezen
   scene_3_entity: scene.lezen
-  scene_3_icoon: lamp
+  scene_3_icoon: book
   scene_4_naam: Film
   scene_4_entity: scene.film
   scene_4_icoon: movie-open
@@ -115,7 +115,7 @@ substitutions:
   scene_5_icoon: silverware-fork-knife
   scene_6_naam: Alles uit
   scene_6_entity: script.alles_uit
-  scene_6_icoon: lightning-bolt
+  scene_6_icoon: power
   # Tegels 7-9: alleen bij de indeling "9 tegels" (in HA); leeg = geen tegel
   scene_7_naam: ""
   scene_7_entity: ""

@@ -42,23 +42,11 @@ image:
     transparency: alpha_channel
     resize: '${(186 * (k | float)) | int}x${(81 * (k | float)) | int}'
   - platform: file
-    file: ../afbeeldingen/kamer/lamp.svg
-    id: img_lamp
-    type: RGB565
-    transparency: alpha_channel
-    resize: '${(72 * (k | float)) | int}x${(60 * (k | float)) | int}'
-  - platform: file
     file: ../afbeeldingen/kamer/gordijn.svg
     id: img_gordijn
     type: RGB565
     transparency: alpha_channel
     resize: '${(58 * (k | float)) | int}x${(53 * (k | float)) | int}'
-  - platform: file
-    file: ../afbeeldingen/kamer/lichtbol.svg
-    id: img_lichtbol
-    type: RGB565
-    transparency: alpha_channel
-    resize: '${(37 * (k | float)) | int}x${(53 * (k | float)) | int}'
 
 esphome:
   includes:

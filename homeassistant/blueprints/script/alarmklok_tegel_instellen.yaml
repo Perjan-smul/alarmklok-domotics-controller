@@ -81,6 +81,10 @@ fields:
           - bed
           - silverware-fork-knife
           - lightning-bolt
+          - book
+          - power
+          - light-recessed
+          - wall-sconce
   soort:
     name: Soort
     description: >-

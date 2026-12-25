@@ -1,0 +1,80 @@
+# =============================================================================
+#  Detailpagina: wat hij toont en doet (voor detail-pagina.yaml van de 7" en
+#  detail-vierkant.yaml van de vierkante schermen)
+# =============================================================================
+
+globals:
+  - id: detail_entiteit
+    type: std::string
+  - id: detail_naam
+    type: std::string
+  - id: detail_icoon
+    type: std::string
+  - id: detail_status
+    type: std::string
+  - id: detail_procent
+    type: int
+    initial_value: "-1"
+  # Onwaar bij een lamp die alleen aan en uit kan: geen schuif
+  - id: detail_dimbaar
+    type: bool
+    initial_value: "true"
+  # Na een lange druk mag de tik bij het loslaten niet ook nog schakelen
+  - id: lang_gedrukt
+    type: bool
+    initial_value: "false"
+
+script:
+  - id: detail_openen
+    then:
+      - lvgl.widget.hide: pagina_indicator
+      - lvgl.page.show:
+          id: pagina_detail
+          animation: FADE_IN
+          time: 150ms
+      - script.execute: detail_tonen
+
+  - id: detail_sluiten
+    then:
+      - lambda: id(detail_entiteit) = "";
+      - lvgl.page.show:
+          id: pagina_hoofd
+          animation: FADE_IN
+          time: 150ms
+      - lvgl.widget.show: pagina_indicator
+
+  - id: detail_tonen
+    then:
+      - lambda: |-
+          const std::string dom = alarmklok::domein(id(detail_entiteit));
+          const bool aan = alarmklok::status_aan(id(detail_status));
+          const int procent = id(detail_procent);
+          lv_label_set_text(id(detail_naam_tekst), id(detail_naam).c_str());
+          lv_label_set_text(id(detail_icoon_tekst), alarmklok::icoon(id(detail_icoon)));
+          lv_obj_set_style_text_color(id(detail_icoon_tekst),
+                                      lv_color_hex(aan ? 0xF5C35A : 0x9AA4B2), 0);
+          lv_label_set_text(id(detail_status_tekst),
+                            alarmklok::tegel_status(dom, id(detail_status), procent).c_str());
+          // Schuifkaart alleen als er een percentage te regelen valt
+          const bool schuif = id(detail_dimbaar) && alarmklok::waarde_attribuut(dom)[0] != '\0';
+          if (schuif) {
+            lv_obj_clear_flag(id(detail_schuif_vak), LV_OBJ_FLAG_HIDDEN);
+            const int waarde = aan ? (procent >= 0 ? procent : 100) : 0;
+            lv_slider_set_value(id(detail_schuif), waarde, LV_ANIM_OFF);
+            lv_label_set_text(id(detail_schuif_tekst),
+                              (std::to_string(waarde) + "%").c_str());
+            lv_label_set_text(id(detail_schuif_naam),
+                              dom == "light" ? "Helderheid" : dom == "cover" ? "Positie" : "Snelheid");
+          } else {
+            lv_obj_add_flag(id(detail_schuif_vak), LV_OBJ_FLAG_HIDDEN);
+          }
+          const bool rolluik = dom == "cover";
+          lv_label_set_text(id(detail_aan_tekst), rolluik ? "Open" : "Aan");
+          lv_label_set_text(id(detail_uit_tekst), rolluik ? "Dicht" : "Uit");
+          if (aan) {
+            lv_obj_add_state(id(detail_knop_aan), LV_STATE_CHECKED);
+            lv_obj_clear_state(id(detail_knop_uit), LV_STATE_CHECKED);
+          } else {
+            lv_obj_clear_state(id(detail_knop_aan), LV_STATE_CHECKED);
+            lv_obj_add_state(id(detail_knop_uit), LV_STATE_CHECKED);
+          }

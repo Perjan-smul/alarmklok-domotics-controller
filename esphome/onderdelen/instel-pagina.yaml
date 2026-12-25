@@ -175,6 +175,7 @@ widgets:
             - text: "Vierkant"
             - text: "Maan"
             - text: "Rood filter"
+            - text: "Digitaal"
   - label: { text: "Klokkleur", x: '${(16 * (k | float)) | int}', y: '${(400 * (k | float)) | int}', text_font: f_klein, text_color: 0xB0B6C0 }
   # De acht kleuren komen er bij het opstarten in (klok-instellen.yaml)
   - obj:

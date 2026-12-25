@@ -1,0 +1,165 @@
+# =============================================================================
+#  Detailpagina van de vierkante schermen, in de stijl van de kamerpagina:
+#  lang drukken op een lamp, gordijn of ventilator. Wat hij doet staat in
+#  detail-regels.yaml.
+# =============================================================================
+
+packages:
+  regels: !include detail-regels.yaml
+
+esphome:
+  on_boot:
+    - priority: -105
+      then:
+        # Vegen (over de schuif) bladert hier niet (paginas.yaml)
+        - lambda: lv_obj_add_flag(id(pagina_detail)->obj, LV_OBJ_FLAG_USER_4);
+
+script:
+  - id: !extend detail_tonen
+    then:
+      - lambda: |-
+          // Warme kaart als hij aan staat; zonder schuif een hogere kaart
+          if (alarmklok::status_aan(id(detail_status)))
+            lv_obj_add_state(id(detail_kaart), LV_STATE_CHECKED);
+          else
+            lv_obj_remove_state(id(detail_kaart), LV_STATE_CHECKED);
+          const bool aan = alarmklok::status_aan(id(detail_status));
+          lv_obj_set_style_text_color(id(detail_aan_tekst), lv_color_hex(aan ? 0x1E1E22 : 0xF0F2F6), 0);
+          lv_obj_set_style_text_color(id(detail_uit_tekst), lv_color_hex(aan ? 0xF0F2F6 : 0x1E1E22), 0);
+          // Het plaatje van de tegel; onbekend icoon: het gewone icoon
+          const auto *beeld = tegelui::plaatje(id(detail_icoon));
+          tegelui::zichtbaar(id(detail_plaat), beeld != nullptr);
+          tegelui::zichtbaar(id(detail_icoon_tekst), beeld == nullptr);
+          if (beeld != nullptr) {
+            lv_image_set_src(id(detail_plaat), beeld->groot != nullptr ? beeld->groot : beeld->klein);
+            lv_image_set_scale(id(detail_plaat), beeld->groot != nullptr ? 256 : 384);
+            lv_obj_set_style_image_opa(id(detail_plaat), aan ? LV_OPA_COVER : LV_OPA_50, 0);
+          }
+          const bool schuif = !lv_obj_has_flag(id(detail_schuif_vak), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_height(id(detail_kaart), (int) ((schuif ? 205 : 315) * ${k}));
+
+lvgl:
+  pages:
+    - id: pagina_detail
+      bg_color: 0x0E1118
+      bg_opa: COVER
+      bg_image_src: img_achtergrond
+      scrollable: false
+      widgets:
+        - button:
+            x: '${(12 * (k | float)) | int}'
+            y: '${(8 * (k | float)) | int}'
+            width: '${(52 * (k | float)) | int}'
+            height: '${(44 * (k | float)) | int}'
+            on_click:
+              - script.execute: detail_sluiten
+            widgets:
+              - label: { text: "\U000F004D", text_font: f_icoon_tegel, align: CENTER }
+        - label: { id: detail_naam_tekst, x: '${(78 * (k | float)) | int}', y: '${(13 * (k | float)) | int}', width: '${(390 * (k | float)) | int}', height: '${(34 * (k | float)) | int}', long_mode: DOT, text_font: f_lied, text: "" }
+        # ---- Groot icoon met de status eronder ----
+        - obj:
+            id: detail_kaart
+            x: '${(12 * (k | float)) | int}'
+            y: '${(61 * (k | float)) | int}'
+            width: '${(456 * (k | float)) | int}'
+            height: '${(205 * (k | float)) | int}'
+            styles: kaart
+            pad_all: 0
+            scrollable: false
+            checked:
+              bg_color: 0x5E4B22
+            widgets:
+              - label: { id: detail_icoon_tekst, align: CENTER, y: '${(-20 * (k | float)) | int}', text_font: f_icoon_groot, text: "" }
+              - image: { id: detail_plaat, src: pl_lichtbol, align: CENTER, y: '${(-22 * (k | float)) | int}', clickable: false }
+              - label: { id: detail_status_tekst, align: BOTTOM_MID, y: '${(-18 * (k | float)) | int}', text_font: f_titel, text_color: 0xC4C8D0, text: "" }
+        # ---- Schuif: helderheid, stand of snelheid ----
+        - obj:
+            id: detail_schuif_vak
+            x: '${(12 * (k | float)) | int}'
+            y: '${(276 * (k | float)) | int}'
+            width: '${(456 * (k | float)) | int}'
+            height: '${(100 * (k | float)) | int}'
+            styles: kaart
+            pad_all: 0
+            scrollable: false
+            widgets:
+              - label: { id: detail_schuif_naam, x: '${(16 * (k | float)) | int}', y: '${(10 * (k | float)) | int}', text_font: f_naam, text: "" }
+              - label: { id: detail_schuif_tekst, align: TOP_RIGHT, x: '${(-16 * (k | float)) | int}', y: '${(10 * (k | float)) | int}', text_font: f_naam, text: "" }
+              - slider:
+                  id: detail_schuif
+                  x: '${(14 * (k | float)) | int}'
+                  y: '${(42 * (k | float)) | int}'
+                  width: '${(426 * (k | float)) | int}'
+                  height: '${(44 * (k | float)) | int}'
+                  min_value: 0
+                  max_value: 100
+                  bg_color: 0x1D2028
+                  bg_opa: COVER
+                  radius: '${(14 * (k | float)) | int}'
+                  pad_all: 0
+                  indicator: { bg_color: 0xDB9628, bg_grad_color: 0xF5C450, bg_grad_dir: HOR, radius: '${(14 * (k | float)) | int}' }
+                  knob: { bg_opa: TRANSP, shadow_width: 0, pad_all: 0 }
+                  on_value:
+                    - lvgl.label.update:
+                        id: detail_schuif_tekst
+                        text: !lambda return std::to_string((int) x) + "%";
+                  on_release:
+                    - lambda: id(detail_procent) = (int) x;
+                    - if:
+                        condition:
+                          lambda: return alarmklok::domein(id(detail_entiteit)) == "light";
+                        then:
+                          - homeassistant.action:
+                              action: light.turn_on
+                              data:
+                                entity_id: !lambda return id(detail_entiteit);
+                                brightness_pct: !lambda return std::to_string((int) x);
+                    - if:
+                        condition:
+                          lambda: return alarmklok::domein(id(detail_entiteit)) == "cover";
+                        then:
+                          - homeassistant.action:
+                              action: cover.set_cover_position
+                              data:
+                                entity_id: !lambda return id(detail_entiteit);
+                                position: !lambda return std::to_string((int) x);
+                    - if:
+                        condition:
+                          lambda: return alarmklok::domein(id(detail_entiteit)) == "fan";
+                        then:
+                          - homeassistant.action:
+                              action: fan.set_percentage
+                              data:
+                                entity_id: !lambda return id(detail_entiteit);
+                                percentage: !lambda return std::to_string((int) x);
+        # ---- Aan / Uit ----
+        - button:
+            id: detail_knop_aan
+            x: '${(12 * (k | float)) | int}'
+            y: '${(386 * (k | float)) | int}'
+            width: '${(223 * (k | float)) | int}'
+            height: '${(82 * (k | float)) | int}'
+            styles: kaart
+            pad_all: 0
+            on_click:
+              - homeassistant.action:
+                  action: homeassistant.turn_on
+                  data:
+                    entity_id: !lambda return id(detail_entiteit);
+            widgets:
+              - label: { id: detail_aan_tekst, text: "Aan", text_font: f_titel, align: CENTER }
+        - button:
+            id: detail_knop_uit
+            x: '${(245 * (k | float)) | int}'
+            y: '${(386 * (k | float)) | int}'
+            width: '${(223 * (k | float)) | int}'
+            height: '${(82 * (k | float)) | int}'
+            styles: kaart
+            pad_all: 0
+            on_click:
+              - homeassistant.action:
+                  action: homeassistant.turn_off
+                  data:
+                    entity_id: !lambda return id(detail_entiteit);
+            widgets:
+              - label: { id: detail_uit_tekst, text: "Uit", text_font: f_titel, align: CENTER }

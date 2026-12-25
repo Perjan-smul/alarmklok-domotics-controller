@@ -81,6 +81,10 @@ font:
       - "\U000F02E3"  # bed
       - "\U000F0A70"  # silverware-fork-knife
       - "\U000F140B"  # lightning-bolt
+      - "\U000F05DA"  # book
+      - "\U000F0425"  # power
+      - "\U000F179B"  # light-recessed (inbouwspot)
+      - "\U000F091C"  # wall-sconce (wandlamp)
       - "\U000F0020"  # alarm
       - "\U000F0023"  # alarm-off
       - "\U000F068E"  # alarm-snooze
@@ -220,6 +224,10 @@ font:
       - "\U000F02E3"  # bed
       - "\U000F0A70"  # silverware-fork-knife
       - "\U000F140B"  # lightning-bolt
+      - "\U000F05DA"  # book
+      - "\U000F0425"  # power
+      - "\U000F179B"  # light-recessed (inbouwspot)
+      - "\U000F091C"  # wall-sconce (wandlamp)
       - "\U000F0140"  # chevron-down (keuzelijsten)
   # Batterij-iconen op de rolluikkaart (alarmklok::batterij_icoon)
   - file: *mdi
@@ -1166,7 +1174,7 @@ lvgl:
                       width: 330
                       text_font: f_midden
                       options: ["Elke dag", "Werkdagen", "Weekend", "Eenmalig", "Maandag", "Dinsdag",
-                                "Woensdag", "Donderdag", "Vrijdag", "Zaterdag", "Zondag"]
+                                "Woensdag", "Donderdag", "Vrijdag", "Zaterdag", "Zondag", "Eigen dagen"]
                       dropdown_list:
                         bg_color: 0x2B3340
                         text_color: 0xE8EAED
@@ -1324,6 +1332,64 @@ lvgl:
                   text: "Stop\n(lang\nindrukken)"
 
 script:
+  # Pagina Wekker en Wekker-instellingen gelijkzetten (kern.yaml)
+  - id: !extend ui_synchroniseren
+    then:
+      - lvgl.widget.update:
+          id: knop_overslaan
+          state:
+            checked: !lambda return id(overslaan).state;
+      # Pagina Wekker toont de wekker die je aan het instellen bent
+      - lvgl.widget.update:
+          id: knop_wekker_1
+          state:
+            checked: !lambda return id(bewerk_wekker) == 1;
+      - lvgl.widget.update:
+          id: knop_wekker_2
+          state:
+            checked: !lambda return id(bewerk_wekker) == 2;
+      - lvgl.widget.update:
+          id: knop_wekker_3
+          state:
+            checked: !lambda return id(bewerk_wekker) == 3;
+      - lvgl.roller.update:
+          id: rl_uur
+          selected_index: !lambda return id(wekker_tijd_lijst)[id(bewerk_wekker) - 1]->hour;
+      - lvgl.roller.update:
+          id: rl_minuut
+          selected_index: !lambda return id(wekker_tijd_lijst)[id(bewerk_wekker) - 1]->minute / 5;
+      - lvgl.widget.update:
+          id: sw_wekker
+          state:
+            checked: !lambda return id(wekker_aan_lijst)[id(bewerk_wekker) - 1]->state;
+      - lvgl.dropdown.update:
+          id: dd_wekdagen
+          selected_index: !lambda |-
+            return id(wekker_dagen_lijst)[id(bewerk_wekker) - 1]->active_index().value_or(0);
+      - lvgl.widget.update:
+          id: sw_oplopen
+          state:
+            checked: !lambda return id(oplopen_seconden).state > 0;
+      - lvgl.dropdown.update:
+          id: dd_wekgeluid
+          selected_index: !lambda return id(wekgeluid).active_index().value_or(0);
+      - lvgl.slider.update:
+          id: sl_volume
+          value: !lambda return id(volume).state;
+      - lvgl.label.update:
+          id: lbl_volume
+          text:
+            format: "Wekvolume: %.0f%%"
+            args: [id(volume).state]
+      - lvgl.slider.update:
+          id: sl_wakeup
+          value: !lambda return id(wakeup_minuten).state;
+      - lvgl.label.update:
+          id: lbl_wakeup
+          text:
+            format: "Wake-up light: %.0f min vooraf"
+            args: [id(wakeup_minuten).state]
+
   # Stand van de airco: op de 7" nog geen standknoppen (de 4" heeft ze)
   - id: klimaat_modus_tonen
     then:

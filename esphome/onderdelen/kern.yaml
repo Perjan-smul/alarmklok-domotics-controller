@@ -49,6 +49,7 @@ esphome:
     # volgen. HA vraagt die lijst alleen op bij het verbinden.
     - priority: 600
       then:
+        - lambda: "id(wekker_masker_lijst) = {&id(wekker_1_masker), &id(wekker_2_masker), &id(wekker_3_masker)};"
         - script.execute: tegels_volgen
     - priority: -100
       then:
@@ -119,6 +120,10 @@ globals:
     initial_value: "false"
   # Welk klokontwerp er nu in beeld is (0-3, ook in de nachtstand); alleen dat
   # ontwerp wordt elke seconde bijgewerkt
+  # Digitaal staat er als nachtklok (rode cijfers)
+  - id: lcd_nacht
+    type: bool
+    initial_value: "false"
   - id: zichtbaar_ontwerp
     type: int
     initial_value: "0"
@@ -184,6 +189,10 @@ globals:
   - id: wekker_dagen_lijst
     type: std::array<select::Select *, 3>
     initial_value: "{wekker_1_dagen, wekker_2_dagen, wekker_3_dagen}"
+  # Bijbehorende eigen dagen; verwijzingen, gezet bij het opstarten
+  - id: wekker_masker_lijst
+    type: std::array<int *, 3>
+    initial_value: "{nullptr, nullptr, nullptr}"
 
 # -----------------------------------------------------------------------------
 #  Tijd: NTP, zodat de wekker ook zonder Home Assistant werkt
@@ -317,6 +326,7 @@ select:
   #                   de fase van vandaag boven de datum
   #   Maan            het maanscherm: grote grijze maan, rode tekst
   #   Rood filter     het gekozen klokontwerp onder een rood filter
+  #   Digitaal        de lcd-klok met rode cijfers
   - platform: template
     id: nachtklok
     name: Nachtklok
@@ -324,7 +334,7 @@ select:
     entity_category: config
     optimistic: true
     restore_value: true
-    options: [Vierkant zwart, Maan, Rood filter]
+    options: [Vierkant zwart, Maan, Rood filter, Digitaal]
     initial_option: Vierkant zwart
     on_value:
       - if:
@@ -603,11 +613,13 @@ script:
             lambda: return id(ui_klaar) && id(klok).now().minute == 0;
           then:
             - script.execute: maan_tekenen
-            - if:
-                condition:
-                  lambda: return id(klok).now().hour == 0;
-                then:
-                  - script.execute: klok_verschuiven
+            - script.execute: klok_verschuiven
+      # Digitaal zweeft elke tien minuten naar een andere hoogte
+      - if:
+          condition:
+            lambda: return id(ui_klaar) && id(klok).now().minute % 10 == 0;
+          then:
+            - script.execute: lcd_zweven
 
   # De tijd is (opnieuw) gelijkgezet: scherm, klokchip en tegen inbranden
   - id: tijd_gesynchroniseerd
@@ -619,6 +631,7 @@ script:
             lambda: return id(ui_klaar);
           then:
             - script.execute: klok_verschuiven
+            - script.execute: lcd_zweven
             - script.execute: maan_tekenen
 
   # Elke minuut: is het tijd voor het wake-up light of voor een van de wekkers?
@@ -633,7 +646,8 @@ script:
           for (int i = 0; i < 3; i++) {
             const auto *tijd = id(wekker_tijd_lijst)[i];
             w[i] = {id(wekker_aan_lijst)[i]->state,
-                    id(wekker_dagen_lijst)[i]->current_option().str(),
+                    alarmklok::dagen_modus(id(wekker_dagen_lijst)[i]->current_option().str(),
+                                           id(wekker_masker_lijst)[i] ? *id(wekker_masker_lijst)[i] : 127),
                     tijd->hour * 60 + tijd->minute};
           }
           const int vandaag_werkdag = id(werkdag).has_state() ? (id(werkdag).state ? 1 : 0) : -1;
@@ -1068,6 +1082,8 @@ script:
             keuze = 3;
           else if (nacht == 1)
             keuze = 2;
+          else if (nacht == 3)
+            keuze = 0;
           // Vierkant zwart: zwarte plaat en de kleine maan boven de datum
           if ((nacht == 0) != id(plaat_nacht)) {
             id(plaat_nacht) = nacht == 0;
@@ -1119,6 +1135,13 @@ script:
                 id: klok_accent
                 text_color: 0xF5A623
             - script.execute: klokkleur_toepassen
+            # Digitaal: rode segmenten, de gedoofde bijna zwart
+            - lambda: |-
+                id(lcd_nacht) = id(overlay_zichtbaar) && id(nachtklok).active_index().value_or(0) == 3;
+            - lvgl.style.update:
+                id: lcd_uit
+                text_color: !lambda "return lv_color_hex(id(lcd_nacht) ? 0x120605 : 0x1A2B2B);"
+            - script.execute: lcd_kleuren
             - if:
                 condition:
                   lambda: return id(overlay_zichtbaar) && id(nachtklok).active_index().value_or(0) == 2;
@@ -1130,7 +1153,22 @@ script:
 
   # De maan in de fase van nu: textuur (maan_textuur.h) x licht van de zon.
   # Rechtstreeks in de canvasbuffer; daarna één keer opnieuw tekenen.
-  # Tegen inbranden: het hele klokvlak staat elke dag een paar pixels anders
+  # Tegen inbranden: het lcd-blok staat elke tien minuten hoger of lager
+  - id: lcd_zweven
+    then:
+      - lambda: |-
+          auto nu = id(klok).now();
+          if (!nu.is_valid())
+            return;
+          lv_obj_t *blok = id(lcd_blok);
+          lv_obj_update_layout(blok);
+          // Ruimte boven en onder, min een marge voor de melding onderin
+          const int ruimte = (lv_obj_get_height(lv_obj_get_parent(blok)) - lv_obj_get_height(blok)) / 2;
+          const int max = ruimte - (int) (40 * ${k});
+          lv_obj_align(blok, LV_ALIGN_CENTER, 0,
+                       max > 0 ? alarmklok::zweven(nu.hour * 6 + nu.minute / 10, max) : 0);
+
+  # Tegen inbranden: het hele klokvlak staat elk uur een paar pixels anders
   - id: klok_verschuiven
     then:
       - lambda: |-
@@ -1152,7 +1190,7 @@ script:
             return;
           const int max_schuif = (int) (8 * ${k});
           int dx, dy;
-          alarmklok::verschuiving(nu.day_of_year, max_schuif, dx, dy);
+          alarmklok::verschuiving(nu.day_of_year * 24 + nu.hour, max_schuif, dx, dy);
           // De wijzerplaat van "Vierkant" is groter dan het scherm en mag
           // buiten het verschoven vlak doorlopen (geen zwarte rand)
           lv_obj_add_flag(id(klok_vlak), LV_OBJ_FLAG_OVERFLOW_VISIBLE);
@@ -1397,13 +1435,19 @@ script:
           const uint32_t kleur = alarmklok::klok_kleur(id(klokkleur).current_option().str());
           lv_obj_set_style_text_color(id(lbl_f_uur), lv_color_hex(kleur), 0);
           lv_obj_set_style_text_color(id(lbl_f_min), lv_color_hex(alarmklok::meng(kleur, 0xFFFFFF, 0.45f)), 0);
-      # Digitaal: "Wit" is het koele wit van een lcd
+      - script.execute: lcd_kleuren
+
+  # Digitaal: "Wit" is het koele wit van een lcd; als nachtklok rood
+  - id: lcd_kleuren
+    then:
       - lvgl.style.update:
           id: lcd_aan
-          text_color: !lambda return lv_color_hex(alarmklok::lcd_kleur(id(klokkleur).current_option().str()));
+          text_color: !lambda |-
+            return lv_color_hex(id(lcd_nacht) ? 0xB0341E : alarmklok::lcd_kleur(id(klokkleur).current_option().str()));
       - lvgl.style.update:
           id: lcd_vak
-          bg_color: !lambda return lv_color_hex(alarmklok::lcd_kleur(id(klokkleur).current_option().str()));
+          bg_color: !lambda |-
+            return lv_color_hex(id(lcd_nacht) ? 0xB0341E : alarmklok::lcd_kleur(id(klokkleur).current_option().str()));
 
   # Tijd, datum, wekker en temperatuur op het klokontwerp dat in beeld is
   - id: scherm_bijwerken
@@ -1435,7 +1479,8 @@ script:
           for (int i = 0; i < 3; i++) {
             const auto *t = id(wekker_tijd_lijst)[i];
             w[i] = {id(wekker_aan_lijst)[i]->state,
-                    id(wekker_dagen_lijst)[i]->current_option().str(), t->hour * 60 + t->minute};
+                    alarmklok::dagen_modus(id(wekker_dagen_lijst)[i]->current_option().str(),
+                                           id(wekker_masker_lijst)[i] ? *id(wekker_masker_lijst)[i] : 127), t->hour * 60 + t->minute};
           }
           int eerst = -1, eerst_minuten = -1;
           if (nu.is_valid()) {
@@ -1585,60 +1630,7 @@ script:
     mode: queued
     max_runs: 3
     then:
-      - lvgl.widget.update:
-          id: knop_overslaan
-          state:
-            checked: !lambda return id(overslaan).state;
-      # Pagina Wekker toont de wekker die je aan het instellen bent
-      - lvgl.widget.update:
-          id: knop_wekker_1
-          state:
-            checked: !lambda return id(bewerk_wekker) == 1;
-      - lvgl.widget.update:
-          id: knop_wekker_2
-          state:
-            checked: !lambda return id(bewerk_wekker) == 2;
-      - lvgl.widget.update:
-          id: knop_wekker_3
-          state:
-            checked: !lambda return id(bewerk_wekker) == 3;
-      - lvgl.roller.update:
-          id: rl_uur
-          selected_index: !lambda return id(wekker_tijd_lijst)[id(bewerk_wekker) - 1]->hour;
-      - lvgl.roller.update:
-          id: rl_minuut
-          selected_index: !lambda return id(wekker_tijd_lijst)[id(bewerk_wekker) - 1]->minute / 5;
-      - lvgl.widget.update:
-          id: sw_wekker
-          state:
-            checked: !lambda return id(wekker_aan_lijst)[id(bewerk_wekker) - 1]->state;
-      - lvgl.dropdown.update:
-          id: dd_wekdagen
-          selected_index: !lambda |-
-            return id(wekker_dagen_lijst)[id(bewerk_wekker) - 1]->active_index().value_or(0);
-      - lvgl.widget.update:
-          id: sw_oplopen
-          state:
-            checked: !lambda return id(oplopen_seconden).state > 0;
-      - lvgl.dropdown.update:
-          id: dd_wekgeluid
-          selected_index: !lambda return id(wekgeluid).active_index().value_or(0);
-      - lvgl.slider.update:
-          id: sl_volume
-          value: !lambda return id(volume).state;
-      - lvgl.label.update:
-          id: lbl_volume
-          text:
-            format: "Wekvolume: %.0f%%"
-            args: [id(volume).state]
-      - lvgl.slider.update:
-          id: sl_wakeup
-          value: !lambda return id(wakeup_minuten).state;
-      - lvgl.label.update:
-          id: lbl_wakeup
-          text:
-            format: "Wake-up light: %.0f min vooraf"
-            args: [id(wakeup_minuten).state]
+      # De widgets van de wekkerpagina: scherm.yaml en wekker-vierkant.yaml
       - script.execute: toon_klokontwerp
       - script.execute: scherm_bijwerken
 

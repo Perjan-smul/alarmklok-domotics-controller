@@ -230,6 +230,10 @@ script:
       - script.execute: {id: afdruk, naam: 21-nachtstand-maan}
       - script.wait: afdruk
 
+      - select.set: {id: nachtklok, option: Digitaal}
+      - script.execute: {id: afdruk, naam: 22-nachtstand-digitaal}
+      - script.wait: afdruk
+
       - logger.log: "Alle schermafdrukken gemaakt"
       - delay: 500ms
       - lambda: exit(0);

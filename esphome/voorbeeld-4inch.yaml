@@ -23,7 +23,7 @@ packages:
   kern: !include onderdelen/kern.yaml
   hardware: !include onderdelen/voorbeeld-host.yaml
   scherm: !include onderdelen/scherm-vierkant.yaml
-  detail: !include onderdelen/detail-pagina.yaml
+  detail: !include onderdelen/detail-vierkant.yaml
   demo: !include onderdelen/voorbeeld-demo.yaml
 
 # De aircopagina en de tijdlijn, met wat Home Assistant voor een Daikin meldt
@@ -46,12 +46,24 @@ script:
           id(media_artiest).publish_state("Amy Winehouse");
           id(tegel_licht_2_status) = "on";
           id(tegel_licht_2_procent) = 45;
+          id(tegel_licht_2_icoon).publish_state("light-recessed");
+          // Een lamp die alleen aan en uit kan: schakelaar in plaats van balk
+          id(tegel_licht_4_dimbaar) = false;
+          id(tegel_licht_5_icoon).publish_state("wall-sconce");
       - script.execute: tegel_licht_2_status_tonen
+      - script.execute: tegel_licht_4_status_tonen
+      - script.execute: tegel_licht_5_status_tonen
       - script.execute: klimaat_modus_tonen
       - script.execute: klimaat_status_tonen
       - script.execute: muziek_extra_tonen
       - script.execute: instellen_openen
       - script.execute: {id: afdruk, naam: 02-instellen}
+      - script.wait: afdruk
+      - lvgl.page.show: {id: pagina_wekker_extra, animation: NONE}
+      - script.execute: {id: afdruk, naam: 14b-wekker-instellingen}
+      - script.wait: afdruk
+      - lvgl.page.show: {id: pagina_wekker_gaat_af, animation: NONE}
+      - script.execute: {id: afdruk, naam: 19-wekker-gaat-af}
       - script.wait: afdruk
       - script.execute: airco_openen
       - script.execute: {id: afdruk, naam: 11b-airco}

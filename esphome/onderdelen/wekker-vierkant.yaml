@@ -1,0 +1,181 @@
+# =============================================================================
+#  Pagina Wekker van de vierkante schermen: wat vak-wekker.yaml en
+#  wekker-extra-pagina.yaml doen.
+# =============================================================================
+
+globals:
+  # Nieuwe tijd tijdens het tikken op - of + (minuut van de dag, -1 = geen); pas
+  # na een halve seconde rust opgeslagen
+  - id: wek_nieuw
+    type: int
+    initial_value: "-1"
+
+esphome:
+  on_boot:
+    - priority: -90
+      then:
+        - lambda: |-
+            // Vegen over de schuiven bladert hier niet (paginas.yaml)
+            lv_obj_add_flag(id(pagina_wekker_extra)->obj, LV_OBJ_FLAG_USER_4);
+            lv_obj_add_event_cb(id(wek_geluid)->obj, [](lv_event_t *e) {
+              const uint32_t i = lv_buttonmatrix_get_selected_button(id(wek_geluid)->obj);
+              if (i < id(wekgeluid).size())
+                id(wekgeluid).make_call().set_index(i).perform();
+              id(wek_tonen).execute();
+            }, LV_EVENT_VALUE_CHANGED, nullptr);
+
+script:
+  - id: !extend ui_synchroniseren
+    then:
+      - script.execute: wek_tonen
+
+  # Elke minuut: "Gaat af over ..."
+  - id: !extend elke_minuut
+    then:
+      - if:
+          condition:
+            lambda: return id(ui_klaar);
+          then:
+            - script.execute: wek_tonen
+
+  - id: wek_tonen
+    then:
+      - lambda: |-
+          auto stand = [](lv_obj_t *o, bool aan) {
+            if (aan)
+              lv_obj_add_state(o, LV_STATE_CHECKED);
+            else
+              lv_obj_remove_state(o, LV_STATE_CHECKED);
+          };
+          auto tekstkleur = [](lv_obj_t *knop, bool aan) {
+            lv_obj_set_style_text_color(lv_obj_get_child(knop, 0), lv_color_hex(aan ? 0x1E1E22 : 0xF0F2F6), 0);
+          };
+          const int nr = id(bewerk_wekker) - 1;
+          lv_obj_t *nummers[] = {id(knop_wekker_1), id(knop_wekker_2), id(knop_wekker_3)};
+          for (int i = 0; i < 3; i++) {
+            stand(nummers[i], i == nr);
+            tekstkleur(nummers[i], i == nr);
+          }
+          alarmklok::WekkerInfo w[3];
+          for (int i = 0; i < 3; i++) {
+            const auto *t = id(wekker_tijd_lijst)[i];
+            w[i] = {id(wekker_aan_lijst)[i]->state,
+                    alarmklok::dagen_modus(id(wekker_dagen_lijst)[i]->current_option().str(),
+                                           id(wekker_masker_lijst)[i] ? *id(wekker_masker_lijst)[i] : 127),
+                    t->hour * 60 + t->minute};
+          }
+          if (id(wek_nieuw) >= 0)
+            w[nr].minuut = id(wek_nieuw);
+          lv_label_set_text(id(lbl_wek_tijd), alarmklok::uur_minuut(w[nr].minuut).c_str());
+          stand(id(wek_kaart), w[nr].aan);
+          lv_obj_set_style_text_color(id(lbl_wek_tijd), lv_color_hex(w[nr].aan ? 0xFFFFFF : 0x9AA4B2), 0);
+          // Wanneer hij afgaat
+          auto nu = id(klok).now();
+          std::string over = "Uit";
+          if (w[nr].aan && !nu.is_valid()) {
+            over = "Tijd onbekend: gaat niet af";
+          } else if (w[nr].aan) {
+            const int nu_minuut = nu.hour * 60 + nu.minute;
+            int m;
+            if (id(overslaan).state && alarmklok::eerstvolgende_wekker(w, 3, nu.day_of_week, nu_minuut, m) == nr)
+              over = "Wordt een keer overgeslagen";
+            else
+              over = alarmklok::over_tekst(alarmklok::minuten_tot_wekker(w[nr].dagen, w[nr].minuut, nu.day_of_week, nu_minuut));
+          }
+          lv_label_set_text(id(lbl_wek_over), over.c_str());
+          // Dagen: bit 0 = zondag
+          lv_obj_t *dagen[] = {id(wek_dag_0), id(wek_dag_1), id(wek_dag_2), id(wek_dag_3),
+                               id(wek_dag_4), id(wek_dag_5), id(wek_dag_6)};
+          const int masker = alarmklok::dagen_masker(w[nr].dagen);
+          for (int i = 0; i < 7; i++) {
+            stand(dagen[i], masker >> i & 1);
+            tekstkleur(dagen[i], masker >> i & 1);
+          }
+          // Kaarten
+          stand(id(knop_overslaan), id(overslaan).state);
+          lv_label_set_text(id(lbl_wek_overslaan), id(overslaan).state ? "Volgende keer" : "Nee");
+          lv_label_set_text(id(lbl_wek_geluid), id(wekgeluid).current_option().str().c_str());
+          const int licht = (int) id(wakeup_minuten).state;
+          if (licht > 0)
+            lv_label_set_text_fmt(id(lbl_wek_licht), "%d min", licht);
+          else
+            lv_label_set_text(id(lbl_wek_licht), "Uit");
+          // Pagina Geluid en licht
+          lv_obj_t *m = id(wek_geluid)->obj;
+          lv_buttonmatrix_clear_button_ctrl_all(m, LV_BUTTONMATRIX_CTRL_CHECKED);
+          lv_buttonmatrix_set_button_ctrl(m, id(wekgeluid).active_index().value_or(0), LV_BUTTONMATRIX_CTRL_CHECKED);
+          if (!lv_slider_is_dragged(id(sl_volume))) {
+            lv_slider_set_value(id(sl_volume), (int) id(volume).state, LV_ANIM_OFF);
+            lv_label_set_text_fmt(id(lbl_volume), "Wekvolume: %d%%", (int) id(volume).state);
+          }
+          if (!lv_slider_is_dragged(id(sl_wakeup))) {
+            lv_slider_set_value(id(sl_wakeup), licht, LV_ANIM_OFF);
+            lv_label_set_text_fmt(id(lbl_wakeup), "Wake-up light: %d min vooraf", licht);
+          }
+          stand(id(knop_oplopen), id(oplopen_seconden).state > 0);
+
+  # Een andere wekker: eerst een nog niet opgeslagen tijd vastleggen
+  - id: wek_kies
+    parameters:
+      nr: int
+    then:
+      - script.stop: wek_stap
+      - script.execute: wek_opslaan
+      - lambda: id(bewerk_wekker) = nr;
+      - script.execute: wek_tonen
+
+  - id: wek_opslaan
+    then:
+      - lambda: |-
+          const int nieuw = id(wek_nieuw);
+          if (nieuw < 0)
+            return;
+          id(wek_nieuw) = -1;
+          id(wekker_tijd_lijst)[id(bewerk_wekker) - 1]->make_call().set_time(nieuw / 60, nieuw % 60, 0).perform();
+
+  # - of +: meteen te zien, opgeslagen na een halve seconde rust
+  - id: wek_stap
+    mode: restart
+    parameters:
+      stap: int
+    then:
+      - if:
+          condition:
+            lambda: return tegelui::klik_mag(nullptr);
+          then:
+            - lambda: |-
+                const auto *t = id(wekker_tijd_lijst)[id(bewerk_wekker) - 1];
+                const int nu = id(wek_nieuw) >= 0 ? id(wek_nieuw) : t->hour * 60 + t->minute;
+                id(wek_nieuw) = alarmklok::klok_stap(nu, stap);
+            - script.execute: wek_tonen
+      - delay: 500ms
+      - script.execute: wek_opslaan
+
+  - id: wek_schakelen
+    then:
+      - if:
+          condition:
+            lambda: return tegelui::klik_mag(nullptr);
+          then:
+            - lambda: id(wekker_aan_lijst)[id(bewerk_wekker) - 1]->toggle();
+
+  # Dag aan of uit; geen enkele dag = eenmalig
+  - id: wek_dag
+    parameters:
+      bit: int
+    then:
+      - if:
+          condition:
+            lambda: return tegelui::klik_mag(nullptr);
+          then:
+            - lambda: |-
+                const int nr = id(bewerk_wekker) - 1;
+                auto *keuze = id(wekker_dagen_lijst)[nr];
+                int &bewaard = *id(wekker_masker_lijst)[nr];
+                const int masker = alarmklok::dagen_masker(alarmklok::dagen_modus(keuze->current_option().str(), bewaard)) ^ (1 << bit);
+                if (masker != 0)
+                  bewaard = masker;
+                keuze->make_call().set_option(alarmklok::dagen_keuze(masker)).perform();
+            - script.execute: wek_tonen
+            # De klok toont de volgende wekker
+            - script.execute: scherm_bijwerken

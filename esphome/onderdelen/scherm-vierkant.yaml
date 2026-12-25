@@ -17,7 +17,9 @@ substitutions:
   dimmer_basis: "64"
 
 packages:
+  plaatjes: !include plaatjes.yaml
   kamer: !include kamer.yaml
+  wekker_vierkant: !include wekker-vierkant.yaml
   muziek_extra: !include muziek-extra.yaml
   klok_instellen: !include klok-instellen.yaml
 
@@ -72,6 +74,12 @@ font:
     bpp: ${letter_bpp | int}
     glyphsets: [GF_Latin_Core]
     ignore_missing_glyphs: true
+  # Tijd op de wekkerpagina
+  - file: "gfonts://Inter@600"
+    id: f_wektijd
+    size: '${(92 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
+    glyphs: "0123456789:-"
   # Temperatuur van de airco
   - file: "gfonts://Inter@600"
     id: f_temp
@@ -116,6 +124,10 @@ font:
       - "\U000F02E3"  # bed
       - "\U000F0A70"  # silverware-fork-knife
       - "\U000F140B"  # lightning-bolt
+      - "\U000F05DA"  # book
+      - "\U000F0425"  # power
+      - "\U000F179B"  # light-recessed (inbouwspot)
+      - "\U000F091C"  # wall-sconce (wandlamp)
       - "\U000F0020"  # alarm
       - "\U000F0023"  # alarm-off
       - "\U000F068E"  # alarm-snooze
@@ -262,8 +274,11 @@ font:
       - "\U000F02E3"  # bed
       - "\U000F0A70"  # silverware-fork-knife
       - "\U000F140B"  # lightning-bolt
+      - "\U000F05DA"  # book
+      - "\U000F0425"  # power
+      - "\U000F179B"  # light-recessed (inbouwspot)
+      - "\U000F091C"  # wall-sconce (wandlamp)
       - "\U000F0140"  # chevron-down (keuzelijsten)
-      - "\U000F0425"  # power (airco uit)
       - "\U000F1B17"  # thermostat-auto
       - "\U000F0717"  # snowflake
       - "\U000F0238"  # fire
@@ -501,18 +516,29 @@ lvgl:
                 align: CENTER
                 width: '${(448 * (k | float)) | int}'
                 height: '${(330 * (k | float)) | int}'
-                bg_color: 0x2B3340
-                border_color: 0xE8B23C
+                bg_color: 0x262B36
+                border_color: 0x404654
                 border_width: '${(2 * (k | float)) | int}'
-                radius: '${(18 * (k | float)) | int}'
+                radius: '${(26 * (k | float)) | int}'
                 pad_all: '${(18 * (k | float)) | int}'
                 clickable: false
                 scrollable: false
                 widgets:
-                  - label: { id: melding_icoon, text: "", text_font: f_icoon, text_color: 0xE8B23C }
-                  - label: { id: melding_titel, x: '${(64 * (k | float)) | int}', y: '${(2 * (k | float)) | int}', width: '${(340 * (k | float)) | int}', long_mode: DOT, text_font: f_groot, text: "" }
-                  - label: { id: melding_tekst, y: '${(70 * (k | float)) | int}', width: 100%, long_mode: WRAP, text_font: f_midden, text: "" }
-                  - label: { align: BOTTOM_MID, text: "Tik om te sluiten", text_color: 0x6C727C }
+                  - obj:
+                      width: '${(68 * (k | float)) | int}'
+                      height: '${(68 * (k | float)) | int}'
+                      bg_color: 0xE8B23C
+                      bg_opa: COVER
+                      border_width: 0
+                      radius: '${(22 * (k | float)) | int}'
+                      pad_all: 0
+                      clickable: false
+                      scrollable: false
+                      widgets:
+                        - label: { id: melding_icoon, align: CENTER, text: "", text_font: f_icoon, text_color: 0x1E1E22 }
+                  - label: { id: melding_titel, x: '${(84 * (k | float)) | int}', y: '${(17 * (k | float)) | int}', width: '${(324 * (k | float)) | int}', height: '${(34 * (k | float)) | int}', long_mode: DOT, text_font: f_lied, text: "" }
+                  - label: { id: melding_tekst, y: '${(88 * (k | float)) | int}', width: 100%, height: '${(160 * (k | float)) | int}', long_mode: WRAP, text_font: f_midden, text_color: 0xC4C8D0, text: "" }
+                  - label: { align: BOTTOM_MID, text: "Tik om te sluiten", text_color: 0x9AA4B2 }
       # Spraakassistent: wat hij hoort en antwoordt (spraak.yaml)
       - obj:
           id: spraak_vlak
@@ -520,10 +546,10 @@ lvgl:
           y: '${(-28 * (k | float)) | int}'
           width: '${(456 * (k | float)) | int}'
           height: SIZE_CONTENT
-          bg_color: 0x2B3340
-          border_color: 0xE8B23C
+          bg_color: 0x262B36
+          border_color: 0x404654
           border_width: '${(2 * (k | float)) | int}'
-          radius: '${(18 * (k | float)) | int}'
+          radius: '${(26 * (k | float)) | int}'
           pad_all: '${(10 * (k | float)) | int}'
           hidden: true
           scrollable: false
@@ -710,13 +736,15 @@ lvgl:
                 column: 1
                 dir: HOR
                 widgets:
-                  - label: { text: "Verlichting", x: '${(18 * (k | float)) | int}', y: '${(14 * (k | float)) | int}', styles: titel }
+                  - label: { text: "Verlichting", x: '${(18 * (k | float)) | int}', y: '${(18 * (k | float)) | int}', styles: titel, text_font: f_lied }
+                  # "3 aan" (tegel_ui.h)
+                  - label: { id: lbl_licht_teller, align: TOP_RIGHT, x: '${(-18 * (k | float)) | int}', y: '${(24 * (k | float)) | int}', text_font: f_klein, text_color: 0xB0B6C0, text: "" }
                   - obj:
                       id: raster_verlichting
                       x: 0
-                      y: '${(46 * (k | float)) | int}'
-                      width: '${(464 * (k | float)) | int}'
-                      height: '${(428 * (k | float)) | int}'
+                      y: '${(49 * (k | float)) | int}'
+                      width: '${(480 * (k | float)) | int}'
+                      height: '${(431 * (k | float)) | int}'
                       styles: leeg
                       pad_all: '${(12 * (k | float)) | int}'
                       layout:
@@ -751,15 +779,15 @@ lvgl:
                                   height: 100%
                                   min_value: 0
                                   max_value: 255
-                                  bg_color: 0x2B3340
+                                  bg_color: 0x1D2028
                                   bg_opa: COVER
-                                  radius: '${(13 * (k | float)) | int}'
+                                  radius: '${(20 * (k | float)) | int}'
                                   pad_all: 0
                                   indicator:
-                                    bg_color: 0xE8B23C
-                                    bg_grad_color: 0xF0C860
+                                    bg_color: 0xDB9628
+                                    bg_grad_color: 0xF5C450
                                     bg_grad_dir: HOR
-                                    radius: '${(13 * (k | float)) | int}'
+                                    radius: '${(20 * (k | float)) | int}'
                                   knob:
                                     bg_opa: TRANSP
                                     shadow_width: 0
@@ -832,13 +860,13 @@ lvgl:
                 column: 4
                 dir: HOR
                 widgets:
-                  - label: { text: "Scènes", x: '${(18 * (k | float)) | int}', y: '${(14 * (k | float)) | int}', styles: titel }
+                  - label: { text: "Scènes", x: '${(18 * (k | float)) | int}', y: '${(18 * (k | float)) | int}', styles: titel, text_font: f_lied }
                   - obj:
                       id: raster_scenes
                       x: 0
-                      y: '${(46 * (k | float)) | int}'
-                      width: '${(464 * (k | float)) | int}'
-                      height: '${(428 * (k | float)) | int}'
+                      y: '${(49 * (k | float)) | int}'
+                      width: '${(480 * (k | float)) | int}'
+                      height: '${(431 * (k | float)) | int}'
                       styles: leeg
                       pad_all: '${(12 * (k | float)) | int}'
                       layout:
@@ -876,163 +904,7 @@ lvgl:
                       height: 100%
                       styles: leeg
                       scrollable: false
-                      widgets:
-                        - label: { text: "Wekker", x: '${(18 * (k | float)) | int}', y: '${(16 * (k | float)) | int}', styles: titel }
-                        - button:
-                            id: knop_wekker_1
-                            x: '${(122 * (k | float)) | int}'
-                            y: '${(10 * (k | float)) | int}'
-                            width: '${(52 * (k | float)) | int}'
-                            height: '${(44 * (k | float)) | int}'
-                            on_click:
-                              - lambda: id(bewerk_wekker) = 1;
-                              - script.execute: ui_synchroniseren
-                            widgets:
-                              - label: { text: "1", align: CENTER, text_font: f_naam }
-                        - button:
-                            id: knop_wekker_2
-                            x: '${(180 * (k | float)) | int}'
-                            y: '${(10 * (k | float)) | int}'
-                            width: '${(52 * (k | float)) | int}'
-                            height: '${(44 * (k | float)) | int}'
-                            on_click:
-                              - lambda: id(bewerk_wekker) = 2;
-                              - script.execute: ui_synchroniseren
-                            widgets:
-                              - label: { text: "2", align: CENTER, text_font: f_naam }
-                        - button:
-                            id: knop_wekker_3
-                            x: '${(238 * (k | float)) | int}'
-                            y: '${(10 * (k | float)) | int}'
-                            width: '${(52 * (k | float)) | int}'
-                            height: '${(44 * (k | float)) | int}'
-                            on_click:
-                              - lambda: id(bewerk_wekker) = 3;
-                              - script.execute: ui_synchroniseren
-                            widgets:
-                              - label: { text: "3", align: CENTER, text_font: f_naam }
-                        - switch:
-                            id: sw_wekker
-                            x: '${(364 * (k | float)) | int}'
-                            y: '${(14 * (k | float)) | int}'
-                            width: '${(80 * (k | float)) | int}'
-                            height: '${(38 * (k | float)) | int}'
-                            on_change:
-                              - lambda: |-
-                                  auto *aan = id(wekker_aan_lijst)[id(bewerk_wekker) - 1];
-                                  if (x) aan->turn_on();
-                                  else aan->turn_off();
-                        - roller:
-                            id: rl_uur
-                            x: '${(70 * (k | float)) | int}'
-                            y: '${(62 * (k | float)) | int}'
-                            width: '${(140 * (k | float)) | int}'
-                            height: '${(200 * (k | float)) | int}'
-                            text_font: f_groot
-                            visible_row_count: 3
-                            mode: NORMAL
-                            options: ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11",
-                                      "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"]
-                            on_change:
-                              - lambda: |-
-                                  auto *tijd = id(wekker_tijd_lijst)[id(bewerk_wekker) - 1];
-                                  auto call = tijd->make_call();
-                                  call.set_time((uint8_t) x, tijd->minute, 0);
-                                  call.perform();
-                        - label:
-                            x: '${(228 * (k | float)) | int}'
-                            y: '${(138 * (k | float)) | int}'
-                            text: ":"
-                            text_font: f_groot
-                        - roller:
-                            id: rl_minuut
-                            x: '${(270 * (k | float)) | int}'
-                            y: '${(62 * (k | float)) | int}'
-                            width: '${(140 * (k | float)) | int}'
-                            height: '${(200 * (k | float)) | int}'
-                            text_font: f_groot
-                            visible_row_count: 3
-                            mode: NORMAL
-                            options: ["00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55"]
-                            on_change:
-                              - lambda: |-
-                                  auto *tijd = id(wekker_tijd_lijst)[id(bewerk_wekker) - 1];
-                                  auto call = tijd->make_call();
-                                  call.set_time(tijd->hour, (uint8_t) (x * 5), 0);
-                                  call.perform();
-
-                        # ---- Dagen en geluid ----
-                        - dropdown:
-                            id: dd_wekdagen
-                            # Pijltje uit de MDI-iconen (het standaardsymbool zit niet in onze lettertypen)
-                            symbol: "\U000F0140"
-                            indicator:
-                              text_font: f_icoon_klein
-                            x: '${(12 * (k | float)) | int}'
-                            y: '${(276 * (k | float)) | int}'
-                            width: '${(214 * (k | float)) | int}'
-                            text_font: f_midden
-                            options: ["Elke dag", "Werkdagen", "Weekend", "Eenmalig", "Maandag", "Dinsdag",
-                                      "Woensdag", "Donderdag", "Vrijdag", "Zaterdag", "Zondag"]
-                            dropdown_list:
-                              bg_color: 0x2B3340
-                              text_color: 0xE8EAED
-                              text_font: f_midden
-                              selected:
-                                checked:
-                                  bg_color: 0xE8B23C
-                            on_change:
-                              - lambda: |-
-                                  auto call = id(wekker_dagen_lijst)[id(bewerk_wekker) - 1]->make_call();
-                                  call.set_index(x);
-                                  call.perform();
-                        - dropdown:
-                            id: dd_wekgeluid
-                            # Pijltje uit de MDI-iconen (het standaardsymbool zit niet in onze lettertypen)
-                            symbol: "\U000F0140"
-                            indicator:
-                              text_font: f_icoon_klein
-                            x: '${(238 * (k | float)) | int}'
-                            y: '${(276 * (k | float)) | int}'
-                            width: '${(214 * (k | float)) | int}'
-                            text_font: f_midden
-                            options: ["Klassiek", "Zacht", "Mario", "Radio"]
-                            dropdown_list:
-                              bg_color: 0x2B3340
-                              text_color: 0xE8EAED
-                              text_font: f_midden
-                              selected:
-                                checked:
-                                  bg_color: 0xE8B23C
-                            on_change:
-                              - select.set_index:
-                                  id: wekgeluid
-                                  index: !lambda return x;
-
-                        # Eén keer overslaan (oranje = aan)
-                        - button:
-                            id: knop_overslaan
-                            x: '${(12 * (k | float)) | int}'
-                            y: '${(336 * (k | float)) | int}'
-                            width: '${(440 * (k | float)) | int}'
-                            height: '${(52 * (k | float)) | int}'
-                            on_click:
-                              - switch.toggle: overslaan
-                            widgets:
-                              - label: { text: "Volgende wekker overslaan", align: CENTER, text_font: f_naam }
-                        - button:
-                            x: '${(12 * (k | float)) | int}'
-                            y: '${(400 * (k | float)) | int}'
-                            width: '${(440 * (k | float)) | int}'
-                            height: '${(52 * (k | float)) | int}'
-                            styles: tegel_stijl
-                            on_click:
-                              - lvgl.page.show:
-                                  id: pagina_wekker_extra
-                                  animation: NONE
-                            widgets:
-                              - label: { text: "\U000F0493", text_font: f_icoon_tegel, align: LEFT_MID, x: '${(8 * (k | float)) | int}' }
-                              - label: { text: "Meer instellingen", text_font: f_naam, align: LEFT_MID, x: '${(48 * (k | float)) | int}' }
+                      widgets: !include vak-wekker.yaml
 
     # Airco: alle instellingen (tik op de airco op de kamerpagina)
     - !include airco-pagina.yaml
@@ -1040,136 +912,57 @@ lvgl:
     # Basisinstellingen (lang drukken op de klok)
     - !include instel-pagina.yaml
 
-    # Wekker: meer instellingen (vanaf de pagina Wekker)
-    - id: pagina_wekker_extra
+    # Geluid en licht van de wekker (vanaf de pagina Wekker)
+    - !include wekker-extra-pagina.yaml
+
+    - id: pagina_wekker_gaat_af
       bg_color: 0x0E1118
       bg_opa: COVER
       bg_image_src: img_achtergrond
       scrollable: false
       widgets:
-        - button:
-            x: '${(12 * (k | float)) | int}'
-            y: '${(10 * (k | float)) | int}'
-            width: '${(52 * (k | float)) | int}'
-            height: '${(48 * (k | float)) | int}'
-            on_click:
-              - lvgl.page.show:
-                  id: pagina_hoofd
-                  animation: NONE
-            widgets:
-              - label: { text: "\U000F004D", text_font: f_icoon_tegel, align: CENTER }
-        - label: { text: "Wekker-instellingen", x: '${(76 * (k | float)) | int}', y: '${(20 * (k | float)) | int}', styles: titel }
-        - label:
-            id: lbl_volume
-            x: '${(16 * (k | float)) | int}'
-            y: '${(80 * (k | float)) | int}'
-            text: "Wekvolume"
-            text_color: 0xB0B6C0
-        - slider:
-            id: sl_volume
-            x: '${(24 * (k | float)) | int}'
-            y: '${(114 * (k | float)) | int}'
-            width: '${(432 * (k | float)) | int}'
-            height: '${(24 * (k | float)) | int}'
-            min_value: 10
-            max_value: 100
-            on_release:
-              - number.set:
-                  id: volume
-                  value: !lambda return roundf(x / 10.0f) * 10.0f;
-        - label:
-            id: lbl_wakeup
-            x: '${(16 * (k | float)) | int}'
-            y: '${(164 * (k | float)) | int}'
-            text: "Wake-up light"
-            text_color: 0xB0B6C0
-        - slider:
-            id: sl_wakeup
-            x: '${(24 * (k | float)) | int}'
-            y: '${(198 * (k | float)) | int}'
-            width: '${(432 * (k | float)) | int}'
-            height: '${(24 * (k | float)) | int}'
-            min_value: 0
-            max_value: 60
-            on_release:
-              - number.set:
-                  id: wakeup_minuten
-                  value: !lambda return roundf(x / 5.0f) * 5.0f;
-        - button:
-            x: '${(16 * (k | float)) | int}'
-            y: '${(252 * (k | float)) | int}'
-            width: '${(180 * (k | float)) | int}'
-            height: '${(56 * (k | float)) | int}'
-            on_click:
-              - script.execute: test_wekker
-            widgets:
-              - label: { text: "Test wekker", align: CENTER }
-        - label:
-            x: '${(212 * (k | float)) | int}'
-            y: '${(270 * (k | float)) | int}'
-            text: "Langzaam luider"
-            text_color: 0xB0B6C0
-        - switch:
-            id: sw_oplopen
-            x: '${(380 * (k | float)) | int}'
-            y: '${(260 * (k | float)) | int}'
-            width: '${(80 * (k | float)) | int}'
-            height: '${(40 * (k | float)) | int}'
-            on_change:
-              - number.set:
-                  id: oplopen_seconden
-                  value: !lambda |-
-                    if (!x)
-                      return 0.0f;
-                    return id(oplopen_seconden).state > 0 ? id(oplopen_seconden).state : 60.0f;
-        # Ruimte onder de laatste regel, boven de paginastippen
-
-    - id: pagina_wekker_gaat_af
-      styles: pagina_stijl
-      widgets:
         - label:
             id: lbl_tijd_alarm
             align: TOP_MID
-            y: '${(4 * (k | float)) | int}'
+            y: '${(12 * (k | float)) | int}'
             text_font: f_klok
             text_color: 0xFFFFFF
             text: "--:--"
         - button:
             id: knop_snooze
-            x: '${(16 * (k | float)) | int}'
-            y: '${(190 * (k | float)) | int}'
-            width: '${(448 * (k | float)) | int}'
-            height: '${(170 * (k | float)) | int}'
-            bg_color: 0xE8B23C
-            text_color: 0x000000
+            x: '${(12 * (k | float)) | int}'
+            y: '${(200 * (k | float)) | int}'
+            width: '${(456 * (k | float)) | int}'
+            height: '${(164 * (k | float)) | int}'
+            radius: '${(26 * (k | float)) | int}'
+            bg_color: 0xDB9628
+            bg_grad_color: 0xF5C450
+            bg_grad_dir: HOR
             on_click:
               - script.execute: snooze_wekker
             widgets:
-              - label:
-                  align: CENTER
-                  text_font: f_groot
-                  text: "Snooze"
+              - label: { align: CENTER, text_font: f_groot, text_color: 0x1E1E22, text: "Snooze" }
         - button:
             id: knop_stop
-            x: '${(16 * (k | float)) | int}'
-            y: '${(372 * (k | float)) | int}'
-            width: '${(448 * (k | float)) | int}'
+            x: '${(12 * (k | float)) | int}'
+            y: '${(376 * (k | float)) | int}'
+            width: '${(456 * (k | float)) | int}'
             height: '${(92 * (k | float)) | int}'
+            radius: '${(26 * (k | float)) | int}'
             bg_color: 0x8B1E1E
             on_long_press:
               - script.execute: stop_wekker
             widgets:
-              - label:
-                  align: CENTER
-                  text_font: f_midden
-                  text: "Stop (lang indrukken)"
+              - label: { align: CENTER, text_font: f_titel, text: "Stop (lang indrukken)" }
 
 esphome:
   on_boot:
-    - priority: -110
+    # Vóór de eerste opmaak van de tegels (kern.yaml): stijl van de kamerpagina
+    - priority: 800
       then:
-        # Detailpagina (gedeeld met de 7"): ook de achtergrond van stijl D
+        - lambda: tegelui::kamerstijl = true;
+    - priority: -90
+      then:
         - lambda: |-
-            lv_obj_set_style_bg_image_src(id(pagina_detail)->obj, id(img_achtergrond)->get_lv_image_dsc(), 0);
-            lv_obj_set_style_bg_color(id(pagina_detail)->obj, lv_color_hex(0x0E1118), 0);
-            lv_obj_set_style_bg_opa(id(pagina_detail)->obj, LV_OPA_COVER, 0);
+            tegelui::teller = id(lbl_licht_teller);
+            tegelui::teller_raster = id(raster_verlichting);

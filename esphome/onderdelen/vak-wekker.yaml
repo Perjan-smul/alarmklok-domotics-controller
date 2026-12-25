@@ -1,0 +1,240 @@
+# =============================================================================
+#  Pagina Wekker van de vierkante schermen: grote tijd met - en +, de dagen als
+#  rondjes en drie kaarten. Een tik op de tijd zet de wekker aan of uit (warme
+#  kaart = aan). De scripts staan in wekker-vierkant.yaml.
+# =============================================================================
+- label: { text: "Wekker", x: '${(18 * (k | float)) | int}', y: '${(18 * (k | float)) | int}', styles: titel, text_font: f_lied }
+- button:
+    id: knop_wekker_1
+    x: '${(296 * (k | float)) | int}'
+    y: '${(10 * (k | float)) | int}'
+    width: '${(52 * (k | float)) | int}'
+    height: '${(42 * (k | float)) | int}'
+    on_click:
+      - script.execute: { id: wek_kies, nr: 1 }
+    widgets:
+      - label: { text: "1", align: CENTER, text_font: f_naam }
+- button:
+    id: knop_wekker_2
+    x: '${(354 * (k | float)) | int}'
+    y: '${(10 * (k | float)) | int}'
+    width: '${(52 * (k | float)) | int}'
+    height: '${(42 * (k | float)) | int}'
+    on_click:
+      - script.execute: { id: wek_kies, nr: 2 }
+    widgets:
+      - label: { text: "2", align: CENTER, text_font: f_naam }
+- button:
+    id: knop_wekker_3
+    x: '${(412 * (k | float)) | int}'
+    y: '${(10 * (k | float)) | int}'
+    width: '${(52 * (k | float)) | int}'
+    height: '${(42 * (k | float)) | int}'
+    on_click:
+      - script.execute: { id: wek_kies, nr: 3 }
+    widgets:
+      - label: { text: "3", align: CENTER, text_font: f_naam }
+- button:
+    id: wek_kaart
+    x: '${(12 * (k | float)) | int}'
+    y: '${(61 * (k | float)) | int}'
+    width: '${(456 * (k | float)) | int}'
+    height: '${(180 * (k | float)) | int}'
+    styles: kaart
+    pad_all: 0
+    checked:
+      bg_color: 0x5E4B22
+    on_short_click:
+      - script.execute: wek_schakelen
+    widgets:
+      - button:
+          align: LEFT_MID
+          x: '${(18 * (k | float)) | int}'
+          y: '${(-12 * (k | float)) | int}'
+          width: '${(60 * (k | float)) | int}'
+          height: '${(60 * (k | float)) | int}'
+          radius: '${(30 * (k | float)) | int}'
+          bg_color: 0x1D2028
+          # Tik: 5 minuten; vasthouden: per kwartier door
+          on_short_click:
+            - script.execute: { id: wek_stap, stap: -5 }
+          on_long_press_repeat:
+            - script.execute: { id: wek_stap, stap: -15 }
+          widgets:
+            - label: { text: "\U000F0374", text_font: f_icoon_knop, align: CENTER }
+      - label: { id: lbl_wek_tijd, align: CENTER, y: '${(-12 * (k | float)) | int}', text_font: f_wektijd, text: "--:--" }
+      - button:
+          align: RIGHT_MID
+          x: '${(-18 * (k | float)) | int}'
+          y: '${(-12 * (k | float)) | int}'
+          width: '${(60 * (k | float)) | int}'
+          height: '${(60 * (k | float)) | int}'
+          radius: '${(30 * (k | float)) | int}'
+          bg_color: 0x1D2028
+          # Tik: 5 minuten; vasthouden: per kwartier door
+          on_short_click:
+            - script.execute: { id: wek_stap, stap: 5 }
+          on_long_press_repeat:
+            - script.execute: { id: wek_stap, stap: 15 }
+          widgets:
+            - label: { text: "\U000F0415", text_font: f_icoon_knop, align: CENTER }
+      - label: { id: lbl_wek_over, align: BOTTOM_MID, y: '${(-16 * (k | float)) | int}', text_font: f_klein, text_color: 0xD8D0BD, text: "" }
+- button:
+    id: wek_dag_1
+    x: '${(12 * (k | float)) | int}'
+    y: '${(256 * (k | float)) | int}'
+    width: '${(53 * (k | float)) | int}'
+    height: '${(53 * (k | float)) | int}'
+    radius: '${(27 * (k | float)) | int}'
+    bg_color: 0x262B36
+    border_width: '${(1 * (k | float) + 0.5) | int}'
+    border_color: 0x404654
+    on_short_click:
+      - script.execute: { id: wek_dag, bit: 1 }
+    widgets:
+      - label: { text: "M", align: CENTER, text_font: f_naam }
+- button:
+    id: wek_dag_2
+    x: '${(79 * (k | float)) | int}'
+    y: '${(256 * (k | float)) | int}'
+    width: '${(53 * (k | float)) | int}'
+    height: '${(53 * (k | float)) | int}'
+    radius: '${(27 * (k | float)) | int}'
+    bg_color: 0x262B36
+    border_width: '${(1 * (k | float) + 0.5) | int}'
+    border_color: 0x404654
+    on_short_click:
+      - script.execute: { id: wek_dag, bit: 2 }
+    widgets:
+      - label: { text: "D", align: CENTER, text_font: f_naam }
+- button:
+    id: wek_dag_3
+    x: '${(146 * (k | float)) | int}'
+    y: '${(256 * (k | float)) | int}'
+    width: '${(53 * (k | float)) | int}'
+    height: '${(53 * (k | float)) | int}'
+    radius: '${(27 * (k | float)) | int}'
+    bg_color: 0x262B36
+    border_width: '${(1 * (k | float) + 0.5) | int}'
+    border_color: 0x404654
+    on_short_click:
+      - script.execute: { id: wek_dag, bit: 3 }
+    widgets:
+      - label: { text: "W", align: CENTER, text_font: f_naam }
+- button:
+    id: wek_dag_4
+    x: '${(214 * (k | float)) | int}'
+    y: '${(256 * (k | float)) | int}'
+    width: '${(53 * (k | float)) | int}'
+    height: '${(53 * (k | float)) | int}'
+    radius: '${(27 * (k | float)) | int}'
+    bg_color: 0x262B36
+    border_width: '${(1 * (k | float) + 0.5) | int}'
+    border_color: 0x404654
+    on_short_click:
+      - script.execute: { id: wek_dag, bit: 4 }
+    widgets:
+      - label: { text: "D", align: CENTER, text_font: f_naam }
+- button:
+    id: wek_dag_5
+    x: '${(281 * (k | float)) | int}'
+    y: '${(256 * (k | float)) | int}'
+    width: '${(53 * (k | float)) | int}'
+    height: '${(53 * (k | float)) | int}'
+    radius: '${(27 * (k | float)) | int}'
+    bg_color: 0x262B36
+    border_width: '${(1 * (k | float) + 0.5) | int}'
+    border_color: 0x404654
+    on_short_click:
+      - script.execute: { id: wek_dag, bit: 5 }
+    widgets:
+      - label: { text: "V", align: CENTER, text_font: f_naam }
+- button:
+    id: wek_dag_6
+    x: '${(348 * (k | float)) | int}'
+    y: '${(256 * (k | float)) | int}'
+    width: '${(53 * (k | float)) | int}'
+    height: '${(53 * (k | float)) | int}'
+    radius: '${(27 * (k | float)) | int}'
+    bg_color: 0x262B36
+    border_width: '${(1 * (k | float) + 0.5) | int}'
+    border_color: 0x404654
+    on_short_click:
+      - script.execute: { id: wek_dag, bit: 6 }
+    widgets:
+      - label: { text: "Z", align: CENTER, text_font: f_naam }
+- button:
+    id: wek_dag_0
+    x: '${(415 * (k | float)) | int}'
+    y: '${(256 * (k | float)) | int}'
+    width: '${(53 * (k | float)) | int}'
+    height: '${(53 * (k | float)) | int}'
+    radius: '${(27 * (k | float)) | int}'
+    bg_color: 0x262B36
+    border_width: '${(1 * (k | float) + 0.5) | int}'
+    border_color: 0x404654
+    on_short_click:
+      - script.execute: { id: wek_dag, bit: 0 }
+    widgets:
+      - label: { text: "Z", align: CENTER, text_font: f_naam }
+# ---- Eén keer overslaan, geluid en wake-up light ----
+- button:
+    id: knop_overslaan
+    x: '${(12 * (k | float)) | int}'
+    y: '${(325 * (k | float)) | int}'
+    width: '${(145 * (k | float)) | int}'
+    height: '${(143 * (k | float)) | int}'
+    styles: kaart
+    pad_all: 0
+    checked:
+      bg_color: 0x5E4B22
+    on_short_click:
+      - if:
+          condition:
+            lambda: return tegelui::klik_mag(nullptr);
+          then:
+            - switch.toggle: overslaan
+    widgets:
+      - image: { src: pl_overslaan, align: TOP_MID, y: '${(12 * (k | float)) | int}', clickable: false }
+      - label: { text: "Overslaan", align: BOTTOM_MID, y: '${(-36 * (k | float)) | int}', text_font: f_naam }
+      - label: { id: lbl_wek_overslaan, align: BOTTOM_MID, y: '${(-14 * (k | float)) | int}', width: '${(133 * (k | float)) | int}', height: '${(22 * (k | float)) | int}', long_mode: DOT, text_align: CENTER, text_font: f_klein, text_color: 0xC4C8D0, text: "" }
+- button:
+    id: knop_wek_geluid
+    x: '${(167 * (k | float)) | int}'
+    y: '${(325 * (k | float)) | int}'
+    width: '${(146 * (k | float)) | int}'
+    height: '${(143 * (k | float)) | int}'
+    styles: kaart
+    pad_all: 0
+    checked:
+      bg_color: 0x5E4B22
+    on_short_click:
+      - if:
+          condition:
+            lambda: return tegelui::klik_mag(nullptr);
+          then:
+            - lvgl.page.show: { id: pagina_wekker_extra, animation: NONE }
+    widgets:
+      - image: { src: pl_speaker, align: TOP_MID, y: '${(12 * (k | float)) | int}', clickable: false }
+      - label: { text: "Geluid", align: BOTTOM_MID, y: '${(-36 * (k | float)) | int}', text_font: f_naam }
+      - label: { id: lbl_wek_geluid, align: BOTTOM_MID, y: '${(-14 * (k | float)) | int}', width: '${(134 * (k | float)) | int}', height: '${(22 * (k | float)) | int}', long_mode: DOT, text_align: CENTER, text_font: f_klein, text_color: 0xC4C8D0, text: "" }
+- button:
+    id: knop_wek_licht
+    x: '${(323 * (k | float)) | int}'
+    y: '${(325 * (k | float)) | int}'
+    width: '${(145 * (k | float)) | int}'
+    height: '${(143 * (k | float)) | int}'
+    styles: kaart
+    pad_all: 0
+    checked:
+      bg_color: 0x5E4B22
+    on_short_click:
+      - if:
+          condition:
+            lambda: return tegelui::klik_mag(nullptr);
+          then:
+            - lvgl.page.show: { id: pagina_wekker_extra, animation: NONE }
+    widgets:
+      - image: { src: pl_zon, align: TOP_MID, y: '${(12 * (k | float)) | int}', clickable: false }
+      - label: { text: "Wake-up light", align: BOTTOM_MID, y: '${(-36 * (k | float)) | int}', text_font: f_naam }
+      - label: { id: lbl_wek_licht, align: BOTTOM_MID, y: '${(-14 * (k | float)) | int}', width: '${(133 * (k | float)) | int}', height: '${(22 * (k | float)) | int}', long_mode: DOT, text_align: CENTER, text_font: f_klein, text_color: 0xC4C8D0, text: "" }
