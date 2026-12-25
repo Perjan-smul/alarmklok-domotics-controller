@@ -1,0 +1,161 @@
+# =============================================================================
+#  Muziekpagina (tegel vak_muziek) van de vierkante schermen: cover links, titel
+#  rechts, tijdlijn, een okergele balk met knoppen, volume en drie zenders.
+#  De tijdlijn, shuffle en herhalen: muziek-extra.yaml. De cover: media-eigen.yaml
+#  (alleen 4B; anders staat er een muzieknoot).
+# =============================================================================
+- obj:
+    id: media_hoes_vak
+    x: '${(24 * (k | float)) | int}'
+    y: '${(24 * (k | float)) | int}'
+    width: '${(200 * (k | float)) | int}'
+    height: '${(200 * (k | float)) | int}'
+    bg_color: 0x262B36
+    bg_opa: COVER
+    border_width: 0
+    pad_all: 0
+    radius: '${(22 * (k | float)) | int}'
+    scrollable: false
+    widgets:
+      - label: { text: "\U000F075A", text_font: f_icoon_groot, align: CENTER, text_color: 0xF0B23A }
+- obj:
+    x: '${(242 * (k | float)) | int}'
+    y: '${(24 * (k | float)) | int}'
+    width: '${(220 * (k | float)) | int}'
+    height: '${(200 * (k | float)) | int}'
+    styles: leeg
+    scrollable: false
+    layout:
+      type: FLEX
+      flex_flow: COLUMN
+      flex_align_main: CENTER
+      pad_row: '${(6 * (k | float)) | int}'
+    widgets:
+      - label: { id: lbl_media_bron, text: "MUZIEK", text_font: f_klein, text_color: 0xF0B23A }
+      - label: { id: lbl_media_titel, width: 100%, long_mode: DOT, text_font: f_lied, text: "Niets aan het afspelen" }
+      - label: { id: lbl_media_artiest, width: 100%, long_mode: DOT, text_font: f_klein, text_color: 0xC4C8D0, text: "" }
+# ---- Tijdlijn ----
+- obj:
+    id: muziek_tijdlijn
+    x: '${(24 * (k | float)) | int}'
+    y: '${(244 * (k | float)) | int}'
+    width: '${(432 * (k | float)) | int}'
+    height: '${(32 * (k | float)) | int}'
+    styles: leeg
+    scrollable: false
+    clickable: false
+    hidden: true
+    widgets:
+      - label: { id: lbl_muziek_nu, align: LEFT_MID, text_font: f_klein, text: "0:00" }
+      - bar:
+          id: muziek_balk
+          align: CENTER
+          width: '${(316 * (k | float)) | int}'
+          height: '${(4 * (k | float)) | int}'
+          min_value: 0
+          max_value: 1000
+          bg_color: 0xFFFFFF
+          bg_opa: 25%
+          radius: '${(2 * (k | float)) | int}'
+          indicator: { bg_color: 0xF0B23A, bg_opa: COVER, radius: '${(2 * (k | float)) | int}' }
+      - label: { id: lbl_muziek_duur, align: RIGHT_MID, text_font: f_klein, text: "0:00" }
+# ---- Knoppen ----
+- obj:
+    x: '${(24 * (k | float)) | int}'
+    y: '${(290 * (k | float)) | int}'
+    width: '${(432 * (k | float)) | int}'
+    height: '${(64 * (k | float)) | int}'
+    bg_color: 0xF0B23A
+    bg_opa: COVER
+    border_width: 0
+    radius: '${(32 * (k | float)) | int}'
+    pad_all: 0
+    scrollable: false
+    widgets:
+      - button:
+          id: knop_shuffle
+          align: LEFT_MID
+          x: '${(12 * (k | float)) | int}'
+          width: '${(64 * (k | float)) | int}'
+          height: '${(64 * (k | float)) | int}'
+          bg_opa: TRANSP
+          on_click:
+            - script.execute: muziek_shuffle_wisselen
+          widgets:
+            - label: { text: "\U000F049D", text_font: f_icoon_knop, align: CENTER, text_color: 0x17130A }
+      - button:
+          align: CENTER
+          x: '${(-92 * (k | float)) | int}'
+          width: '${(72 * (k | float)) | int}'
+          height: '${(64 * (k | float)) | int}'
+          bg_opa: TRANSP
+          on_click:
+            - script.execute: { id: media_stap, richting: -1 }
+          widgets:
+            - label: { text: "\U000F04AE", text_font: f_icoon_knop, align: CENTER, text_color: 0x17130A }
+      - button:
+          align: CENTER
+          width: '${(54 * (k | float)) | int}'
+          height: '${(54 * (k | float)) | int}'
+          radius: '${(27 * (k | float)) | int}'
+          bg_color: 0x17130A
+          on_click:
+            - script.execute: media_speelpauze
+          widgets:
+            - label: { id: lbl_media_playpause, text: "\U000F040A", text_font: f_icoon_knop, align: CENTER, text_color: 0xF0B23A }
+      - button:
+          align: CENTER
+          x: '${(92 * (k | float)) | int}'
+          width: '${(72 * (k | float)) | int}'
+          height: '${(64 * (k | float)) | int}'
+          bg_opa: TRANSP
+          on_click:
+            - script.execute: { id: media_stap, richting: 1 }
+          widgets:
+            - label: { text: "\U000F04AD", text_font: f_icoon_knop, align: CENTER, text_color: 0x17130A }
+      - button:
+          id: knop_herhalen
+          align: RIGHT_MID
+          x: '${(-12 * (k | float)) | int}'
+          width: '${(64 * (k | float)) | int}'
+          height: '${(64 * (k | float)) | int}'
+          bg_opa: TRANSP
+          on_click:
+            - script.execute: muziek_herhalen_wisselen
+          widgets:
+            - label: { id: lbl_herhalen, text: "\U000F0456", text_font: f_icoon_knop, align: CENTER, text_color: 0x17130A }
+# ---- Volume ----
+- label: { text: "\U000F057E", x: '${(26 * (k | float)) | int}', y: '${(380 * (k | float)) | int}', text_font: f_icoon_knop }
+- slider:
+    id: sl_media_volume
+    x: '${(72 * (k | float)) | int}'
+    y: '${(390 * (k | float)) | int}'
+    width: '${(372 * (k | float)) | int}'
+    height: '${(8 * (k | float)) | int}'
+    min_value: 0
+    max_value: 100
+    bg_color: 0xFFFFFF
+    bg_opa: 25%
+    indicator: { bg_color: 0xF0B23A }
+    knob: { bg_color: 0xFFFFFF, pad_all: '${(6 * (k | float)) | int}' }
+    on_release:
+      - script.execute:
+          id: media_volume_zetten
+          procent: !lambda return x;
+# ---- Zenders ----
+- obj:
+    x: '${(24 * (k | float)) | int}'
+    y: '${(420 * (k | float)) | int}'
+    width: '${(432 * (k | float)) | int}'
+    height: '${(46 * (k | float)) | int}'
+    styles: leeg
+    scrollable: false
+    layout:
+      type: GRID
+      grid_rows: [FR(1)]
+      grid_columns: [FR(1), FR(1), FR(1)]
+      pad_column: '${(8 * (k | float)) | int}'
+    widgets:
+      - !include { file: radio-pil.yaml, vars: { kolom: 0, naam: "${radio_1_naam}", url: "${radio_1_url}" } }
+      - !include { file: radio-pil.yaml, vars: { kolom: 1, naam: "${radio_2_naam}", url: "${radio_2_url}" } }
+      - !include { file: radio-pil.yaml, vars: { kolom: 2, naam: "${radio_3_naam}", url: "${radio_3_url}" } }

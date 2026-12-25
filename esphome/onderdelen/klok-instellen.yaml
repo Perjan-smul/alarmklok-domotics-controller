@@ -1,0 +1,120 @@
+# =============================================================================
+#  Basisinstellingen op het scherm zelf (vierkante schermen)
+#
+#  Lang drukken op de klok opent instel-pagina.yaml: helderheid overdag en
+#  's nachts, hoe lang het scherm helder blijft na een aanraking, de tijden van
+#  de nachtstand, de klok van de nacht en de klokkleur. Het zijn dezelfde
+#  instellingen als in Home Assistant, maar ze werken ook zonder.
+# =============================================================================
+
+esphome:
+  on_boot:
+    - priority: -105
+      then:
+        - lambda: |-
+            // Vegen op deze pagina bladert niet (paginas.yaml)
+            lv_obj_add_flag(id(pagina_instellen)->obj, LV_OBJ_FLAG_USER_4);
+            // De klokontwerpen liggen over klok_vlak heen: lang drukken doorgeven
+            lv_obj_tree_walk(id(klok_vlak), [](lv_obj_t *o, void *) {
+              if (o != id(klok_vlak))
+                lv_obj_add_flag(o, LV_OBJ_FLAG_EVENT_BUBBLE);
+              return LV_OBJ_TREE_WALK_NEXT;
+            }, nullptr);
+            lv_obj_add_event_cb(id(instel_fel)->obj, [](lv_event_t *e) {
+              const uint32_t i = lv_buttonmatrix_get_selected_button(id(instel_fel)->obj);
+              if (i >= 6)
+                return;
+              id(fel_na_aanraken).make_call().set_value(alarmklok::FEL_KEUZES[i]).perform();
+              id(instel_tonen).execute();
+            }, LV_EVENT_VALUE_CHANGED, nullptr);
+            lv_obj_add_event_cb(id(instel_nachtklok)->obj, [](lv_event_t *e) {
+              const uint32_t i = lv_buttonmatrix_get_selected_button(id(instel_nachtklok)->obj);
+              if (i >= 3)
+                return;
+              id(nachtklok).make_call().set_index(i).perform();
+              id(instel_tonen).execute();
+            }, LV_EVENT_VALUE_CHANGED, nullptr);
+            for (size_t i = 0; i < id(klokkleur).size(); i++) {
+              lv_obj_t *b = lv_obj_create(id(instel_kleuren));
+              lv_obj_remove_style_all(b);
+              lv_obj_set_size(b, (int) (38 * ${k}), (int) (38 * ${k}));
+              lv_obj_set_style_radius(b, LV_RADIUS_CIRCLE, 0);
+              lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
+              lv_obj_set_style_bg_color(b, lv_color_hex(alarmklok::klok_kleur(id(klokkleur).at(i).value_or("Wit"))), 0);
+              lv_obj_set_style_border_color(b, lv_color_hex(0x0E1118), 0);
+              lv_obj_set_style_outline_color(b, lv_color_hex(0xE8B23C), 0);
+              lv_obj_add_event_cb(b, [](lv_event_t *e) {
+                id(klokkleur).make_call().set_index((size_t) (uintptr_t) lv_event_get_user_data(e)).perform();
+                id(instel_tonen).execute();
+              }, LV_EVENT_CLICKED, (void *) (uintptr_t) i);
+            }
+
+script:
+  - id: instellen_openen
+    then:
+      - if:
+          condition:
+            # Niet midden in een veeg, en niet in de nachtstand of bij een wekker
+            lambda: return tegelui::klik_mag(nullptr) && !id(overlay_zichtbaar) && !id(gaat_af);
+          then:
+            - script.execute: instel_tonen
+            - lvgl.widget.hide: pagina_indicator
+            - lvgl.page.show:
+                id: pagina_instellen
+                animation: NONE
+
+  # Alles op de pagina bijwerken
+  - id: instel_tonen
+    then:
+      - lambda: |-
+          const int dag = (int) id(helderheid_dag).state, nacht = (int) id(helderheid_nacht).state;
+          lv_slider_set_value(id(sl_instel_dag), dag, LV_ANIM_OFF);
+          lv_slider_set_value(id(sl_instel_nacht), nacht, LV_ANIM_OFF);
+          lv_label_set_text_fmt(id(lbl_instel_dag), "%d%%", dag);
+          lv_label_set_text_fmt(id(lbl_instel_nacht), "%d%%", nacht);
+          const int fel = (int) id(fel_na_aanraken).state;
+          lv_label_set_text(id(lbl_instel_fel), fel == 0 ? "Altijd" : (std::to_string(fel) + " min").c_str());
+          auto kies = [](lv_obj_t *m, int nr) {
+            lv_buttonmatrix_clear_button_ctrl_all(m, LV_BUTTONMATRIX_CTRL_CHECKED);
+            if (nr >= 0)
+              lv_buttonmatrix_set_button_ctrl(m, nr, LV_BUTTONMATRIX_CTRL_CHECKED);
+          };
+          kies(id(instel_fel)->obj, alarmklok::fel_keuze(fel));
+          kies(id(instel_nachtklok)->obj, (int) id(nachtklok).active_index().value_or(0));
+          lv_label_set_text(id(lbl_instel_van), id(nacht_na_zonsondergang).state ? "Zon onder"
+                            : alarmklok::uur_minuut(id(nacht_vanaf).hour * 60 + id(nacht_vanaf).minute).c_str());
+          lv_label_set_text(id(lbl_instel_tot), alarmklok::uur_minuut(id(nacht_tot).hour * 60 + id(nacht_tot).minute).c_str());
+          const int kleur = (int) id(klokkleur).active_index().value_or(0);
+          for (int i = 0; i < (int) lv_obj_get_child_count(id(instel_kleuren)); i++) {
+            lv_obj_t *b = lv_obj_get_child(id(instel_kleuren), i);
+            lv_obj_set_style_border_width(b, i == kleur ? (int) (4 * ${k}) : 0, 0);
+            lv_obj_set_style_outline_width(b, i == kleur ? (int) (2 * ${k}) : 0, 0);
+          }
+
+  # Kwartier vroeger of later. "Van" zet meteen "vanaf zonsondergang" uit
+  - id: instel_nacht_tijd
+    parameters:
+      tot: bool
+      minuten: int
+    then:
+      - lambda: |-
+          auto *t = tot ? id(nacht_tot) : id(nacht_vanaf);
+          int nieuw = t->hour * 60 + t->minute;
+          if (!tot && id(nacht_na_zonsondergang).state)
+            id(nacht_na_zonsondergang).turn_off();
+          else
+            nieuw = alarmklok::klok_stap(nieuw, minuten);
+          t->make_call().set_time(nieuw / 60, nieuw % 60, 0).perform();
+      - script.execute: instel_tonen
+
+  # Het scherm even zo helder als de schuif (helderheid_regelen in kern.yaml)
+  - id: instel_voorbeeld
+    mode: restart
+    parameters:
+      procent: float
+    then:
+      - lambda: id(helderheid_voorbeeld) = procent / 100.0f;
+      - script.execute: helderheid_regelen
+      - delay: 2s
+      - lambda: id(helderheid_voorbeeld) = 0;
+      - script.execute: helderheid_regelen

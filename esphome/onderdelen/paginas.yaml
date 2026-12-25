@@ -42,6 +42,9 @@ esphome:
             static bool veeg_gebaar = false, veeg_mag = false;
             static auto veeg = [](lv_dir_t richting) {
               veeg_gebaar = true;
+              // Een losse pagina met een terugknop (kamer.yaml): niet bladeren
+              if (lv_obj_has_flag(lv_screen_active(), LV_OBJ_FLAG_USER_4))
+                return;
               ESP_LOGI("vegen", "Veeg %s op pagina %d",
                        richting == LV_DIR_TOP ? "omhoog" : richting == LV_DIR_BOTTOM ? "omlaag" :
                        richting == LV_DIR_LEFT ? "links" : richting == LV_DIR_RIGHT ? "rechts" : "?",

@@ -33,7 +33,6 @@ inline void maken(lv_obj_t *pagina) {
   lv_obj_add_flag(img, LV_OBJ_FLAG_HIDDEN);
 }
 
-// Kaarten op de pagina doorschijnend zolang de achtergrond er is
 inline void tonen(bool aan) {
   if (img == nullptr || aan == !lv_obj_has_flag(img, LV_OBJ_FLAG_HIDDEN))
     return;
@@ -41,15 +40,6 @@ inline void tonen(bool aan) {
     lv_obj_clear_flag(img, LV_OBJ_FLAG_HIDDEN);
   else
     lv_obj_add_flag(img, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_t *pagina = lv_obj_get_parent(img);
-  for (uint32_t i = 1; i < lv_obj_get_child_count(pagina); i++) {
-    lv_obj_t *o = lv_obj_get_child(pagina, i);
-    // Alleen de kaarten; een vak zonder eigen achtergrond blijft onzichtbaar
-    if (!aan)
-      lv_obj_remove_local_style_prop(o, LV_STYLE_BG_OPA, 0);
-    else if (lv_obj_get_style_bg_opa(o, LV_PART_MAIN) == LV_OPA_COVER)
-      lv_obj_set_style_bg_opa(o, LV_OPA_50, 0);
-  }
 }
 
 // Cover (RGB565) verkleinen en vervagen; false = kan niet

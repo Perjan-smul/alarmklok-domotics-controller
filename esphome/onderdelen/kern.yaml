@@ -107,6 +107,10 @@ globals:
   - id: laatste_aanraking_ms
     type: uint32_t
     initial_value: "0"
+  # Tijdens het instellen op het scherm: zo helder is het nu even (0 = gewoon)
+  - id: helderheid_voorbeeld
+    type: float
+    initial_value: "0"
   - id: huidige_helderheid
     type: float
     initial_value: "-1"
@@ -276,7 +280,7 @@ select:
           then:
             - script.execute: toon_klokontwerp
 
-  # Kleur van de klokcijfers en wijzers; ook: lang drukken op de klok
+  # Kleur van de klokcijfers en wijzers; ook te kiezen op de klok zelf
   - platform: template
     id: klokkleur
     name: Klokkleur
@@ -1727,6 +1731,8 @@ script:
           float doel;
           if (id(gaat_af))
             doel = 1.0f;
+          else if (id(helderheid_voorbeeld) > 0)
+            doel = id(helderheid_voorbeeld);
           else if (id(overlay_zichtbaar) || id(nacht_muziek))
             doel = id(helderheid_nacht).state / 100.0f;
           else

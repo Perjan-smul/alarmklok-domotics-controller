@@ -360,6 +360,43 @@ int main() {
   CONTROLEER(airco_status("cool", 22.1f) == "Koelen \u00B7 nu 22,1\u00B0");
   CONTROLEER(airco_status("", 21.0f) == "nu 21,0\u00B0" && airco_status("off", NAN) == "Uit");
 
+  // Aircopagina
+  {
+    const auto s = lijst("[<HVACMode.OFF: 'off'>, <HVACMode.COOL: 'cool'>, <HVACMode.AUTO: 'auto'>]");
+    CONTROLEER(s.size() == 3 && s[0] == "off" && s[2] == "auto");
+    CONTROLEER(lijst("['Auto', '1']").size() == 2 && lijst("None").empty() && lijst("['half").empty());
+    CONTROLEER(airco_heeft(2, s) && !airco_heeft(3, s) && airco_heeft(1, s) && airco_heeft(3, {}));
+    CONTROLEER(airco_stand_ha(1, s) == "auto" && airco_stand_ha(1, {}) == "heat_cool" && airco_stand_ha(2, s) == "cool");
+  }
+  CONTROLEER(airco_stap(21.5f, 1, 0.5f, 10, 32) == 22 && airco_stap(32, 1, 0.5f, 10, 32) == 32);
+  CONTROLEER(airco_stap(10, -1, 1, 10, 32) == 10 && airco_stap(20, 1, 0, 10, 32) == 20.5f);
+  CONTROLEER(airco_optie("Silence") == "Stil" && airco_optie("boost") == "Turbo" && airco_optie("extra_hard") == "Extra hard");
+  CONTROLEER(graden(21.5f) == "21,5\u00B0" && graden(NAN) == "--" && kleine_letter("Auto") == "auto");
+  CONTROLEER(gordijn_stand(60) == "Open 60%" && gordijn_stand(0) == "Dicht" && gordijn_stand(100) == "Open");
+
+  // Instellen op het scherm
+  CONTROLEER(fel_keuze(30) == 3 && fel_keuze(0) == 5 && fel_keuze(7) == -1);
+  CONTROLEER(klok_stap(1350, 15) == 1365 && klok_stap(1430, 15) == 0 && klok_stap(0, -15) == 1425 && klok_stap(422, -15) == 420);
+  CONTROLEER(uur_minuut(1350) == "22:30" && uur_minuut(5) == "00:05");
+
+  // Tijdlijn van de muziek
+  CONTROLEER(iso_tijd("2026-12-25 09:00:00.123456+00:00") == 1798189200);
+  CONTROLEER(iso_tijd("2026-12-25T10:00:00+01:00") == 1798189200 && iso_tijd("None") == 0 && iso_tijd("1970-01-01 00:00:09") == 9);
+  CONTROLEER(minuten(105) == "1:45" && minuten(3723) == "1:02:03" && minuten(-4) == "0:00");
+  {
+    Tijdlijn t;
+    t.duur = 240;
+    t.positie = 10;
+    t.sinds = 1000;
+    CONTROLEER(t.nu(1030, true) == 40 && t.nu(1050, false) == 40);  // pauze: blijft staan
+    t.positie = 42;
+    t.sinds = 1032;
+    CONTROLEER(t.nu(1090, false) == 42 && t.nu(1040, true) == 50 && t.nu(9999, true) == 240);
+    t.positie = 0;  // volgend nummer
+    t.sinds = 10000;
+    CONTROLEER(t.nu(10001, true) == 1);
+  }
+
   if (fouten == 0)
     std::printf("Alle tests geslaagd\n");
   return fouten == 0 ? 0 : 1;

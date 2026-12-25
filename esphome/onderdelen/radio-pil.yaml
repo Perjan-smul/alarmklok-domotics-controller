@@ -1,0 +1,29 @@
+# Doorschijnende knop die een radiozender afspeelt, voor de muziekpagina van de
+# vierkante schermen (de 7" gebruikt radio-knop.yaml).
+button:
+  grid_cell_row_pos: 0
+  grid_cell_column_pos: ${kolom}
+  grid_cell_x_align: STRETCH
+  grid_cell_y_align: STRETCH
+  bg_color: 0xFFFFFF
+  bg_opa: 10%
+  border_width: '${(1 * (k | float) + 0.5) | int}'
+  border_color: 0xFFFFFF
+  border_opa: 20%
+  radius: '${(23 * (k | float)) | int}'
+  pad_all: 0
+  on_click:
+    - script.execute:
+        id: media_radio
+        nr: ${kolom}
+        url: !lambda return alarmklok::radio_adres(${kolom}, "${url}");
+  widgets:
+    - label:
+        id: lbl_radio_${kolom}
+        align: CENTER
+        width: '${(126 * (k | float)) | int}'
+        height: '${(23 * (k | float)) | int}'
+        long_mode: DOT
+        text_align: CENTER
+        text_font: f_naam
+        text: "${naam}"

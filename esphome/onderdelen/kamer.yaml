@@ -1,0 +1,260 @@
+# =============================================================================
+#  Airco en lampen op de kamerpagina, en de aircopagina (vierkante schermen)
+#
+#  De aircopagina toont wat de airco (Thermostaat in Home Assistant) zelf
+#  aanbiedt: standen, ventilator, luchtrichting en extra's zoals Eco en Turbo
+#  (fan_modes, swing_modes en preset_modes). Wat hij niet kent, staat er niet.
+#
+#  Kaarten op de kamerpagina: vak-kamer.yaml. De aircopagina: airco-pagina.yaml.
+# =============================================================================
+
+substitutions:
+  kamer_naam: Slaapkamer
+
+packages:
+  kamer_lamp_1: !include { file: kamer-lamp.yaml, vars: { nr: 1 } }
+  kamer_lamp_2: !include { file: kamer-lamp.yaml, vars: { nr: 2 } }
+
+globals:
+  - id: airco_standen
+    type: std::vector<std::string>
+  - id: airco_min
+    type: float
+    initial_value: "10"
+  - id: airco_max
+    type: float
+    initial_value: "32"
+  - id: airco_stap
+    type: float
+    initial_value: "0.5"
+
+image:
+  - platform: file
+    file: ../afbeeldingen/kamer/airco.png
+    id: img_airco
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(130 * (k | float)) | int}x${(57 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/kamer/airco.png
+    id: img_airco_groot
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(186 * (k | float)) | int}x${(81 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/kamer/lamp.svg
+    id: img_lamp
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(72 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/kamer/gordijn.svg
+    id: img_gordijn
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(58 * (k | float)) | int}x${(53 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/kamer/lichtbol.svg
+    id: img_lichtbol
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(37 * (k | float)) | int}x${(53 * (k | float)) | int}'
+
+esphome:
+  includes:
+    - ../airco_ui.h
+  on_boot:
+    - priority: -105
+      then:
+        - lambda: |-
+            // Vegen op deze pagina bladert niet (paginas.yaml)
+            lv_obj_add_flag(id(pagina_airco)->obj, LV_OBJ_FLAG_USER_4);
+            aircoui::kies = [](int soort, const std::string &waarde) { id(airco_keuze).execute(soort, waarde); };
+            aircoui::koppelen(0, id(airco_rij_0), id(airco_keuze_0)->obj);
+            aircoui::koppelen(1, id(airco_rij_1), id(airco_keuze_1)->obj);
+            aircoui::koppelen(2, id(airco_rij_2), id(airco_keuze_2)->obj);
+
+sensor:
+  - id: !extend klimaat_doel
+    on_value:
+      - lambda: |-
+          const std::string t = alarmklok::graden(x);
+          lv_label_set_text(id(lbl_klimaat_doel), t.c_str());
+          lv_label_set_text(id(lbl_airco_doel), t.c_str());
+
+script:
+  # Een veeg naar een andere pagina die op een knop begint, telt niet als tik
+  # (tegelui::klik_mag)
+  - id: airco_openen
+    then:
+      - if:
+          condition:
+            lambda: return tegelui::klik_mag(nullptr);
+          then:
+            - lvgl.page.show:
+                id: pagina_airco
+                animation: NONE
+
+  - id: gordijn_doe
+    parameters:
+      actie: string
+    then:
+      - if:
+          condition:
+            lambda: return tegelui::klik_mag(nullptr);
+          then:
+            - homeassistant.action:
+                action: !lambda return actie;
+                data:
+                  entity_id: !lambda return id(cfg_rolluik).state;
+
+  # Temperatuur een stap warmer (1) of kouder (-1). Staat meteen op het scherm;
+  # naar Home Assistant pas na het laatste tikje
+  - id: airco_temp
+    mode: queued
+    max_runs: 5
+    parameters:
+      richting: int
+    then:
+      - lambda: |-
+          if (!tegelui::klik_mag(nullptr))
+            return;
+          const float nu = id(klimaat_doel).state;
+          if (std::isnan(nu)) {
+            ESP_LOGW("klimaat", "Thermostaat %s geeft geen doeltemperatuur "
+                     "(attribuut 'temperature'): klopt de entiteit?", id(cfg_thermostaat).state.c_str());
+            return;
+          }
+          id(klimaat_doel).publish_state(alarmklok::airco_stap(nu, richting, id(airco_stap), id(airco_min), id(airco_max)));
+          id(airco_temp_sturen).execute();
+
+  - id: airco_temp_sturen
+    mode: restart
+    then:
+      - delay: 700ms
+      - homeassistant.action:
+          action: climate.set_temperature
+          data:
+            entity_id: !lambda return id(cfg_thermostaat).state;
+            temperature: !lambda |-
+              char buf[8];
+              snprintf(buf, sizeof(buf), "%.1f", id(klimaat_doel).state);
+              return std::string(buf);
+
+  # Stand kiezen: nr in alarmklok::AIRCO_STANDEN
+  - id: airco_stand
+    parameters:
+      nr: int
+    then:
+      - homeassistant.action:
+          action: climate.set_hvac_mode
+          data:
+            entity_id: !lambda return id(cfg_thermostaat).state;
+            hvac_mode: !lambda return alarmklok::airco_stand_ha(nr, id(airco_standen));
+
+  # Keuze op de aircopagina: 0 = ventilator, 1 = luchtrichting, 2 = extra
+  - id: airco_keuze
+    mode: queued
+    max_runs: 3
+    parameters:
+      soort: int
+      waarde: string
+    then:
+      - if:
+          condition:
+            lambda: return soort == 0;
+          then:
+            - homeassistant.action:
+                action: climate.set_fan_mode
+                data:
+                  entity_id: !lambda return id(cfg_thermostaat).state;
+                  fan_mode: !lambda return waarde;
+      - if:
+          condition:
+            lambda: return soort == 1;
+          then:
+            - homeassistant.action:
+                action: climate.set_swing_mode
+                data:
+                  entity_id: !lambda return id(cfg_thermostaat).state;
+                  swing_mode: !lambda return waarde;
+      - if:
+          condition:
+            lambda: return soort == 2;
+          then:
+            - homeassistant.action:
+                action: climate.set_preset_mode
+                data:
+                  entity_id: !lambda return id(cfg_thermostaat).state;
+                  preset_mode: !lambda return waarde;
+
+  # Knop van de stand okergeel; standen die de airco niet heeft weg
+  - id: klimaat_modus_tonen
+    then:
+      - lambda: |-
+          const int actief = alarmklok::airco_index(id(klimaat_modus).state);
+          lv_obj_t *knoppen[6] = {id(knop_airco_0), id(knop_airco_1), id(knop_airco_2),
+                                  id(knop_airco_3), id(knop_airco_4), id(knop_airco_5)};
+          for (int i = 0; i < 6; i++) {
+            if (i == actief)
+              lv_obj_add_state(knoppen[i], LV_STATE_CHECKED);
+            else
+              lv_obj_clear_state(knoppen[i], LV_STATE_CHECKED);
+            // Icoon en naam donker op de okergele knop
+            for (int j = 0; j < 2; j++)
+              lv_obj_set_style_text_color(lv_obj_get_child(knoppen[i], j), lv_color_hex(i == actief ? 0x1E1E22 : 0xF0F2F6), 0);
+            if (alarmklok::airco_heeft(i, id(airco_standen)))
+              lv_obj_clear_flag(knoppen[i], LV_OBJ_FLAG_HIDDEN);
+            else
+              lv_obj_add_flag(knoppen[i], LV_OBJ_FLAG_HIDDEN);
+          }
+
+  # Op de kamerpagina "Koelen · ventilator auto", op de aircopagina ook "nu 22,1°"
+  - id: !extend klimaat_status_tonen
+    then:
+      - lambda: |-
+          lv_label_set_text(id(lbl_airco_status), lv_label_get_text(id(lbl_klimaat_huidig)));
+          const std::string &stand = id(klimaat_modus).state;
+          const int nr = alarmklok::airco_index(stand);
+          if (nr > 0 && !aircoui::gekozen(0).empty())
+            lv_label_set_text(id(lbl_klimaat_huidig),
+                              (std::string(alarmklok::airco_naam(stand)) + " \u00B7 ventilator " +
+                               alarmklok::kleine_letter(alarmklok::airco_optie(aircoui::gekozen(0)))).c_str());
+          else if (nr >= 0)
+            lv_label_set_text(id(lbl_klimaat_huidig), alarmklok::airco_naam(stand));
+          const float nu = id(klimaat_huidig).state;
+          lv_label_set_text(id(lbl_kamer_temp), std::isnan(nu) ? "" : (alarmklok::graden(nu) + " binnen").c_str());
+
+  - id: !extend bediening_volgen
+    then:
+      - lambda: |-
+          const std::string airco = id(cfg_thermostaat).state;
+          if (airco.empty())
+            return;
+          auto volg = [&](const char *attr, std::function<void(const std::string &)> doe) {
+            api::global_api_server->subscribe_home_assistant_state(
+                airco, optional<std::string>(attr), std::function<void(StringRef)>([doe](StringRef w) { doe(w.str()); }));
+          };
+          volg("hvac_modes", [](const std::string &w) {
+            id(airco_standen) = alarmklok::lijst(w);
+            id(klimaat_modus_tonen).execute();
+          });
+          auto getal = [&](const char *attr, float *doel) {
+            volg(attr, [doel](const std::string &w) {
+              const float x = std::strtof(w.c_str(), nullptr);
+              if (x > 0)
+                *doel = x;
+            });
+          };
+          getal("min_temp", &id(airco_min));
+          getal("max_temp", &id(airco_max));
+          getal("target_temp_step", &id(airco_stap));
+          static const char *const LIJST[3] = {"fan_modes", "swing_modes", "preset_modes"};
+          static const char *const NU[3] = {"fan_mode", "swing_mode", "preset_mode"};
+          for (int i = 0; i < 3; i++) {
+            volg(LIJST[i], [i](const std::string &w) { aircoui::opties(i, alarmklok::lijst(w)); });
+            volg(NU[i], [i](const std::string &w) {
+              aircoui::nu(i, w);
+              id(klimaat_status_tonen).execute();
+            });
+          }

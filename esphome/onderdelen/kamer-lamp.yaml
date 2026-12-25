@@ -1,0 +1,55 @@
+# Lamp op de kamerpagina (vak-kamer.yaml): volgt tegel ${nr} van Verlichting.
+# Var: nr.
+script:
+  - id: !extend tegel_licht_${nr}_status_tonen
+    then:
+      - lambda: |-
+          const std::string entiteit = id(tegel_licht_${nr}_entiteit).state;
+          const std::string dom = alarmklok::domein(entiteit);
+          const std::string &status = id(tegel_licht_${nr}_status);
+          const bool schakelaar = id(tegel_licht_${nr}_schakelaar);
+          const bool dimbaar = schakelaar && alarmklok::waarde_attribuut(dom)[0] != '\0';
+          const bool aan = schakelaar && alarmklok::status_aan(status);
+          const int procent = aan ? id(tegel_licht_${nr}_procent) : 0;
+          auto zet = [](lv_obj_t *o, lv_state_t stand, bool aan) {
+            if (aan)
+              lv_obj_add_state(o, stand);
+            else
+              lv_obj_clear_state(o, stand);
+          };
+          auto toon = [](lv_obj_t *o, bool aan) {
+            if (aan)
+              lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
+            else
+              lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+          };
+          toon(id(kamer_lamp_${nr}), !entiteit.empty());
+          zet(id(kamer_lamp_${nr}), LV_STATE_CHECKED, aan);
+          zet(id(kamer_lamp_${nr}_aan), LV_STATE_CHECKED, aan);
+          toon(id(kamer_lamp_${nr}_aan), schakelaar);
+          toon(id(kamer_lamp_${nr}_schuif), dimbaar);
+          if (!lv_slider_is_dragged(id(kamer_lamp_${nr}_schuif)))
+            lv_slider_set_value(id(kamer_lamp_${nr}_schuif), procent < 0 ? 0 : procent, LV_ANIM_OFF);
+          lv_label_set_text(id(kamer_lamp_${nr}_naam), id(tegel_licht_${nr}_naam).state.c_str());
+          lv_label_set_text(id(kamer_lamp_${nr}_status),
+                            alarmklok::tegel_status(dom, status, procent, schakelaar).c_str());
+
+  - id: kamer_lamp_${nr}_schakelen
+    then:
+      - if:
+          condition:
+            lambda: return tegelui::klik_mag(nullptr);
+          then:
+            - homeassistant.action:
+                action: !lambda 'return std::string(id(tegel_licht_${nr}_schakelaar) ? "homeassistant.toggle" : "homeassistant.turn_on");'
+                data:
+                  entity_id: !lambda return id(tegel_licht_${nr}_entiteit).state;
+
+  - id: kamer_lamp_${nr}_dimmen
+    parameters:
+      procent: int
+    then:
+      - script.execute:
+          id: tegel_dimmen
+          entiteit: !lambda return id(tegel_licht_${nr}_entiteit).state;
+          procent: !lambda return procent;

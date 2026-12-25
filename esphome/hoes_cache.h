@@ -13,7 +13,7 @@
 
 namespace hoescache {
 
-constexpr size_t AANTAL = 100;  // 144x144 punten: ruim 40 kB per cover
+constexpr size_t AANTAL = 60;  // 300x300 punten: 180 kB per cover
 
 // Naam van een cover. Bij een album telt alleen de eerste artiest: gasten
 // verschillen per nummer. Zonder album: artiest en titel. "" = niet te bewaren

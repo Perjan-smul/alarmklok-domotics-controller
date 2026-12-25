@@ -16,6 +16,11 @@ substitutions:
   liggend: "false"
   dimmer_basis: "64"
 
+packages:
+  kamer: !include kamer.yaml
+  muziek_extra: !include muziek-extra.yaml
+  klok_instellen: !include klok-instellen.yaml
+
 # letter_bpp (hardwarebestand): 1 = harde randen, 4 = zachte (kost meer flash)
 font:
   # Klokcijfers: Urbanist (modern, rond en smal)
@@ -60,6 +65,19 @@ font:
     bpp: ${letter_bpp | int}
     glyphsets: [GF_Latin_Core]
     ignore_missing_glyphs: true
+  # Titel van het nummer, en de naam van de kamer
+  - file: "gfonts://Inter@600"
+    id: f_lied
+    size: '${(27 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
+    glyphsets: [GF_Latin_Core]
+    ignore_missing_glyphs: true
+  # Temperatuur van de airco
+  - file: "gfonts://Inter@600"
+    id: f_temp
+    size: '${(32 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
+    glyphs: "0123456789,-°"
   # Material Design Icons; zelfde lijst als in scherm.yaml
   - file: &mdi
       type: web
@@ -265,6 +283,25 @@ font:
     size: '${(26 * (k | float)) | int}'
     bpp: ${letter_bpp | int}
     glyphs: *tegel_iconen
+  # Knoppen op de kamer-, airco- en muziekpagina
+  - file: *mdi
+    id: f_icoon_knop
+    size: '${(28 * (k | float)) | int}'
+    bpp: ${letter_bpp | int}
+    glyphs:
+      - "\U000F0374"  # minus
+      - "\U000F0415"  # plus
+      - "\U000F1846"  # curtains
+      - "\U000F1847"  # curtains-closed
+      - "\U000F04DB"  # stop
+      - "\U000F040A"  # play
+      - "\U000F03E4"  # pause
+      - "\U000F04AE"  # skip-previous
+      - "\U000F04AD"  # skip-next
+      - "\U000F049D"  # shuffle-variant
+      - "\U000F0456"  # repeat
+      - "\U000F0458"  # repeat-once
+      - "\U000F057E"  # volume-high
   # Kleiner icoon voor de tegels op een vierkant scherm
   - file: *mdi
     id: f_icoon_klein
@@ -561,11 +598,9 @@ lvgl:
                       width: 100%
                       height: 100%
                       styles: leeg
-                      # Lang drukken: volgende klokkleur (zoals StandBy)
+                      # Lang drukken: basisinstellingen (klok-instellen.yaml)
                       on_long_press:
-                        - select.next:
-                            id: klokkleur
-                            cycle: true
+                        - script.execute: instellen_openen
                       widgets:
                         # ---- 1. Digitaal: lcd-wekker
                         - !include { file: klok-lcd.yaml, vars: { s: '${k}', onder: '${(40 * (k | float)) | int}' } }
@@ -772,301 +807,13 @@ lvgl:
                                   text: "Uit"
 
               # ===============================================================
-              #  Klimaat & rolluik: thermostaatkaart en rolluikkaart
+              #  Kamer: lampen, gordijn en airco (pagina "Klimaat")
               # ===============================================================
               - id: vak_klimaat
                 row: 0
                 column: 2
                 dir: HOR
-                widgets:
-                  - label: { text: "Klimaat", x: '${(18 * (k | float)) | int}', y: '${(14 * (k | float)) | int}', styles: titel }
-                  # ---- Airco (bv. Daikin Perfera): stand, temperatuur en standknoppen ----
-                  - obj:
-                      x: '${(12 * (k | float)) | int}'
-                      y: '${(50 * (k | float)) | int}'
-                      width: '${(440 * (k | float)) | int}'
-                      height: '${(262 * (k | float)) | int}'
-                      styles: kaart
-                      pad_all: 0
-                      scrollable: false
-                      widgets:
-                        - obj:
-                            id: klimaat_chip
-                            x: '${(12 * (k | float)) | int}'
-                            y: '${(12 * (k | float)) | int}'
-                            width: '${(46 * (k | float)) | int}'
-                            height: '${(46 * (k | float)) | int}'
-                            bg_color: 0x3E4350
-                            border_width: 0
-                            radius: '${(15 * (k | float)) | int}'
-                            pad_all: 0
-                            scrollable: false
-                            widgets:
-                              - label: { id: lbl_klimaat_icoon, text: "\U000F0393", text_font: f_icoon_tegel, align: CENTER, text_color: 0xA8AEBA }
-                        - label: { text: "Airco", x: '${(72 * (k | float)) | int}', y: '${(14 * (k | float)) | int}', text_font: f_naam }
-                        - label:
-                            id: lbl_klimaat_huidig
-                            x: '${(72 * (k | float)) | int}'
-                            y: '${(38 * (k | float)) | int}'
-                            width: '${(350 * (k | float)) | int}'
-                            long_mode: DOT
-                            text_font: f_klein
-                            text_color: 0xE8B23C
-                            text: ""
-                        - label:
-                            id: lbl_klimaat_doel
-                            align: CENTER
-                            y: '${(-6 * (k | float)) | int}'
-                            text_font: f_klok_mid
-                            text: "--"
-                        - button:
-                            align: LEFT_MID
-                            x: '${(16 * (k | float)) | int}'
-                            y: '${(-6 * (k | float)) | int}'
-                            width: '${(64 * (k | float)) | int}'
-                            height: '${(64 * (k | float)) | int}'
-                            radius: '${(20 * (k | float)) | int}'
-                            on_click:
-                              - homeassistant.action:
-                                  action: climate.set_temperature
-                                  data:
-                                    entity_id: !lambda return id(cfg_thermostaat).state;
-                                    temperature: !lambda |-
-                                      if (std::isnan(id(klimaat_doel).state))
-                                        ESP_LOGW("klimaat", "Thermostaat %s geeft geen doeltemperatuur "
-                                                 "(attribuut 'temperature'): klopt de entiteit?", id(cfg_thermostaat).state.c_str());
-                                      char buf[8];
-                                      snprintf(buf, sizeof(buf), "%.1f", id(klimaat_doel).state - 0.5f);
-                                      return std::string(buf);
-                            widgets:
-                              - label: { text: "\U000F0374", text_font: f_icoon, align: CENTER }
-                        - button:
-                            align: RIGHT_MID
-                            x: '${(-16 * (k | float)) | int}'
-                            y: '${(-6 * (k | float)) | int}'
-                            width: '${(64 * (k | float)) | int}'
-                            height: '${(64 * (k | float)) | int}'
-                            radius: '${(20 * (k | float)) | int}'
-                            on_click:
-                              - homeassistant.action:
-                                  action: climate.set_temperature
-                                  data:
-                                    entity_id: !lambda return id(cfg_thermostaat).state;
-                                    temperature: !lambda |-
-                                      if (std::isnan(id(klimaat_doel).state))
-                                        ESP_LOGW("klimaat", "Thermostaat %s geeft geen doeltemperatuur "
-                                                 "(attribuut 'temperature'): klopt de entiteit?", id(cfg_thermostaat).state.c_str());
-                                      char buf[8];
-                                      snprintf(buf, sizeof(buf), "%.1f", id(klimaat_doel).state + 0.5f);
-                                      return std::string(buf);
-                            widgets:
-                              - label: { text: "\U000F0415", text_font: f_icoon, align: CENTER }
-                        # Standen: Uit, Automatisch, Koelen, Verwarmen, Drogen, Ventileren
-                        - obj:
-                            align: BOTTOM_MID
-                            y: '${(-12 * (k | float)) | int}'
-                            width: '${(416 * (k | float)) | int}'
-                            height: '${(52 * (k | float)) | int}'
-                            styles: leeg
-                            scrollable: false
-                            layout:
-                              type: FLEX
-                              flex_flow: ROW
-                              flex_align_main: SPACE_BETWEEN
-                            widgets:
-                              - button:
-                                  id: knop_airco_0
-                                  width: '${(66 * (k | float)) | int}'
-                                  height: '${(52 * (k | float)) | int}'
-                                  radius: '${(16 * (k | float)) | int}'
-                                  on_click:
-                                    - homeassistant.action:
-                                        action: climate.set_hvac_mode
-                                        data:
-                                          entity_id: !lambda return id(cfg_thermostaat).state;
-                                          hvac_mode: "off"
-                                  widgets:
-                                    - label: { text: "\U000F0425", text_font: f_icoon_tegel, align: CENTER }
-                              - button:
-                                  id: knop_airco_1
-                                  width: '${(66 * (k | float)) | int}'
-                                  height: '${(52 * (k | float)) | int}'
-                                  radius: '${(16 * (k | float)) | int}'
-                                  on_click:
-                                    - homeassistant.action:
-                                        action: climate.set_hvac_mode
-                                        data:
-                                          entity_id: !lambda return id(cfg_thermostaat).state;
-                                          hvac_mode: "heat_cool"
-                                  widgets:
-                                    - label: { text: "\U000F1B17", text_font: f_icoon_tegel, align: CENTER }
-                              - button:
-                                  id: knop_airco_2
-                                  width: '${(66 * (k | float)) | int}'
-                                  height: '${(52 * (k | float)) | int}'
-                                  radius: '${(16 * (k | float)) | int}'
-                                  on_click:
-                                    - homeassistant.action:
-                                        action: climate.set_hvac_mode
-                                        data:
-                                          entity_id: !lambda return id(cfg_thermostaat).state;
-                                          hvac_mode: "cool"
-                                  widgets:
-                                    - label: { text: "\U000F0717", text_font: f_icoon_tegel, align: CENTER }
-                              - button:
-                                  id: knop_airco_3
-                                  width: '${(66 * (k | float)) | int}'
-                                  height: '${(52 * (k | float)) | int}'
-                                  radius: '${(16 * (k | float)) | int}'
-                                  on_click:
-                                    - homeassistant.action:
-                                        action: climate.set_hvac_mode
-                                        data:
-                                          entity_id: !lambda return id(cfg_thermostaat).state;
-                                          hvac_mode: "heat"
-                                  widgets:
-                                    - label: { text: "\U000F0238", text_font: f_icoon_tegel, align: CENTER }
-                              - button:
-                                  id: knop_airco_4
-                                  width: '${(66 * (k | float)) | int}'
-                                  height: '${(52 * (k | float)) | int}'
-                                  radius: '${(16 * (k | float)) | int}'
-                                  on_click:
-                                    - homeassistant.action:
-                                        action: climate.set_hvac_mode
-                                        data:
-                                          entity_id: !lambda return id(cfg_thermostaat).state;
-                                          hvac_mode: "dry"
-                                  widgets:
-                                    - label: { text: "\U000F058E", text_font: f_icoon_tegel, align: CENTER }
-                              - button:
-                                  id: knop_airco_5
-                                  width: '${(66 * (k | float)) | int}'
-                                  height: '${(52 * (k | float)) | int}'
-                                  radius: '${(16 * (k | float)) | int}'
-                                  on_click:
-                                    - homeassistant.action:
-                                        action: climate.set_hvac_mode
-                                        data:
-                                          entity_id: !lambda return id(cfg_thermostaat).state;
-                                          hvac_mode: "fan_only"
-                                  widgets:
-                                    - label: { text: "\U000F0210", text_font: f_icoon_tegel, align: CENTER }
-                  # ---- Gordijn: stand, batterij en een dunne schuif; knoppen eronder ----
-                  - obj:
-                      x: '${(12 * (k | float)) | int}'
-                      y: '${(324 * (k | float)) | int}'
-                      width: '${(440 * (k | float)) | int}'
-                      height: '${(78 * (k | float)) | int}'
-                      styles: kaart
-                      pad_all: 0
-                      scrollable: false
-                      widgets:
-                        - obj:
-                            x: '${(12 * (k | float)) | int}'
-                            y: '${(16 * (k | float)) | int}'
-                            width: '${(46 * (k | float)) | int}'
-                            height: '${(46 * (k | float)) | int}'
-                            bg_color: 0x3E4350
-                            border_width: 0
-                            radius: '${(15 * (k | float)) | int}'
-                            pad_all: 0
-                            clickable: false
-                            scrollable: false
-                            widgets:
-                              - label: { text: "\U000F1846", text_font: f_icoon_tegel, align: CENTER, text_color: 0x8B6EE6 }
-                        - label: { text: "Gordijn", x: '${(72 * (k | float)) | int}', y: '${(14 * (k | float)) | int}', text_font: f_naam, clickable: false }
-                        - label:
-                            id: lbl_rolluik
-                            x: '${(72 * (k | float)) | int}'
-                            y: '${(38 * (k | float)) | int}'
-                            clickable: false
-                            text_font: f_klein
-                            text_color: 0xA8AEBA
-                            text: "--"
-                        # Batterij van het gordijn (ha-bediening.yaml)
-                        - obj:
-                            id: rolluik_batterij_rij
-                            align: TOP_RIGHT
-                            x: '${(-14 * (k | float)) | int}'
-                            y: '${(14 * (k | float)) | int}'
-                            width: SIZE_CONTENT
-                            height: SIZE_CONTENT
-                            styles: leeg
-                            clickable: false
-                            hidden: true
-                            layout:
-                              type: FLEX
-                              flex_flow: ROW
-                              flex_align_cross: CENTER
-                              pad_column: '${(4 * (k | float) + 0.5) | int}'
-                            widgets:
-                              - label: { id: lbl_rolluik_batterij_icoon, text: "\U000F0079", text_font: f_batterij, clickable: false }
-                              - label: { id: lbl_rolluik_batterij, text: "", text_font: f_klein, clickable: false }
-                        # Stand van het gordijn; slepen zet hem op een andere stand
-                        - slider:
-                            id: sl_rolluik
-                            align: BOTTOM_RIGHT
-                            x: '${(-16 * (k | float)) | int}'
-                            y: '${(-12 * (k | float)) | int}'
-                            width: '${(150 * (k | float)) | int}'
-                            height: '${(8 * (k | float)) | int}'
-                            min_value: 0
-                            max_value: 100
-                            knob:
-                              bg_opa: TRANSP
-                              pad_all: '${(10 * (k | float)) | int}'
-                            on_release:
-                              - homeassistant.action:
-                                  action: cover.set_cover_position
-                                  data:
-                                    entity_id: !lambda return id(cfg_rolluik).state;
-                                    position: !lambda return std::to_string((int) x);
-                  - obj:
-                      x: '${(12 * (k | float)) | int}'
-                      y: '${(414 * (k | float)) | int}'
-                      width: '${(440 * (k | float)) | int}'
-                      height: '${(56 * (k | float)) | int}'
-                      styles: leeg
-                      scrollable: false
-                      layout:
-                        type: FLEX
-                        flex_flow: ROW
-                        flex_align_main: SPACE_BETWEEN
-                      widgets:
-                        - button:
-                            width: '${(140 * (k | float)) | int}'
-                            height: '${(56 * (k | float)) | int}'
-                            styles: tegel_stijl
-                            on_click:
-                              - homeassistant.action:
-                                  action: cover.open_cover
-                                  data:
-                                    entity_id: !lambda return id(cfg_rolluik).state;
-                            widgets:
-                              - label: { text: "Open", text_font: f_naam, align: CENTER }
-                        - button:
-                            width: '${(140 * (k | float)) | int}'
-                            height: '${(56 * (k | float)) | int}'
-                            styles: tegel_stijl
-                            on_click:
-                              - homeassistant.action:
-                                  action: cover.stop_cover
-                                  data:
-                                    entity_id: !lambda return id(cfg_rolluik).state;
-                            widgets:
-                              - label: { text: "Stop", text_font: f_naam, align: CENTER }
-                        - button:
-                            width: '${(140 * (k | float)) | int}'
-                            height: '${(56 * (k | float)) | int}'
-                            styles: tegel_stijl
-                            on_click:
-                              - homeassistant.action:
-                                  action: cover.close_cover
-                                  data:
-                                    entity_id: !lambda return id(cfg_rolluik).state;
-                            widgets:
-                              - label: { text: "Dicht", text_font: f_naam, align: CENTER }
+                widgets: !include vak-kamer.yaml
 
               # ===============================================================
               #  Muziek
@@ -1075,103 +822,7 @@ lvgl:
                 row: 0
                 column: 3
                 dir: HOR
-                widgets:
-                  - label: { text: "Muziek", x: '${(18 * (k | float)) | int}', y: '${(14 * (k | float)) | int}', styles: titel }
-                  - obj:
-                      x: '${(12 * (k | float)) | int}'
-                      y: '${(44 * (k | float)) | int}'
-                      width: '${(456 * (k | float)) | int}'
-                      height: '${(250 * (k | float)) | int}'
-                      styles: kaart
-                      widgets:
-                        - obj:
-                            id: media_hoes_vak
-                            x: 0
-                            y: 0
-                            width: '${(96 * (k | float)) | int}'
-                            height: '${(96 * (k | float)) | int}'
-                            bg_color: 0xE8B23C
-                            border_width: 0
-                            radius: '${(22 * (k | float)) | int}'
-                            widgets:
-                              - label: { text: "\U000F075A", text_font: f_icoon, align: CENTER, text_color: 0x1E1E22 }
-                        - label:
-                            id: lbl_media_titel
-                            x: '${(112 * (k | float)) | int}'
-                            y: '${(10 * (k | float)) | int}'
-                            width: '${(300 * (k | float)) | int}'
-                            long_mode: DOT
-                            text_font: f_midden
-                            text: "Niets aan het afspelen"
-                        - label:
-                            id: lbl_media_artiest
-                            x: '${(112 * (k | float)) | int}'
-                            y: '${(48 * (k | float)) | int}'
-                            width: '${(300 * (k | float)) | int}'
-                            long_mode: DOT
-                            text_color: 0xB0B6C0
-                            text: ""
-                        - button:
-                            x: 0
-                            y: '${(112 * (k | float)) | int}'
-                            width: '${(100 * (k | float)) | int}'
-                            height: '${(64 * (k | float)) | int}'
-                            on_click:
-                              - script.execute:
-                                  id: media_stap
-                                  richting: -1
-                            widgets:
-                              - label: { text: "\U000F04AE", text_font: f_icoon, align: CENTER }
-                        - button:
-                            x: '${(114 * (k | float)) | int}'
-                            y: '${(112 * (k | float)) | int}'
-                            width: '${(100 * (k | float)) | int}'
-                            height: '${(64 * (k | float)) | int}'
-                            bg_color: 0xE8B23C
-                            text_color: 0x000000
-                            on_click:
-                              - script.execute: media_speelpauze
-                            widgets:
-                              - label: { id: lbl_media_playpause, text: "\U000F040A", text_font: f_icoon, align: CENTER }
-                        - button:
-                            x: '${(228 * (k | float)) | int}'
-                            y: '${(112 * (k | float)) | int}'
-                            width: '${(100 * (k | float)) | int}'
-                            height: '${(64 * (k | float)) | int}'
-                            on_click:
-                              - script.execute:
-                                  id: media_stap
-                                  richting: 1
-                            widgets:
-                              - label: { text: "\U000F04AD", text_font: f_icoon, align: CENTER }
-                        - slider:
-                            id: sl_media_volume
-                            x: '${(6 * (k | float)) | int}'
-                            y: '${(196 * (k | float)) | int}'
-                            width: '${(412 * (k | float)) | int}'
-                            height: '${(22 * (k | float)) | int}'
-                            min_value: 0
-                            max_value: 100
-                            on_release:
-                              - script.execute:
-                                  id: media_volume_zetten
-                                  procent: !lambda return x;
-                  - label: { text: "Radio", x: '${(20 * (k | float)) | int}', y: '${(304 * (k | float)) | int}', styles: titel }
-                  - obj:
-                      x: '${(12 * (k | float)) | int}'
-                      y: '${(336 * (k | float)) | int}'
-                      width: '${(456 * (k | float)) | int}'
-                      height: '${(100 * (k | float)) | int}'
-                      styles: leeg
-                      layout:
-                        type: GRID
-                        grid_rows: [FR(1)]
-                        grid_columns: [FR(1), FR(1), FR(1)]
-                        pad_column: '${(8 * (k | float)) | int}'
-                      widgets:
-                        - !include { file: radio-knop.yaml, vars: { kolom: 0, naam: "${radio_1_naam}", url: "${radio_1_url}" } }
-                        - !include { file: radio-knop.yaml, vars: { kolom: 1, naam: "${radio_2_naam}", url: "${radio_2_url}" } }
-                        - !include { file: radio-knop.yaml, vars: { kolom: 2, naam: "${radio_3_naam}", url: "${radio_3_url}" } }
+                widgets: !include vak-muziek.yaml
 
               # ===============================================================
               #  Scènes: 6 knoppen (2 x 3)
@@ -1383,6 +1034,12 @@ lvgl:
                               - label: { text: "\U000F0493", text_font: f_icoon_tegel, align: LEFT_MID, x: '${(8 * (k | float)) | int}' }
                               - label: { text: "Meer instellingen", text_font: f_naam, align: LEFT_MID, x: '${(48 * (k | float)) | int}' }
 
+    # Airco: alle instellingen (tik op de airco op de kamerpagina)
+    - !include airco-pagina.yaml
+
+    # Basisinstellingen (lang drukken op de klok)
+    - !include instel-pagina.yaml
+
     # Wekker: meer instellingen (vanaf de pagina Wekker)
     - id: pagina_wekker_extra
       bg_color: 0x0E1118
@@ -1516,25 +1173,3 @@ esphome:
             lv_obj_set_style_bg_image_src(id(pagina_detail)->obj, id(img_achtergrond)->get_lv_image_dsc(), 0);
             lv_obj_set_style_bg_color(id(pagina_detail)->obj, lv_color_hex(0x0E1118), 0);
             lv_obj_set_style_bg_opa(id(pagina_detail)->obj, LV_OPA_COVER, 0);
-
-script:
-  # Stand van de airco (ha-bediening.yaml, klimaat_modus): de knop van die stand
-  # okergeel, en het icoon linksboven op de kaart
-  - id: klimaat_modus_tonen
-    then:
-      - lambda: |-
-          const std::string stand = id(klimaat_modus).state;
-          const int actief = alarmklok::airco_index(stand);
-          lv_obj_t *knoppen[6] = {id(knop_airco_0), id(knop_airco_1), id(knop_airco_2),
-                                  id(knop_airco_3), id(knop_airco_4), id(knop_airco_5)};
-          for (int i = 0; i < 6; i++) {
-            if (i == actief)
-              lv_obj_add_state(knoppen[i], LV_STATE_CHECKED);
-            else
-              lv_obj_clear_state(knoppen[i], LV_STATE_CHECKED);
-          }
-          const bool aan = actief > 0;
-          lv_label_set_text(id(lbl_klimaat_icoon), alarmklok::airco_icoon(stand));
-          lv_obj_set_style_bg_color(id(klimaat_chip), lv_color_hex(aan ? 0xE8B23C : 0x3E4350), 0);
-          lv_obj_set_style_text_color(id(lbl_klimaat_icoon), lv_color_hex(aan ? 0x1E1E22 : 0xA8AEBA), 0);
-
