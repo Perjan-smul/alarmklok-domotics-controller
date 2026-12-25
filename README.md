@@ -28,7 +28,8 @@ maar zijn **nog niet op de echte borden getest**; zie [Bekende aandachtspunten](
 |---|---|
 | **Omhoog/omlaag swipen** | Bladeren tussen de klok en de pagina's die je in HA kiest (standaard Verlichting → Klimaat → Muziek → Scènes → Wekker; op de 7" en 4B ook Camera) |
 | **Links/rechts swipen op de klok** | Ander klokontwerp: Digitaal, Zwevend, Maan of Vierkant (alleen de ontwerpen die in HA aan staan). De keuze wordt onthouden. |
-| **Lang drukken op de klok** | Volgende klokkleur (wit, warm, oranje, rood, roze, paars, blauw, groen), zoals StandBy op de iPhone |
+| **Lang drukken op de klok** | 4" en 4B: basisinstellingen op het scherm zelf: helderheid overdag en 's nachts, hoe lang het scherm helder blijft na aanraken, tijden van de nachtstand (tik op de eerste tijd voor zonsondergang), nachtklok en klokkleur. Werkt ook zonder HA. 7": volgende klokkleur |
+| **Tik op de airco** (pagina Klimaat, 4" en 4B) | Aircopagina met alle standen, temperatuur, ventilator, luchtrichting en extra's. Terug met de pijl. |
 | **Tik op een lamp** | Aan/uit |
 | **Links/rechts slepen over een lamp** (indeling *Rijen*) | Dimmen: de rij vult zich tot de helderheid; loslaten stuurt het naar HA |
 | **Lang drukken op een lamp** | Detailpagina: groot icoon, status, schuif voor helderheid (of positie/snelheid) en knoppen Aan/Uit. Terug met de pijl. |
@@ -39,14 +40,20 @@ je bent, onderaan (op de klok) welk klokontwerp actief is. Na anderhalve
 seconde vervagen ze. Een tik op de klok laat ze ook even zien. Je kunt het ontwerp ook vanuit Home
 Assistant kiezen met `select.alarmklok_klokontwerp`.
 
-De 4" heeft de stijl van een donker HA-dashboard: glaskaarten op een
+De 4" en 4B hebben de stijl van een donker HA-dashboard: glaskaarten op een
 blauwgrijze achtergrond met zachte lichtvlekken (`tools/achtergrond.py`),
 iconen in een afgerond vierkant en okergeel voor wat aan staat. De pagina
-**Klimaat** is gemaakt voor een airco (bijvoorbeeld een Daikin Perfera): stand
-(Uit, Automatisch, Koelen, Verwarmen, Drogen, Ventileren), de ingestelde
-temperatuur met − / +, en daaronder het gordijn (Open, Stop, Dicht, met een
-schuifje voor de stand). De entiteiten heten in HA nog *Thermostaat* en
-*Rolluik*.
+**Klimaat** is de kamerpagina: twee lampen met een schuif (tegel 1 en 2 van
+*Verlichting*), het gordijn (open, stop, dicht en een schuif voor de stand) en
+de airco met een plaatje van een Daikin Perfera. Een tik op de airco opent een
+eigen pagina. Daar staat wat jouw airco aan HA doorgeeft: standen, ventilator,
+luchtrichting en extra's zoals Eco en Turbo; wat hij niet kent, blijft weg. De
+entiteiten heten in HA nog *Thermostaat* en *Rolluik*. De naam boven de pagina
+is `kamer_naam` (standaard Slaapkamer), in te stellen in het bestand van je klok.
+
+Op de pagina **Muziek** staan de cover (4B), titel en artiest, een tijdlijn,
+shuffle, herhalen, het volume en drie zenders. Tijdlijn, shuffle en herhalen
+werken als de speler in HA ze kent, zoals bij Music Assistant.
 
 ## Wat kan hij?
 
@@ -240,6 +247,12 @@ esphome/
     waveshare-s3-4.yaml/.h       Hardware 4": scherm, touch, hulpchip, zoemer, klokchip
     scherm.yaml                  De touch-interface voor 7" (swipe-pagina's, klokontwerpen)
     scherm-vierkant.yaml         De touch-interface voor vierkante schermen (schaalt met k)
+    vak-kamer.yaml               Kamerpagina (pagina Klimaat) van de 4" en 4B: lampen, gordijn, airco
+    kamer.yaml, kamer-lamp.yaml  Scripts van de kamer- en de aircopagina
+    airco-pagina.yaml            Aircopagina: standen, ventilator, luchtrichting en extra's
+    vak-muziek.yaml, radio-pil.yaml  Muziekpagina van de 4" en 4B
+    muziek-extra.yaml            Tijdlijn, shuffle en herhalen
+    instel-pagina.yaml, klok-instellen.yaml  Basisinstellingen op het scherm (lang drukken op de klok)
     ha-bediening.yaml            Haalt thermostaat, rolluik en muziek uit HA
     wekker.yaml                  Eén wekker: tijd, aan/uit en dagen
     tegel.yaml                   Eén bedieningstegel op het scherm
@@ -249,7 +262,7 @@ esphome/
     klok-vierkant.yaml           Klokontwerp Vierkant: analoge klok over het hele scherm
     media-eigen.yaml             Muziekpagina rechtstreeks op de eigen speaker (4B), met buffer
     opslaan-knop.yaml            Knop "Instellingen opslaan" (4B): één herstart na al je wijzigingen
-    radio-knop.yaml              Eén radiozender-knop
+    radio-knop.yaml              Eén radiozender-knop (7")
     radio-instelling.yaml        Naam en adres van een zender, instelbaar in HA (4B)
 installeren/                     Eén bestand per klok voor de ESPHome-add-on (haalt de rest van GitHub)
 docs/screenshots/                Ontwerpweergaven (7") en in 4inch/, 4b/ en 7b/ echte afdrukken
@@ -579,7 +592,7 @@ Installatie, stap 4).
 | *Swipe-animatie* | Aan: de pagina schuift mee. Uit: de nieuwe pagina staat er meteen, veel sneller op de 4" (daar standaard uit) |
 | *Thermostaat*, *Rolluik*, *Rolluik batterij*, *Mediaspeler*, *Dimlamp*, *Dimlamp naam* | De entiteiten op Klimaat, Muziek en de dimmerkaart (leeg *Dimlamp* = geen dimmerkaart). 4B: is *Mediaspeler* leeg of de speaker van de klok zelf, dan werken de radioknoppen, pauze en het volume rechtstreeks, zonder Home Assistant; vorige/volgende kiest dan een andere zender |
 | *Radio 1-3 naam* en *adres* (4B) | De drie radioknoppen. Het adres is een directe mp3-stream (`http://` of `https://`), geen afspeellijst (.m3u, .pls) en geen AAC. Leeg = de zender uit `instellingen.yaml`. Werkt meteen, zonder herstart |
-| *Cover bij radio* (4B) | De klok toont bij zijn eigen radioknoppen titel en artiest uit de stream (elke 20 s; niet elke zender stuurt ze mee). Aan: hij zoekt met die titel ook de cover op bij iTunes en anders bij MusicBrainz (zonder account). Ook bij Music Assistant, als daar geen cover bij zit of de klok het plaatje niet kan lezen (WebP). Uit: er gaat niets naar die twee. De laatste 100 covers onthoudt de klok tot een herstart, bij Music Assistant per album |
+| *Cover bij radio* (4B) | De klok toont bij zijn eigen radioknoppen titel en artiest uit de stream (elke 20 s; niet elke zender stuurt ze mee). Aan: hij zoekt met die titel ook de cover op bij iTunes en anders bij MusicBrainz (zonder account). Ook bij Music Assistant, als daar geen cover bij zit of de klok het plaatje niet kan lezen (WebP). Uit: er gaat niets naar die twee. De laatste 60 covers onthoudt de klok tot een herstart, bij Music Assistant per album |
 | *Cover als achtergrond* (4B) | De cover ook vaag en donker achter de hele muziekpagina. Uit: de gewone achtergrond |
 | *Muziekinformatie* (4B) | Voor muziek uit Music Assistant: de speler die Music Assistant voor deze klok in HA zet (niet de speaker van ESPHome zelf; de namen lijken vaak op elkaar, kijk bij de integratie *Music Assistant*). Druk daarna op *Instellingen opslaan*. De muziekpagina toont dan titel, artiest en cover, en vorige/volgende en pauze gaan naar Music Assistant. De cover komt van HA via `ha_url` (in `instellingen.yaml`) |
 | *Camera*, *Deurbel*, *Camera verversen* (7" en 4B) | Camera-entiteit, optioneel een deurbel (bij "on" springt de klok naar de camera en gaat het scherm aan, ook 's nachts) en om de hoeveel seconden een nieuw beeld. De klok haalt het beeld bij HA op via `ha_url` (in `instellingen.yaml`); er is geen token nodig. |

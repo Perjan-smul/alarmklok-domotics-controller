@@ -1,0 +1,227 @@
+# =============================================================================
+#  Kamerpagina (tegel vak_klimaat, pagina "Klimaat" in Home Assistant) van de
+#  vierkante schermen: twee lampen, het gordijn en de airco met een plaatje.
+#
+#   - De lampen zijn tegel 1 en 2 van Verlichting (naam, entiteit en stand).
+#     Een tik schakelt, de schuif dimt, lang drukken opent de detailpagina.
+#   - Een tik op de airco opent de aircopagina (airco-pagina.yaml).
+#
+#  De scripts staan in kamer.yaml, kamer-lamp.yaml en ha-bediening.yaml.
+# =============================================================================
+- label: { text: "${kamer_naam}", x: '${(18 * (k | float)) | int}', y: '${(18 * (k | float)) | int}', styles: titel, text_font: f_lied }
+- label: { id: lbl_kamer_temp, align: TOP_RIGHT, x: '${(-18 * (k | float)) | int}', y: '${(24 * (k | float)) | int}', text_font: f_klein, text_color: 0xB0B6C0, text: "" }
+
+# ---- Lamp 1 ----
+- button:
+    id: kamer_lamp_1
+    x: '${(12 * (k | float)) | int}'
+    y: '${(61 * (k | float)) | int}'
+    width: '${(222 * (k | float)) | int}'
+    height: '${(160 * (k | float)) | int}'
+    styles: kaart
+    pad_all: 0
+    checked:
+      bg_color: 0x5E4B22
+    on_short_click:
+      - script.execute: kamer_lamp_1_schakelen
+    on_long_press:
+      - script.execute: tegel_licht_1_detail
+    widgets:
+      - image: { src: img_lamp, x: '${(12 * (k | float)) | int}', y: 0, clickable: false }
+      - switch:
+          id: kamer_lamp_1_aan
+          align: TOP_RIGHT
+          x: '${(-14 * (k | float)) | int}'
+          y: '${(16 * (k | float)) | int}'
+          width: '${(56 * (k | float)) | int}'
+          height: '${(30 * (k | float)) | int}'
+          clickable: false
+      - label: { id: kamer_lamp_1_naam, x: '${(16 * (k | float)) | int}', y: '${(66 * (k | float)) | int}', width: '${(190 * (k | float)) | int}', height: '${(23 * (k | float)) | int}', long_mode: DOT, text_font: f_naam, text: "" }
+      - label: { id: kamer_lamp_1_status, x: '${(16 * (k | float)) | int}', y: '${(88 * (k | float)) | int}', width: '${(190 * (k | float)) | int}', height: '${(23 * (k | float)) | int}', long_mode: DOT, text_font: f_klein, text_color: 0xC4C8D0, text: "" }
+      - slider:
+          id: kamer_lamp_1_schuif
+          x: '${(14 * (k | float)) | int}'
+          y: '${(118 * (k | float)) | int}'
+          width: '${(194 * (k | float)) | int}'
+          height: '${(28 * (k | float)) | int}'
+          min_value: 0
+          max_value: 100
+          bg_color: 0x1D2028
+          bg_opa: COVER
+          radius: '${(10 * (k | float)) | int}'
+          pad_all: 0
+          indicator: { bg_color: 0xDB9628, bg_grad_color: 0xF5C450, bg_grad_dir: HOR, radius: '${(10 * (k | float)) | int}' }
+          knob: { bg_opa: TRANSP, shadow_width: 0, pad_all: 0 }
+          on_release:
+            - script.execute: { id: kamer_lamp_1_dimmen, procent: !lambda "return (int) x;" }
+
+# ---- Gordijn: open, stop, dicht en een schuif voor de stand ----
+- obj:
+    x: '${(246 * (k | float)) | int}'
+    y: '${(61 * (k | float)) | int}'
+    width: '${(222 * (k | float)) | int}'
+    height: '${(160 * (k | float)) | int}'
+    styles: kaart
+    pad_all: 0
+    scrollable: false
+    widgets:
+      - image: { src: img_gordijn, x: '${(14 * (k | float)) | int}', y: '${(8 * (k | float)) | int}', clickable: false }
+      - button:
+          x: '${(80 * (k | float)) | int}'
+          y: '${(14 * (k | float)) | int}'
+          width: '${(40 * (k | float)) | int}'
+          height: '${(40 * (k | float)) | int}'
+          radius: '${(20 * (k | float)) | int}'
+          bg_color: 0x1D2028
+          on_click:
+            - script.execute: { id: gordijn_doe, actie: cover.open_cover }
+          widgets:
+            - label: { text: "\U000F1846", text_font: f_icoon_knop, align: CENTER }
+      - button:
+          x: '${(125 * (k | float)) | int}'
+          y: '${(14 * (k | float)) | int}'
+          width: '${(40 * (k | float)) | int}'
+          height: '${(40 * (k | float)) | int}'
+          radius: '${(20 * (k | float)) | int}'
+          bg_color: 0x1D2028
+          on_click:
+            - script.execute: { id: gordijn_doe, actie: cover.stop_cover }
+          widgets:
+            - label: { text: "\U000F04DB", text_font: f_icoon_knop, align: CENTER }
+      - button:
+          x: '${(170 * (k | float)) | int}'
+          y: '${(14 * (k | float)) | int}'
+          width: '${(40 * (k | float)) | int}'
+          height: '${(40 * (k | float)) | int}'
+          radius: '${(20 * (k | float)) | int}'
+          bg_color: 0x1D2028
+          on_click:
+            - script.execute: { id: gordijn_doe, actie: cover.close_cover }
+          widgets:
+            - label: { text: "\U000F1847", text_font: f_icoon_knop, align: CENTER }
+      - label: { text: "Gordijn", x: '${(16 * (k | float)) | int}', y: '${(66 * (k | float)) | int}', text_font: f_naam }
+      - label: { id: lbl_rolluik, x: '${(16 * (k | float)) | int}', y: '${(88 * (k | float)) | int}', text_font: f_klein, text_color: 0xC4C8D0, text: "--" }
+      # Batterij van het gordijn (ha-bediening.yaml)
+      - obj:
+          id: rolluik_batterij_rij
+          align: TOP_RIGHT
+          x: '${(-12 * (k | float)) | int}'
+          y: '${(86 * (k | float)) | int}'
+          width: SIZE_CONTENT
+          height: SIZE_CONTENT
+          styles: leeg
+          clickable: false
+          hidden: true
+          layout:
+            type: FLEX
+            flex_flow: ROW
+            flex_align_cross: CENTER
+            pad_column: '${(2 * (k | float) + 0.5) | int}'
+          widgets:
+            - label: { id: lbl_rolluik_batterij_icoon, text: "\U000F0079", text_font: f_batterij }
+            - label: { id: lbl_rolluik_batterij, text: "", text_font: f_klein }
+      - slider:
+          id: sl_rolluik
+          x: '${(14 * (k | float)) | int}'
+          y: '${(118 * (k | float)) | int}'
+          width: '${(194 * (k | float)) | int}'
+          height: '${(28 * (k | float)) | int}'
+          min_value: 0
+          max_value: 100
+          bg_color: 0x1D2028
+          bg_opa: COVER
+          radius: '${(10 * (k | float)) | int}'
+          pad_all: 0
+          indicator: { bg_color: 0xDB9628, bg_grad_color: 0xF5C450, bg_grad_dir: HOR, radius: '${(10 * (k | float)) | int}' }
+          knob: { bg_opa: TRANSP, shadow_width: 0, pad_all: 0 }
+          # Tijdens het slepen: waar hij heen gaat
+          on_value:
+            - lambda: lv_label_set_text(id(lbl_rolluik), alarmklok::gordijn_stand(x).c_str());
+          on_release:
+            - homeassistant.action:
+                action: cover.set_cover_position
+                data:
+                  entity_id: !lambda return id(cfg_rolluik).state;
+                  position: !lambda return std::to_string((int) x);
+
+# ---- Airco: tik op de kaart voor alle instellingen ----
+- button:
+    id: kamer_airco
+    x: '${(12 * (k | float)) | int}'
+    y: '${(231 * (k | float)) | int}'
+    width: '${(456 * (k | float)) | int}'
+    height: '${(114 * (k | float)) | int}'
+    styles: kaart
+    pad_all: 0
+    on_short_click:
+      - script.execute: airco_openen
+    widgets:
+      - image: { src: img_airco, x: '${(16 * (k | float)) | int}', y: '${(7 * (k | float)) | int}', clickable: false }
+      - label: { text: "Airco", x: '${(16 * (k | float)) | int}', y: '${(63 * (k | float)) | int}', text_font: f_naam }
+      - label: { id: lbl_klimaat_huidig, x: '${(16 * (k | float)) | int}', y: '${(83 * (k | float)) | int}', width: '${(226 * (k | float)) | int}', height: '${(23 * (k | float)) | int}', long_mode: DOT, text_font: f_klein, text_color: 0xC4C8D0, text: "" }
+      - button:
+          align: RIGHT_MID
+          x: '${(-162 * (k | float)) | int}'
+          width: '${(50 * (k | float)) | int}'
+          height: '${(50 * (k | float)) | int}'
+          radius: '${(25 * (k | float)) | int}'
+          bg_color: 0x1D2028
+          on_click:
+            - script.execute: { id: airco_temp, richting: -1 }
+          widgets:
+            - label: { text: "\U000F0374", text_font: f_icoon_knop, align: CENTER }
+      - label: { id: lbl_klimaat_doel, align: RIGHT_MID, x: '${(-65 * (k | float)) | int}', width: '${(96 * (k | float)) | int}', text_align: CENTER, long_mode: CLIP, text_font: f_temp, text: "--" }
+      - button:
+          align: RIGHT_MID
+          x: '${(-14 * (k | float)) | int}'
+          width: '${(50 * (k | float)) | int}'
+          height: '${(50 * (k | float)) | int}'
+          radius: '${(25 * (k | float)) | int}'
+          bg_color: 0x1D2028
+          on_click:
+            - script.execute: { id: airco_temp, richting: 1 }
+          widgets:
+            - label: { text: "\U000F0415", text_font: f_icoon_knop, align: CENTER }
+
+# ---- Lamp 2 ----
+- button:
+    id: kamer_lamp_2
+    x: '${(12 * (k | float)) | int}'
+    y: '${(355 * (k | float)) | int}'
+    width: '${(456 * (k | float)) | int}'
+    height: '${(113 * (k | float)) | int}'
+    styles: kaart
+    pad_all: 0
+    checked:
+      bg_color: 0x5E4B22
+    on_short_click:
+      - script.execute: kamer_lamp_2_schakelen
+    on_long_press:
+      - script.execute: tegel_licht_2_detail
+    widgets:
+      - image: { src: img_lichtbol, x: '${(16 * (k | float)) | int}', y: '${(8 * (k | float)) | int}', clickable: false }
+      - switch:
+          id: kamer_lamp_2_aan
+          align: RIGHT_MID
+          x: '${(-16 * (k | float)) | int}'
+          width: '${(56 * (k | float)) | int}'
+          height: '${(30 * (k | float)) | int}'
+          clickable: false
+      - label: { id: kamer_lamp_2_naam, x: '${(16 * (k | float)) | int}', y: '${(62 * (k | float)) | int}', width: '${(130 * (k | float)) | int}', height: '${(23 * (k | float)) | int}', long_mode: DOT, text_font: f_naam, text: "" }
+      - label: { id: kamer_lamp_2_status, x: '${(16 * (k | float)) | int}', y: '${(82 * (k | float)) | int}', width: '${(130 * (k | float)) | int}', height: '${(23 * (k | float)) | int}', long_mode: DOT, text_font: f_klein, text_color: 0xC4C8D0, text: "" }
+      - slider:
+          id: kamer_lamp_2_schuif
+          x: '${(152 * (k | float)) | int}'
+          y: '${(28 * (k | float)) | int}'
+          width: '${(216 * (k | float)) | int}'
+          height: '${(56 * (k | float)) | int}'
+          min_value: 0
+          max_value: 100
+          bg_color: 0x1D2028
+          bg_opa: COVER
+          radius: '${(16 * (k | float)) | int}'
+          pad_all: 0
+          indicator: { bg_color: 0xDB9628, bg_grad_color: 0xF5C450, bg_grad_dir: HOR, radius: '${(16 * (k | float)) | int}' }
+          knob: { bg_opa: TRANSP, shadow_width: 0, pad_all: 0 }
+          on_release:
+            - script.execute: { id: kamer_lamp_2_dimmen, procent: !lambda "return (int) x;" }

@@ -1,0 +1,193 @@
+# Instellingen op het scherm zelf: opent door lang op de klok te drukken
+# (vierkante schermen). Dezelfde instellingen staan in Home Assistant; de
+# scripts staan in klok-instellen.yaml.
+id: pagina_instellen
+bg_color: 0x0E1118
+bg_opa: COVER
+bg_image_src: img_achtergrond
+scrollable: false
+widgets:
+  - button:
+      x: '${(12 * (k | float)) | int}'
+      y: '${(8 * (k | float)) | int}'
+      width: '${(52 * (k | float)) | int}'
+      height: '${(44 * (k | float)) | int}'
+      on_click:
+        - script.execute: naar_klokscherm
+      widgets:
+        - label: { text: "\U000F004D", text_font: f_icoon_tegel, align: CENTER }
+  - label: { text: "Instellingen", x: '${(78 * (k | float)) | int}', y: '${(16 * (k | float)) | int}', styles: titel }
+  - label: { text: "Helderheid overdag", x: '${(16 * (k | float)) | int}', y: '${(62 * (k | float)) | int}', text_font: f_klein, text_color: 0xB0B6C0 }
+  - label: { id: lbl_instel_dag, align: TOP_RIGHT, x: '${(-16 * (k | float)) | int}', y: '${(62 * (k | float)) | int}', text_font: f_klein, text: "" }
+  - slider:
+      id: sl_instel_dag
+      x: '${(14 * (k | float)) | int}'
+      y: '${(86 * (k | float)) | int}'
+      width: '${(452 * (k | float)) | int}'
+      height: '${(28 * (k | float)) | int}'
+      min_value: 5
+      max_value: 100
+      bg_color: 0x1D2028
+      bg_opa: COVER
+      radius: '${(10 * (k | float)) | int}'
+      pad_all: 0
+      indicator: { bg_color: 0xDB9628, bg_grad_color: 0xF5C450, bg_grad_dir: HOR, radius: '${(10 * (k | float)) | int}' }
+      knob: { bg_opa: TRANSP, shadow_width: 0, pad_all: 0 }
+      # Tijdens het slepen meteen te zien
+      on_value:
+        - script.execute: { id: instel_voorbeeld, procent: !lambda "return x;" }
+        - lambda: lv_label_set_text_fmt(id(lbl_instel_dag), "%d%%", (int) x);
+      on_release:
+        - number.set: { id: helderheid_dag, value: !lambda "return roundf(x / 5.0f) * 5.0f;" }
+  - label: { text: "Helderheid 's nachts", x: '${(16 * (k | float)) | int}', y: '${(122 * (k | float)) | int}', text_font: f_klein, text_color: 0xB0B6C0 }
+  - label: { id: lbl_instel_nacht, align: TOP_RIGHT, x: '${(-16 * (k | float)) | int}', y: '${(122 * (k | float)) | int}', text_font: f_klein, text: "" }
+  - slider:
+      id: sl_instel_nacht
+      x: '${(14 * (k | float)) | int}'
+      y: '${(146 * (k | float)) | int}'
+      width: '${(452 * (k | float)) | int}'
+      height: '${(28 * (k | float)) | int}'
+      min_value: 1
+      max_value: 50
+      bg_color: 0x1D2028
+      bg_opa: COVER
+      radius: '${(10 * (k | float)) | int}'
+      pad_all: 0
+      indicator: { bg_color: 0xDB9628, bg_grad_color: 0xF5C450, bg_grad_dir: HOR, radius: '${(10 * (k | float)) | int}' }
+      knob: { bg_opa: TRANSP, shadow_width: 0, pad_all: 0 }
+      # Tijdens het slepen meteen te zien
+      on_value:
+        - script.execute: { id: instel_voorbeeld, procent: !lambda "return x;" }
+        - lambda: lv_label_set_text_fmt(id(lbl_instel_nacht), "%d%%", (int) x);
+      on_release:
+        - number.set: { id: helderheid_nacht, value: !lambda "return x;" }
+  - label: { text: "Helder na aanraken, in minuten", x: '${(16 * (k | float)) | int}', y: '${(184 * (k | float)) | int}', text_font: f_klein, text_color: 0xB0B6C0 }
+  - label: { id: lbl_instel_fel, align: TOP_RIGHT, x: '${(-16 * (k | float)) | int}', y: '${(184 * (k | float)) | int}', text_font: f_klein, text: "" }
+  - buttonmatrix:
+      id: instel_fel
+      x: '${(12 * (k | float)) | int}'
+      y: '${(208 * (k | float)) | int}'
+      width: '${(456 * (k | float)) | int}'
+      height: '${(40 * (k | float)) | int}'
+      bg_opa: TRANSP
+      border_width: 0
+      pad_all: 0
+      pad_column: '${(6 * (k | float)) | int}'
+      items:
+        bg_color: 0x3E4350
+        bg_opa: COVER
+        text_color: 0xF0F2F6
+        text_font: f_klein
+        border_width: 0
+        shadow_width: 0
+        radius: '${(14 * (k | float)) | int}'
+        checked:
+          bg_color: 0xE8B23C
+          text_color: 0x1E1E22
+      rows:
+        - buttons:
+            - text: "1"
+            - text: "5"
+            - text: "15"
+            - text: "30"
+            - text: "60"
+            - text: "Altijd"
+  - label: { text: "Nachtstand van", x: '${(16 * (k | float)) | int}', y: '${(256 * (k | float)) | int}', text_font: f_klein, text_color: 0xB0B6C0 }
+  - label: { text: "tot", x: '${(262 * (k | float)) | int}', y: '${(256 * (k | float)) | int}', text_font: f_klein, text_color: 0xB0B6C0 }
+  - button:
+      x: '${(12 * (k | float)) | int}'
+      y: '${(280 * (k | float)) | int}'
+      width: '${(46 * (k | float)) | int}'
+      height: '${(40 * (k | float)) | int}'
+      radius: '${(14 * (k | float)) | int}'
+      on_click:
+        - script.execute: { id: instel_nacht_tijd, tot: false, minuten: -15 }
+      widgets:
+        - label: { text: "\U000F0374", text_font: f_icoon_knop, align: CENTER }
+  # Tik op de tijd: vanaf zonsondergang, of weer op de ingestelde tijd
+  - button:
+      x: '${(62 * (k | float)) | int}'
+      y: '${(280 * (k | float)) | int}'
+      width: '${(120 * (k | float)) | int}'
+      height: '${(40 * (k | float)) | int}'
+      bg_opa: TRANSP
+      pad_all: 0
+      on_click:
+        - switch.toggle: nacht_na_zonsondergang
+        - script.execute: instel_tonen
+      widgets:
+        - label: { id: lbl_instel_van, align: CENTER, text_font: f_naam, text: "" }
+  - button:
+      x: '${(186 * (k | float)) | int}'
+      y: '${(280 * (k | float)) | int}'
+      width: '${(46 * (k | float)) | int}'
+      height: '${(40 * (k | float)) | int}'
+      radius: '${(14 * (k | float)) | int}'
+      on_click:
+        - script.execute: { id: instel_nacht_tijd, tot: false, minuten: 15 }
+      widgets:
+        - label: { text: "\U000F0415", text_font: f_icoon_knop, align: CENTER }
+  - button:
+      x: '${(258 * (k | float)) | int}'
+      y: '${(280 * (k | float)) | int}'
+      width: '${(46 * (k | float)) | int}'
+      height: '${(40 * (k | float)) | int}'
+      radius: '${(14 * (k | float)) | int}'
+      on_click:
+        - script.execute: { id: instel_nacht_tijd, tot: true, minuten: -15 }
+      widgets:
+        - label: { text: "\U000F0374", text_font: f_icoon_knop, align: CENTER }
+  - label: { id: lbl_instel_tot, x: '${(308 * (k | float)) | int}', y: '${(288 * (k | float)) | int}', width: '${(110 * (k | float)) | int}', text_align: CENTER, text_font: f_naam, text: "" }
+  - button:
+      x: '${(422 * (k | float)) | int}'
+      y: '${(280 * (k | float)) | int}'
+      width: '${(46 * (k | float)) | int}'
+      height: '${(40 * (k | float)) | int}'
+      radius: '${(14 * (k | float)) | int}'
+      on_click:
+        - script.execute: { id: instel_nacht_tijd, tot: true, minuten: 15 }
+      widgets:
+        - label: { text: "\U000F0415", text_font: f_icoon_knop, align: CENTER }
+  - label: { text: "Klok 's nachts", x: '${(16 * (k | float)) | int}', y: '${(328 * (k | float)) | int}', text_font: f_klein, text_color: 0xB0B6C0 }
+  - buttonmatrix:
+      id: instel_nachtklok
+      x: '${(12 * (k | float)) | int}'
+      y: '${(352 * (k | float)) | int}'
+      width: '${(456 * (k | float)) | int}'
+      height: '${(40 * (k | float)) | int}'
+      bg_opa: TRANSP
+      border_width: 0
+      pad_all: 0
+      pad_column: '${(6 * (k | float)) | int}'
+      items:
+        bg_color: 0x3E4350
+        bg_opa: COVER
+        text_color: 0xF0F2F6
+        text_font: f_klein
+        border_width: 0
+        shadow_width: 0
+        radius: '${(14 * (k | float)) | int}'
+        checked:
+          bg_color: 0xE8B23C
+          text_color: 0x1E1E22
+      rows:
+        - buttons:
+            - text: "Vierkant"
+            - text: "Maan"
+            - text: "Rood filter"
+  - label: { text: "Klokkleur", x: '${(16 * (k | float)) | int}', y: '${(400 * (k | float)) | int}', text_font: f_klein, text_color: 0xB0B6C0 }
+  # De acht kleuren komen er bij het opstarten in (klok-instellen.yaml)
+  - obj:
+      id: instel_kleuren
+      x: '${(12 * (k | float)) | int}'
+      y: '${(426 * (k | float)) | int}'
+      width: '${(456 * (k | float)) | int}'
+      height: '${(44 * (k | float)) | int}'
+      styles: leeg
+      pad_all: '${(3 * (k | float)) | int}'
+      scrollable: false
+      layout:
+        type: FLEX
+        flex_flow: ROW
+        flex_align_main: SPACE_BETWEEN
+      widgets: []

@@ -66,6 +66,11 @@ script:
           naam: !lambda return naam;
       - script.wait: afdruk
 
+  # Wat alleen dit scherm heeft (voorbeeld-4inch.yaml)
+  - id: demo_extra
+    then:
+      - logger.log: "Extra afdrukken"
+
   - id: demo
     then:
       - delay: 2s
@@ -135,6 +140,8 @@ script:
       - select.set: {id: klokontwerp, option: Digitaal}
 
       # ---- Bedieningspagina's ----
+      - script.execute: demo_extra
+      - script.wait: demo_extra
       - script.execute: {id: pagina_afdruk, kolom: 1, naam: 10-verlichting}
       - script.wait: pagina_afdruk
       - script.execute: {id: pagina_afdruk, kolom: 2, naam: 11-klimaat}

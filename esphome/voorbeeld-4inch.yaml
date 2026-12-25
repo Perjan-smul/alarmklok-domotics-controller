@@ -25,3 +25,35 @@ packages:
   scherm: !include onderdelen/scherm-vierkant.yaml
   detail: !include onderdelen/detail-pagina.yaml
   demo: !include onderdelen/voorbeeld-demo.yaml
+
+# De aircopagina en de tijdlijn, met wat Home Assistant voor een Daikin meldt
+script:
+  - id: !extend demo_extra
+    then:
+      - lambda: |-
+          id(airco_standen) = alarmklok::lijst("['off', 'heat_cool', 'cool', 'heat', 'dry', 'fan_only']");
+          aircoui::opties(0, alarmklok::lijst("['Auto', 'Silence', '1', '2', '3', '4', '5']"));
+          aircoui::opties(1, alarmklok::lijst("['off', 'vertical', 'horizontal', '3d']"));
+          aircoui::opties(2, alarmklok::lijst("['none', 'away', 'eco', 'boost']"));
+          aircoui::nu(0, "Auto");
+          aircoui::nu(1, "vertical");
+          aircoui::nu(2, "none");
+          alarmklok::tijdlijn.duur = 241;
+          alarmklok::tijdlijn.positie = 105;
+          id(muziek_shuffle) = "False";
+          id(muziek_herhalen) = "all";
+          id(media_titel).publish_state("Back to Black");
+          id(media_artiest).publish_state("Amy Winehouse");
+          id(tegel_licht_2_status) = "on";
+          id(tegel_licht_2_procent) = 45;
+      - script.execute: tegel_licht_2_status_tonen
+      - script.execute: klimaat_modus_tonen
+      - script.execute: klimaat_status_tonen
+      - script.execute: muziek_extra_tonen
+      - script.execute: instellen_openen
+      - script.execute: {id: afdruk, naam: 02-instellen}
+      - script.wait: afdruk
+      - script.execute: airco_openen
+      - script.execute: {id: afdruk, naam: 11b-airco}
+      - script.wait: afdruk
+      - lvgl.page.show: {id: pagina_hoofd, animation: NONE}

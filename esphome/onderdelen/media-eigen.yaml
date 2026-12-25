@@ -17,7 +17,7 @@
 #  cover komt van HA (ha_url) of, als HA alleen een internetadres geeft,
 #  rechtstreeks daarvandaan. Lukt dat niet, of is er geen, dan zoekt de klok hem
 #  zelf, net als bij de radio. De cover staat ook vaag achter de hele pagina
-#  (hoes_waas.h; uit te zetten met "Cover als achtergrond"). De laatste 100
+#  (hoes_waas.h; uit te zetten met "Cover als achtergrond"). De laatste 60
 #  covers blijven tot een herstart in het geheugen, per album (hoes_cache.h).
 #
 #  Zolang er muziek speelt blijft de klok op de muziekpagina staan, ook in de
@@ -255,7 +255,7 @@ interval:
             id(radio_kijk_ms) = millis() + 20000;
             const auto &zender = alarmklok::radio[id(eigen_zender)];
             if (radioinfo::vraag(zender.adres, zender.naam, id(radio_zoek_opnieuw) ? "" : id(radio_ruw),
-                                 id(radio_cover_zoeken).state, (int) (96 * ${k})))
+                                 id(radio_cover_zoeken).state, (int) (200 * ${k})))
               id(radio_zoek_opnieuw) = false;
           }
 
@@ -266,7 +266,7 @@ image:
     url: http://homeassistant.local:8123/
     format: AUTO
     type: RGB565
-    resize: '${(96 * (k | float)) | int}x${(96 * (k | float)) | int}'
+    resize: '${(200 * (k | float)) | int}x${(200 * (k | float)) | int}'
     http_request_id: http_verzoek
     on_download_finished:
       - lambda: |-
@@ -309,15 +309,6 @@ esphome:
             id(hoes_img) = lv_image_create(vak);
             lv_obj_center(id(hoes_img));
             lv_obj_add_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
-            // Een lange titel of artiest op één regel, met puntjes
-            for (lv_obj_t *l : {id(lbl_media_titel), id(lbl_media_artiest)})
-              lv_obj_set_height(l, lv_font_get_line_height(lv_obj_get_style_text_font(l, LV_PART_MAIN)));
-            // Een lange zendernaam over meer regels
-            for (lv_obj_t *l : {id(lbl_radio_0), id(lbl_radio_1), id(lbl_radio_2)}) {
-              lv_obj_set_style_pad_hor(lv_obj_get_parent(l), 0, 0);
-              lv_obj_set_width(l, lv_pct(100));
-              lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
-            }
         - script.execute: radio_tonen
     # Na ui_klaar (kern.yaml)
     - priority: -200
@@ -540,6 +531,9 @@ script:
                 // Tijdens een melding blijft staan wat er stond
                 if (!buffert && stand == media_player::MEDIA_PLAYER_STATE_ANNOUNCING)
                   return;
+                // Tijdlijn, shuffle en herhalen horen bij Music Assistant (muziek-extra.yaml)
+                id(muziek_extra_aan) = id(ma_aan);
+                lv_label_set_text(id(lbl_media_bron), id(ma_aan) ? "MUSIC ASSISTANT" : id(eigen_radio) ? "RADIO" : "MUZIEK");
                 id(media_status).publish_state(speelt || buffert ? "playing" : "paused");
                 if (id(ma_aan)) {
                   id(media_titel).publish_state(id(ma_titel));
@@ -578,6 +572,9 @@ script:
   # Entiteiten volgen, vóór de verbinding met HA (na het deel in ha-bediening)
   - id: !extend bediening_volgen
     then:
+      - script.execute:
+          id: muziek_extra_volgen
+          entiteit: !lambda 'return id(media_eigen) ? id(cfg_muziekinfo).state : id(cfg_mediaspeler).state;'
       - lambda: |-
           const std::string bron = id(media_eigen) ? id(cfg_muziekinfo).state : id(cfg_mediaspeler).state;
           // Niet op naam weigeren: Music Assistant noemt zijn speler vaak net zo
@@ -658,7 +655,7 @@ script:
               id(ma_cover_voor) == radioinfo::lied(id(ma_artiest), id(ma_titel)))
             return;
           // Loopt er nog een zoekopdracht, dan straks opnieuw
-          if (!radioinfo::vraag_lied(id(ma_artiest), id(ma_titel), (int) (96 * ${k})))
+          if (!radioinfo::vraag_lied(id(ma_artiest), id(ma_titel), (int) (200 * ${k})))
             id(hoes_opnieuw).execute();
 
   # De vage achtergrond, in stukjes (hoes_waas.h)

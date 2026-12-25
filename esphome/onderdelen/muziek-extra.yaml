@@ -1,0 +1,146 @@
+# =============================================================================
+#  Tijdlijn, shuffle en herhalen op de muziekpagina van de vierkante schermen
+#
+#  Dit komt van de speler in Home Assistant: de Mediaspeler, of op de 4B die van
+#  "Muziekinformatie" (media-eigen.yaml roept dan muziek_extra_volgen aan). Kent
+#  de speler het niet, of speelt de klok een zender, dan blijft de tijdlijn weg
+#  en zijn de twee knoppen grijs.
+# =============================================================================
+
+globals:
+  - id: muziek_entiteit
+    type: std::string
+  # Hoort wat er nu speelt bij die speler? (niet bij een zender van de klok)
+  - id: muziek_extra_aan
+    type: bool
+    initial_value: "true"
+  - id: muziek_shuffle
+    type: std::string
+  - id: muziek_herhalen
+    type: std::string
+
+esphome:
+  on_boot:
+    - priority: -105
+      then:
+        - lambda: |-
+            lv_obj_t *artiest = id(lbl_media_artiest);
+            lv_obj_set_height(artiest, lv_font_get_line_height(lv_obj_get_style_text_font(artiest, LV_PART_MAIN)));
+        - script.execute: muziek_titel_passen
+        - script.execute: muziek_extra_tonen
+
+text_sensor:
+  - id: !extend media_titel
+    on_value:
+      - script.execute: muziek_titel_passen
+  - id: !extend media_status
+    on_value:
+      - script.execute: muziek_extra_tonen
+
+interval:
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: |-
+              return id(ui_klaar) && id(media_status).state == "playing" &&
+                     alarmklok::op_pagina(id(pag_volgorde), id(pag_index), alarmklok::P_MUZIEK);
+          then:
+            - script.execute: muziek_tijd_tonen
+
+script:
+  # De titel over hoogstens drie regels, met de artiest er meteen onder
+  - id: muziek_titel_passen
+    then:
+      - lambda: |-
+          lv_obj_t *l = id(lbl_media_titel);
+          const lv_font_t *font = lv_obj_get_style_text_font(l, LV_PART_MAIN);
+          const int regel = lv_font_get_line_height(font);
+          lv_point_t maat;
+          lv_text_get_size(&maat, id(media_titel).state.empty() ? "Niets aan het afspelen" : id(media_titel).state.c_str(),
+                           font, 0, 0, (int) (220 * ${k}), LV_TEXT_FLAG_NONE);
+          lv_obj_set_height(l, std::min((int) maat.y, 3 * regel));
+
+  - id: muziek_tijd_tonen
+    then:
+      - lambda: |-
+          auto &t = alarmklok::tijdlijn;
+          const bool toon = id(muziek_extra_aan) && t.duur > 0;
+          if (!toon) {
+            lv_obj_add_flag(id(muziek_tijdlijn), LV_OBJ_FLAG_HIDDEN);
+            return;
+          }
+          lv_obj_clear_flag(id(muziek_tijdlijn), LV_OBJ_FLAG_HIDDEN);
+          const float nu = t.nu(id(klok).now().timestamp, id(media_status).state == "playing");
+          lv_label_set_text(id(lbl_muziek_nu), alarmklok::minuten(nu).c_str());
+          lv_label_set_text(id(lbl_muziek_duur), alarmklok::minuten(t.duur).c_str());
+          lv_bar_set_value(id(muziek_balk), (int) (1000 * nu / t.duur), LV_ANIM_OFF);
+
+  - id: muziek_extra_tonen
+    then:
+      - lambda: |-
+          const std::string &h = id(muziek_herhalen);
+          const bool sh = id(muziek_shuffle) == "True" || id(muziek_shuffle) == "true";
+          // Helder = aan, half = uit, bijna weg = kan nu niet
+          auto knop = [](lv_obj_t *o, bool kan, bool aan) {
+            lv_obj_set_style_opa(o, !kan ? LV_OPA_20 : aan ? LV_OPA_COVER : LV_OPA_50, 0);
+            if (kan)
+              lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+            else
+              lv_obj_clear_flag(o, LV_OBJ_FLAG_CLICKABLE);
+          };
+          auto kent = [](const std::string &w) { return id(muziek_extra_aan) && !w.empty() && w != "None"; };
+          knop(id(knop_shuffle), kent(id(muziek_shuffle)), sh);
+          knop(id(knop_herhalen), kent(h), h != "off");
+          lv_label_set_text(id(lbl_herhalen), h == "one" ? "\U000F0458" : "\U000F0456");
+      - script.execute: muziek_tijd_tonen
+
+  - id: muziek_shuffle_wisselen
+    then:
+      - homeassistant.action:
+          action: media_player.shuffle_set
+          data:
+            entity_id: !lambda return id(muziek_entiteit);
+            shuffle: !lambda 'return std::string(id(muziek_shuffle) == "True" || id(muziek_shuffle) == "true" ? "false" : "true");'
+
+  # Uit -> alles -> dit nummer -> uit
+  - id: muziek_herhalen_wisselen
+    then:
+      - homeassistant.action:
+          action: media_player.repeat_set
+          data:
+            entity_id: !lambda return id(muziek_entiteit);
+            repeat: !lambda 'return std::string(id(muziek_herhalen) == "off" ? "all" : id(muziek_herhalen) == "all" ? "one" : "off");'
+
+  # Vóór de verbinding met Home Assistant
+  - id: muziek_extra_volgen
+    parameters:
+      entiteit: string
+    then:
+      - lambda: |-
+          id(muziek_entiteit) = entiteit;
+          if (entiteit.empty())
+            return;
+          auto volg = [&](const char *attr, std::function<void(const std::string &)> doe) {
+            api::global_api_server->subscribe_home_assistant_state(
+                entiteit, optional<std::string>(attr), std::function<void(StringRef)>([doe](StringRef w) {
+                  doe(w.str());
+                  id(muziek_extra_tonen).execute();
+                }));
+          };
+          volg("media_duration", [](const std::string &w) { alarmklok::tijdlijn.duur = std::strtof(w.c_str(), nullptr); });
+          volg("media_position", [](const std::string &w) { alarmklok::tijdlijn.positie = std::strtof(w.c_str(), nullptr); });
+          volg("media_position_updated_at", [](const std::string &w) { alarmklok::tijdlijn.sinds = alarmklok::iso_tijd(w); });
+          volg("shuffle", [](const std::string &w) { id(muziek_shuffle) = w; });
+          volg("repeat", [](const std::string &w) { id(muziek_herhalen) = w; });
+
+  - id: !extend bediening_volgen
+    then:
+      - if:
+          condition:
+            # Met een eigen speaker doet media-eigen.yaml dit
+            lambda: return std::string("${eigen_speaker}").empty();
+          then:
+            - script.execute:
+                id: muziek_extra_volgen
+                entiteit: !lambda return id(cfg_mediaspeler).state;

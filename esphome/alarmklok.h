@@ -1,11 +1,13 @@
 #pragma once
 // Hulpfuncties voor de alarmklok (gebruikt vanuit de lambda's in de YAML).
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace alarmklok {
 
@@ -645,6 +647,171 @@ inline std::string airco_status(const std::string &stand, float nu) {
     tekst += tekst.empty() ? buf : std::string(" \u00B7 ") + buf;
   }
   return tekst;
+}
+
+// "21,5\u00B0", of "--" als er geen temperatuur is
+inline std::string graden(float t) {
+  if (t != t)
+    return "--";
+  char buf[16];
+  snprintf(buf, sizeof(buf), "%.1f\u00B0", t);
+  std::string s = buf;
+  const size_t punt = s.find('.');
+  if (punt != std::string::npos)
+    s[punt] = ',';
+  return s;
+}
+
+// Lijst uit HA naar losse woorden: "['auto', '1']" of "[<HVACMode.OFF: 'off'>, ...]"
+inline std::vector<std::string> lijst(const std::string &ruw) {
+  std::vector<std::string> uit;
+  size_t a = 0;
+  while ((a = ruw.find_first_of("'\"", a)) != std::string::npos) {
+    const size_t b = ruw.find(ruw[a], a + 1);
+    if (b == std::string::npos)
+      break;
+    uit.push_back(ruw.substr(a + 1, b - a - 1));
+    a = b + 1;
+  }
+  return uit;
+}
+
+// Heeft de airco knop `nr` (AIRCO_STANDEN)? Zolang HA niets heeft gemeld: ja
+inline bool airco_heeft(int nr, const std::vector<std::string> &standen) {
+  if (standen.empty())
+    return true;
+  for (const std::string &s : standen)
+    if (airco_index(s) == nr)
+      return true;
+  return false;
+}
+
+// Zoals de airco stand `nr` zelf noemt (automatisch is "heat_cool" of "auto")
+inline std::string airco_stand_ha(int nr, const std::vector<std::string> &standen) {
+  bool auto_ = false;
+  for (const std::string &s : standen) {
+    if (s == AIRCO_STANDEN[nr])
+      return s;
+    auto_ = auto_ || s == "auto";
+  }
+  return nr == 1 && auto_ ? "auto" : AIRCO_STANDEN[nr];
+}
+
+// Een stap warmer of kouder, binnen wat de airco kan
+inline float airco_stap(float doel, int richting, float stap, float min, float max) {
+  if (stap <= 0)
+    stap = 0.5f;
+  const float nieuw = std::round((doel + richting * stap) / stap) * stap;
+  return nieuw < min ? min : (nieuw > max ? max : nieuw);
+}
+
+inline std::string kleine_letter(std::string t) {
+  if (!t.empty())
+    t[0] = (char) std::tolower((unsigned char) t[0]);
+  return t;
+}
+
+// Nederlandse naam van een ventilatorstand, luchtrichting of extra
+inline std::string airco_optie(const std::string &waarde) {
+  static const char *const NAMEN[][2] = {
+      {"auto", "Auto"}, {"silence", "Stil"}, {"quiet", "Stil"}, {"low", "Laag"}, {"medium", "Midden"},
+      {"middle", "Midden"}, {"high", "Hoog"}, {"off", "Uit"}, {"on", "Aan"}, {"vertical", "Verticaal"},
+      {"horizontal", "Horizontaal"}, {"both", "Beide"}, {"3d", "3D"}, {"none", "Geen"}, {"away", "Afwezig"},
+      {"eco", "Eco"}, {"boost", "Turbo"}, {"powerful", "Turbo"}, {"sleep", "Slapen"}, {"comfort", "Comfort"},
+      {"home", "Thuis"}, {"activity", "Actief"}};
+  std::string klein = waarde;
+  for (char &c : klein)
+    c = c == '_' ? ' ' : (char) std::tolower((unsigned char) c);
+  for (const auto &n : NAMEN)
+    if (klein == n[0])
+      return n[1];
+  if (!klein.empty())
+    klein[0] = (char) std::toupper((unsigned char) klein[0]);
+  return klein;
+}
+
+// "Open 60%", "Open", "Dicht" of "--"
+inline std::string gordijn_stand(float x) {
+  if (x != x)
+    return "--";
+  if (x < 1)
+    return "Dicht";
+  return x > 99 ? "Open" : "Open " + std::to_string((int) (x + 0.5f)) + "%";
+}
+
+// ---- Tijdlijn van de muziek --------------------------------------------------------
+
+// "2026-12-25 09:00:00.12+00:00" naar Unix-tijd, of 0
+inline int64_t iso_tijd(const std::string &t) {
+  int j, m, d, u, min, s, zu = 0, zm = 0;
+  if (std::sscanf(t.c_str(), "%d-%d-%d%*1[ T]%d:%d:%d", &j, &m, &d, &u, &min, &s) != 6)
+    return 0;
+  const size_t z = t.find_first_of("+-", 19);
+  int zone = 0;
+  if (z != std::string::npos && std::sscanf(t.c_str() + z + 1, "%d:%d", &zu, &zm) == 2)
+    zone = (zu * 60 + zm) * (t[z] == '-' ? -60 : 60);
+  // Dagen sinds 1-1-1970 (Howard Hinnant, days_from_civil)
+  j -= m <= 2;
+  const int64_t tijdperk = (j >= 0 ? j : j - 399) / 400;
+  const int64_t jr = j - tijdperk * 400;
+  const int64_t dag = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  const int64_t dagen = tijdperk * 146097 + jr * 365 + jr / 4 - jr / 100 + dag - 719468;
+  return dagen * 86400 + u * 3600 + min * 60 + s - zone;
+}
+
+// HA meldt af en toe waar het nummer was, en wanneer; ertussen telt de klok door
+struct Tijdlijn {
+  float duur = 0, positie = 0;
+  int64_t sinds = 0;
+  float laatst = 0;
+  float nu(int64_t klok, bool speelt) {
+    if (speelt && this->sinds > 0 && klok >= this->sinds)
+      this->laatst = this->positie + (float) (klok - this->sinds);
+    else if (this->laatst < this->positie || this->laatst_sinds != this->sinds)
+      this->laatst = this->positie;
+    this->laatst_sinds = this->sinds;
+    if (this->laatst > this->duur)
+      this->laatst = this->duur;
+    return this->laatst < 0 ? this->laatst = 0 : this->laatst;
+  }
+  int64_t laatst_sinds = 0;
+};
+inline Tijdlijn tijdlijn;
+
+// Seconden naar "3:07" of "1:02:03"
+inline std::string minuten(float seconden) {
+  const int s = seconden > 0 ? (int) seconden : 0;
+  char buf[24];
+  if (s >= 3600)
+    snprintf(buf, sizeof(buf), "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60);
+  else
+    snprintf(buf, sizeof(buf), "%d:%02d", s / 60, s % 60);
+  return buf;
+}
+
+// ---- Instellen op het scherm zelf (klok-instellen.yaml) ----------------------------
+
+// Knoppen van "Helder na aanraken", in minuten (0 = altijd)
+static const int FEL_KEUZES[6] = {1, 5, 15, 30, 60, 0};
+
+inline int fel_keuze(int minuten) {
+  for (int i = 0; i < 6; i++)
+    if (FEL_KEUZES[i] == minuten)
+      return i;
+  return -1;
+}
+
+// Tijd (minuten na middernacht) eerder of later, op hele stappen en de klok rond
+inline int klok_stap(int tijd, int stap) {
+  const int s = stap < 0 ? -stap : stap;
+  const int nieuw = stap > 0 ? tijd / s * s + s : (tijd + s - 1) / s * s - s;
+  return (nieuw + 1440) % 1440;
+}
+
+inline std::string uur_minuut(int tijd) {
+  char buf[16];
+  snprintf(buf, sizeof(buf), "%02d:%02d", tijd / 60 % 24, tijd % 60);
+  return buf;
 }
 
 // Koppelingen tussen onderdelen die elkaar niet kennen: het camerapakket (alleen
