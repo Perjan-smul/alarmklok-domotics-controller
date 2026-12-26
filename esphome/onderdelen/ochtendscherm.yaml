@@ -1,0 +1,260 @@
+# =============================================================================
+#  Ochtendscherm (vierkante schermen)
+#
+#  Na het uitzetten van de wekker staat er een minuut lang wat je voor vandaag
+#  wilt weten (ochtend-pagina.yaml): het weer, wanneer het regent en de eerste
+#  afspraken. Een tik sluit het.
+#
+#  De gegevens vraagt de klok op bij Home Assistant als de wekker afgaat: het
+#  weer bij de weerentiteit (weer_entiteit in instellingen.yaml), de afspraken
+#  bij de agenda's die je in HA invult bij "Agenda". Wat er niet is, blijft weg.
+# =============================================================================
+
+text:
+  - platform: template
+    id: cfg_agenda
+    name: Agenda
+    icon: mdi:calendar
+    entity_category: config
+    mode: text
+    max_length: 200
+    optimistic: true
+    restore_value: true
+    initial_value: "${agenda}"
+
+number:
+  # 0 = uit
+  - platform: template
+    id: ochtend_seconden
+    name: Ochtendscherm
+    icon: mdi:weather-sunset-up
+    entity_category: config
+    unit_of_measurement: s
+    optimistic: true
+    restore_value: true
+    min_value: 0
+    max_value: 300
+    step: 15
+    initial_value: 60
+
+button:
+  - platform: template
+    name: Ochtendscherm tonen
+    icon: mdi:weather-sunset-up
+    entity_category: diagnostic
+    on_press:
+      - script.execute: ochtend_ophalen
+      - script.execute: ochtend_openen
+
+esphome:
+  on_boot:
+    - priority: -106
+      then:
+        - lambda: |-
+            // Vegen op deze pagina bladert niet (paginas.yaml)
+            lv_obj_add_flag(id(pagina_ochtend)->obj, LV_OBJ_FLAG_USER_4);
+            // Regen per uur: 14 balkjes, met onder elke tweede het uur
+            for (int i = 0; i < 14; i++) {
+              lv_obj_t *b = lv_obj_create(id(ochtend_balken));
+              lv_obj_remove_style_all(b);
+              lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
+              lv_obj_set_style_radius(b, (int) (3 * ${k}), 0);
+              lv_obj_set_width(b, (int) (25 * ${k}));
+            }
+            for (int i = 0; i < 7; i++) {
+              lv_obj_t *l = lv_label_create(id(ochtend_balken));
+              lv_obj_set_style_text_color(l, lv_color_hex(0xB0B6C0), 0);
+              lv_obj_set_pos(l, (int) (i * 2 * 30.6f * ${k}), (int) (60 * ${k}));
+            }
+
+script:
+  # Gaat de wekker af, dan alvast de gegevens van vandaag
+  - id: !extend voor_wekker
+    then:
+      - script.stop: ochtend_openen
+      - lambda: id(ochtend_open) = false;
+      - script.execute: ochtend_ophalen
+
+  - id: !extend na_wekker
+    then:
+      - script.execute: ochtend_openen
+
+  - id: ochtend_openen
+    mode: restart
+    then:
+      - if:
+          condition:
+            lambda: |-
+              // Zonder Home Assistant valt er niets te laten zien
+              return id(ochtend_seconden).state > 0 && !id(gaat_af) &&
+                     (!std::isnan(id(buitentemperatuur).state) || alarmklok::ochtend.agenda_bekend);
+          then:
+            - lambda: |-
+                id(ochtend_open) = true;
+                id(laatste_aanraking_ms) = millis();
+            - script.execute: ochtend_tonen
+            - script.execute: helderheid_regelen
+            - lvgl.widget.hide: pagina_indicator
+            - lvgl.page.show: { id: pagina_ochtend, animation: NONE }
+            - delay: !lambda return (uint32_t) id(ochtend_seconden).state * 1000;
+            - script.execute: ochtend_sluiten
+
+  - id: ochtend_sluiten
+    then:
+      - if:
+          condition:
+            lambda: return id(ochtend_open);
+          then:
+            - lambda: id(ochtend_open) = false;
+            - script.execute: naar_klokscherm
+            - script.execute: helderheid_regelen
+            - script.stop: ochtend_openen
+
+  - id: ochtend_ophalen
+    then:
+      - lambda: alarmklok::ochtend = {};
+      - if:
+          condition:
+            api.connected:
+          then:
+            # De sjablonen maken het antwoord klein; zie Ochtend in alarmklok.h
+            - homeassistant.action:
+                action: weather.get_forecasts
+                data:
+                  entity_id: ${weer_entiteit}
+                  type: daily
+                capture_response: true
+                response_template: >-
+                  {% for f in (response.values() | first).forecast
+                  if (f.datetime | as_datetime | as_local).date() == now().date() %}{% if loop.first
+                  %}D;{{ f.temperature | default('') }};{{ f.templow | default('') }};{{ f.wind_speed | default('')
+                  }};{{ state_attr('${weer_entiteit}', 'wind_speed_unit') }}{% endif %}{% endfor %}
+                on_success:
+                  - lambda: |-
+                      alarmklok::ochtend.lees_dag(response["response"].as<std::string>());
+                      id(ochtend_tonen).execute();
+                on_error:
+                  - logger.log: { level: WARN, format: "Ochtendscherm: geen weer van vandaag (${weer_entiteit})" }
+            - homeassistant.action:
+                action: weather.get_forecasts
+                data:
+                  entity_id: ${weer_entiteit}
+                  type: hourly
+                capture_response: true
+                response_template: >-
+                  U{% for f in (response.values() | first).forecast
+                  if (f.datetime | as_datetime | as_local).date() == now().date() %};{{
+                  (f.datetime | as_datetime | as_local).hour }}:{{ f.precipitation | default(0) }}{% endfor %}
+                on_success:
+                  - lambda: |-
+                      alarmklok::ochtend.lees_uren(response["response"].as<std::string>());
+                      id(ochtend_tonen).execute();
+                on_error:
+                  - logger.log: { level: WARN, format: "Ochtendscherm: geen weer per uur (${weer_entiteit})" }
+            - if:
+                condition:
+                  lambda: return !alarmklok::bijgeknipt(id(cfg_agenda).state).empty() && id(klok).now().is_valid();
+                then:
+                  - homeassistant.action:
+                      action: calendar.get_events
+                      data:
+                        entity_id: !lambda return id(cfg_agenda).state;
+                        start_date_time: !lambda return id(klok).now().strftime("%Y-%m-%d %H:%M:%S");
+                        end_date_time: !lambda return id(klok).now().strftime("%Y-%m-%d 23:59:59");
+                      capture_response: true
+                      response_template: >-
+                        {% set ns = namespace(l=[]) %}{% for k in response.values() %}{% set ns.l = ns.l + k.events
+                        %}{% endfor %}A{% for e in (ns.l | sort(attribute='start'))[:9] %}{{ '\n' }}{{
+                        (e.start | as_datetime | as_local).strftime('%H:%M') if 'T' in e.start else '' }}|{{
+                        (e.summary | default('', true) | replace('\n', ' '))[:60] }}{% endfor %}
+                      on_success:
+                        - lambda: |-
+                            alarmklok::ochtend.lees_agenda(response["response"].as<std::string>());
+                            id(ochtend_tonen).execute();
+                      on_error:
+                        - logger.log: { level: WARN, format: "Ochtendscherm: agenda niet gevonden; klopt de naam bij Agenda?" }
+
+  # Alles op de pagina bijwerken
+  - id: ochtend_tonen
+    then:
+      - lambda: |-
+          const auto &o = alarmklok::ochtend;
+          auto nu = id(klok).now();
+          const int uur = nu.is_valid() ? nu.hour : 7;
+          auto tonen = [](lv_obj_t *obj, bool aan) {
+            if (aan)
+              lv_obj_remove_flag(obj, LV_OBJ_FLAG_HIDDEN);
+            else
+              lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
+          };
+          lv_label_set_text(id(ochtend_groet), alarmklok::groet(uur));
+          lv_label_set_text(id(ochtend_datum), nu.is_valid()
+              ? alarmklok::datum_tekst(nu.day_of_week, nu.day_of_month, nu.month).c_str() : "");
+
+          // ---- Weer ----
+          const std::string toestand = id(weer_toestand).state;
+          const float temp = id(buitentemperatuur).state;
+          lv_image_dsc_t *beelden[] = {id(weer_zon)->get_lv_image_dsc(), id(weer_zon_wolk)->get_lv_image_dsc(),
+                                       id(weer_wolk)->get_lv_image_dsc(), id(weer_regen)->get_lv_image_dsc(),
+                                       id(weer_sneeuw)->get_lv_image_dsc(), id(weer_onweer)->get_lv_image_dsc(),
+                                       id(weer_maan)->get_lv_image_dsc()};
+          lv_image_set_src(id(ochtend_plaatje), beelden[alarmklok::weer_plaatje(toestand)]);
+          lv_label_set_text_fmt(id(ochtend_temp), "%d\u00B0", std::isnan(temp) ? 0 : (int) std::lround(temp));
+          lv_label_set_text(id(ochtend_toestand), alarmklok::weer_naam(toestand));
+          std::string details;
+          auto regel = [&](const char *naam, float x, const char *eenheid) {
+            if (std::isnan(x))
+              return;
+            char buf[24];
+            snprintf(buf, sizeof(buf), "%s%s %d%s", details.empty() ? "" : "\n", naam, (int) std::lround(x), eenheid);
+            details += buf;
+          };
+          regel("max", o.max, "\u00B0");
+          regel("min", o.min, "\u00B0");
+          regel("wind", o.wind < 0 ? NAN : o.wind, "");
+          lv_label_set_text(id(ochtend_details), details.c_str());
+          tonen(id(ochtend_weer), !std::isnan(temp));
+
+          // ---- Regen per uur ----
+          tonen(id(ochtend_regen), o.uren_bekend);
+          if (o.uren_bekend) {
+            const float totaal = o.regen_totaal(uur);
+            lv_label_set_text(id(ochtend_regen_tekst), o.regen_tekst(uur).c_str());
+            lv_label_set_text(id(ochtend_regen_mm), totaal > 0 ? alarmklok::millimeter(totaal).c_str() : "");
+            const int van = std::clamp(uur, 0, 10);
+            float hoogste = 1.5f;  // motregen geeft geen volle balken
+            for (int i = 0; i < 14; i++)
+              hoogste = std::max(hoogste, o.regen[van + i]);
+            const int hoog = (int) (56 * ${k}), laag = (int) (4 * ${k});
+            for (int i = 0; i < 14; i++) {
+              lv_obj_t *b = lv_obj_get_child(id(ochtend_balken), i);
+              const float mm = o.regen[van + i];
+              const int h = std::max(laag, (int) (hoog * mm / hoogste));
+              lv_obj_set_height(b, h);
+              lv_obj_set_pos(b, (int) (i * 30.6f * ${k}), hoog - h);
+              lv_obj_set_style_bg_color(b, lv_color_hex(mm > 0 ? 0x6DB4E6 : 0x404654), 0);
+              if (i % 2 == 0)
+                lv_label_set_text_fmt(lv_obj_get_child(id(ochtend_balken), 14 + i / 2), "%02d", van + i);
+            }
+          }
+
+          // ---- Agenda ----
+          tonen(id(ochtend_agenda), o.agenda_bekend);
+          lv_obj_t *tijden[] = {id(ochtend_tijd_1), id(ochtend_tijd_2)}, *namen[] = {id(ochtend_naam_1), id(ochtend_naam_2)};
+          const int aantal = o.agenda.size();
+          for (int i = 0; i < 2; i++) {
+            const bool er = i < aantal;
+            lv_label_set_text(tijden[i], !er ? "" : o.agenda[i].first.empty() ? "dag" : o.agenda[i].first.c_str());
+            lv_label_set_text(namen[i], er ? o.agenda[i].second.c_str() : "");
+          }
+          // Eén afspraak of geen: één regel, in het midden
+          const int y = (int) ((aantal < 2 ? 45 : 24) * ${k});
+          lv_obj_set_y(tijden[0], y);
+          lv_obj_set_y(namen[0], y);
+          lv_obj_set_x(namen[0], (int) ((aantal ? 176 : 92) * ${k}));
+          if (aantal == 0)
+            lv_label_set_text(namen[0], "Geen afspraken vandaag");
+          if (aantal > 2)
+            lv_label_set_text_fmt(id(ochtend_meer), "en nog %d", aantal - 2);
+          else
+            lv_label_set_text(id(ochtend_meer), "");

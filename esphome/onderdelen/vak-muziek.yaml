@@ -34,6 +34,18 @@
       - label: { id: lbl_media_bron, text: "MUZIEK", text_font: f_klein, text_color: 0xF0B23A }
       - label: { id: lbl_media_titel, width: 100%, long_mode: DOT, text_font: f_lied, text: "Niets aan het afspelen" }
       - label: { id: lbl_media_artiest, width: 100%, long_mode: DOT, text_font: f_klein, text_color: 0xC4C8D0, text: "" }
+# ---- Slaaptimer ----
+- button:
+    align: TOP_RIGHT
+    x: '${(-16 * (k | float)) | int}'
+    y: '${(16 * (k | float)) | int}'
+    width: '${(50 * (k | float)) | int}'
+    height: '${(44 * (k | float)) | int}'
+    bg_opa: 70%
+    on_click:
+      - script.execute: slaap_openen
+    widgets:
+      - label: { text: "\U000F0594", text_font: f_icoon_tegel, align: CENTER, text_color: 0xF0B23A }
 # ---- Tijdlijn ----
 - obj:
     id: muziek_tijdlijn

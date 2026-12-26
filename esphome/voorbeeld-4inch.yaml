@@ -71,4 +71,26 @@ script:
       - script.execute: airco_openen
       - script.execute: {id: afdruk, naam: 11b-airco}
       - script.wait: afdruk
+      # Slaaptimer: de pagina, en zoals hij 's nachts loopt (23:41)
+      - script.execute: slaap_openen
+      - script.execute: {id: afdruk, naam: 23-slaaptimer}
+      - script.wait: afdruk
+      - script.execute: {id: demo_tijd_zetten, tijdstip: 1792705260}
+      - script.execute: slaap_starten
+      - script.execute: {id: afdruk, naam: 24-slaaptimer-loopt}
+      - script.wait: afdruk
+      - script.execute: {id: slaap_stoppen, direct: false}
+      - lambda: |-
+          id(slaap_nacht) = false;
+          id(laatste_aanraking_ms) = millis();
+          alarmklok::ochtend.lees_dag("D;14;6;16;km/h");
+          alarmklok::ochtend.lees_uren("U;11:0.2;12:0.4;13:0.6;14:0.8;15:0.9;16:0.6;17:0.3;18:0.1");
+          alarmklok::ochtend.lees_agenda("A\n09:30|Overleg\n13:00|Tandarts");
+      # Ochtendscherm (07:02)
+      - script.execute: {id: demo_tijd_zetten, tijdstip: 1792731720}
+      - script.execute: ochtend_openen
+      - script.execute: {id: afdruk, naam: 25-ochtendscherm}
+      - script.wait: afdruk
+      - script.execute: ochtend_sluiten
+      - script.execute: {id: demo_tijd_zetten, tijdstip: 1792696500}
       - lvgl.page.show: {id: pagina_hoofd, animation: NONE}

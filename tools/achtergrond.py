@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Achtergrond voor de bedieningspagina's (stijl D): donker blauwgrijs met twee
-zachte lichtvlekken, zoals het HA-dashboard. Eén vaste afbeelding, zodat de klok
-geen verloop hoeft uit te rekenen.
+zachte lichtvlekken, zoals het HA-dashboard. De klok bewaart hem klein (96x96) en
+rekt hem bij het opstarten uit tot het hele scherm (esphome/achtergrond.h).
 
-Gebruik: python3 tools/achtergrond.py   (schrijft esphome/afbeeldingen/achtergrond.png
-voor 480x480 en esphome/afbeeldingen/720/achtergrond.png voor de 4B)
+Gebruik: python3 tools/achtergrond.py   (schrijft esphome/afbeeldingen/achtergrond.png)
 """
 import os
 from PIL import Image, ImageDraw, ImageFilter
@@ -27,8 +26,6 @@ def maak(pad, grootte=GROOTTE):
 
 if __name__ == "__main__":
     map_ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "esphome", "afbeeldingen")
-    for sub, grootte in (("", 480), ("720", 720)):
-        pad = os.path.join(map_, sub, "achtergrond.png")
-        os.makedirs(os.path.dirname(pad), exist_ok=True)
-        maak(pad, grootte)
-        print(pad)
+    pad = os.path.join(map_, "achtergrond.png")
+    maak(pad)
+    print(pad)

@@ -327,7 +327,7 @@ script:
           then:
             - mixer_speaker.apply_ducking:
                 id: mix_media
-                decibel_reduction: 0
+                decibel_reduction: !lambda return id(media_demping);
                 duration: 1s
 
   - id: spraak_vlak_verbergen

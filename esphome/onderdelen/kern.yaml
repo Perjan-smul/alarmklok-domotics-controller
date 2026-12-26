@@ -6,7 +6,7 @@
 #  Het hardwarebestand levert:
 #    display "scherm", touchscreen "touch" (on_touch -> script "aangeraakt"),
 #    light "backlight", binary_sensor "radio_speelt", de substitutie
-#    "radio_terugval", "opslaan_knop", "eigen_speaker" en de scripts "speel_wekgeluid", "hw_geluid_stoppen",
+#    "radio_terugval", "opslaan_knop", "eigen_speaker", "heeft_slaapgeluid" en de scripts "speel_wekgeluid", "hw_geluid_stoppen",
 #    "hw_volume" (niveau 0-1) en "hw_tijd_gesynchroniseerd".
 # =============================================================================
 
@@ -189,6 +189,31 @@ globals:
   - id: wekker_dagen_lijst
     type: std::array<select::Select *, 3>
     initial_value: "{wekker_1_dagen, wekker_2_dagen, wekker_3_dagen}"
+  # Tot dit moment (unix-tijd) kloppen de wekkers: gestopt, overgeslagen of
+  # gewijzigd. Blijft bewaard, zodat de klok na een stroomstoring weet of er
+  # intussen een wekker is gemist (gemiste_wekker_zoeken). 0 = nog nooit gezet
+  - id: wekker_afgehandeld
+    type: int64_t
+    restore_value: true
+    initial_value: "0"
+  - id: gemist_klaar
+    type: bool
+    initial_value: "false"
+  # "Wekker morgen 07:00", zoals op de klok
+  - id: wekker_tekst
+    type: std::string
+  # De slaaptimer loopt (slaaptimer.yaml, vierkante schermen). slaap_nacht: de
+  # nachtstand die daarbij hoort; die blijft ook na afloop tot een aanraking
+  - id: slaap_loopt
+    type: bool
+    initial_value: "false"
+  - id: slaap_nacht
+    type: bool
+    initial_value: "false"
+  # Het ochtendscherm staat er (ochtendscherm.yaml, vierkante schermen)
+  - id: ochtend_open
+    type: bool
+    initial_value: "false"
   # Bijbehorende eigen dagen; verwijzingen, gezet bij het opstarten
   - id: wekker_masker_lijst
     type: std::array<int *, 3>
@@ -606,7 +631,15 @@ script:
   # Elke minuut (op seconde 0, vanuit de tijdbron "klok"): wekkers en klokken
   - id: elke_minuut
     then:
-      - script.execute: controleer_wekker
+      # De eerste keer na het opstarten: is er een wekker gemist? Die kijkt ook
+      # naar deze minuut
+      - if:
+          condition:
+            lambda: return id(ui_klaar) && !id(gemist_klaar);
+          then:
+            - script.execute: gemiste_wekker_zoeken
+          else:
+            - script.execute: controleer_wekker
       # Elk uur de maanfase opnieuw tekenen (verandert langzaam)
       - if:
           condition:
@@ -623,11 +656,63 @@ script:
       - script.execute: hw_tijd_gesynchroniseerd
       - if:
           condition:
+            lambda: return id(ui_klaar) && !id(gemist_klaar);
+          then:
+            - script.execute: gemiste_wekker_zoeken
+      - if:
+          condition:
             lambda: return id(ui_klaar);
           then:
             - script.execute: klok_verschuiven
             - script.execute: lcd_zweven
             - script.execute: maan_tekenen
+
+  # Eén keer, zodra de tijd na het opstarten bekend is: had er een wekker af
+  # moeten gaan terwijl de klok uit stond (stroomstoring)? Dan alsnog, tot
+  # ${gemist_max_minuten} minuten te laat.
+  - id: gemiste_wekker_zoeken
+    mode: single
+    then:
+      # Feestdag? Dat weet de klok pas als Home Assistant er is
+      - wait_until:
+          condition:
+            lambda: return !id(niet_op_feestdagen).state || id(werkdag).has_state();
+          timeout: 30s
+      - lambda: |-
+          auto nu = id(klok).now();
+          if (!nu.is_valid() || id(gemist_klaar))
+            return;
+          id(gemist_klaar) = true;
+          const int vandaag_werkdag = id(werkdag).has_state() ? (id(werkdag).state ? 1 : 0) : -1;
+          alarmklok::WekkerInfo w[3];
+          for (int i = 0; i < 3; i++) {
+            const auto *tijd = id(wekker_tijd_lijst)[i];
+            w[i] = {id(wekker_aan_lijst)[i]->state,
+                    alarmklok::dagen_modus(id(wekker_dagen_lijst)[i]->current_option().str(),
+                                           id(wekker_masker_lijst)[i] ? *id(wekker_masker_lijst)[i] : 127),
+                    tijd->hour * 60 + tijd->minute};
+            if (alarmklok::feestdag_overslaan(id(niet_op_feestdagen).state, w[i].dagen, vandaag_werkdag))
+              w[i].aan = false;
+          }
+          int geleden;
+          const int i = alarmklok::gemiste_wekker(w, 3, nu.day_of_week, nu.hour * 60 + nu.minute, nu.timestamp,
+                                                  id(wekker_afgehandeld), ${gemist_max_minuten}, geleden);
+          if (i < 0 || id(gaat_af)) {
+            if (id(wekker_afgehandeld) == 0)
+              id(wekker_afgehandeld) = nu.timestamp;
+            return;
+          }
+          if (id(overslaan).state) {
+            ESP_LOGI("alarmklok", "Wekker %d gemist, maar die werd overgeslagen", i + 1);
+            id(wekker_afgehandeld) = nu.timestamp;
+            id(overslaan).turn_off();
+            if (w[i].dagen == "Eenmalig")
+              id(wekker_aan_lijst)[i]->turn_off();
+            return;
+          }
+          ESP_LOGW("alarmklok", "Wekker %d is gemist (%d min geleden): gaat nu alsnog af", i + 1, geleden);
+          id(actieve_wekker) = i + 1;
+          id(start_wekker).execute();
 
   # Elke minuut: is het tijd voor het wake-up light of voor een van de wekkers?
   - id: controleer_wekker
@@ -664,8 +749,10 @@ script:
                 alarmklok::wekdag_actief(w[i].dagen, nu.day_of_week)) {
               if (feestdag) {
                 ESP_LOGI("alarmklok", "Wekker %d: geen werkdag, overgeslagen", i + 1);
+                id(wekker_afgehandeld) = nu.timestamp;
               } else if (id(overslaan).state) {
                 ESP_LOGI("alarmklok", "Wekker %d: overgeslagen", i + 1);
+                id(wekker_afgehandeld) = nu.timestamp;
                 id(overslaan).turn_off();
                 if (w[i].dagen == "Eenmalig")
                   id(wekker_aan_lijst)[i]->turn_off();
@@ -707,8 +794,19 @@ script:
             klok: ${name}
             minuten: !lambda return std::to_string(minuten);
 
+  # Net voor het afgaan (slaaptimer.yaml: de slaaptimer uit)
+  - id: voor_wekker
+    then:
+      - lambda: id(slaap_nacht) = false;
+
+  # Na het stoppen (ochtendscherm.yaml: eerst het ochtendscherm)
+  - id: na_wekker
+    then:
+      - script.execute: naar_klokscherm
+
   - id: start_wekker
     then:
+      - script.execute: voor_wekker
       - script.stop: snooze_timer
       - lambda: |-
           id(gaat_af) = true;
@@ -846,6 +944,8 @@ script:
                 // een eenmalige wekker hieronder niet opnieuw dit script.
                 const int nr = id(actieve_wekker);
                 id(actieve_wekker) = 0;
+                if (id(klok).now().is_valid())
+                  id(wekker_afgehandeld) = id(klok).now().timestamp;
                 if (nr > 0 && id(wekker_dagen_lijst)[nr - 1]->current_option() == "Eenmalig")
                   id(wekker_aan_lijst)[nr - 1]->turn_off();
             - homeassistant.event:
@@ -853,7 +953,7 @@ script:
                 data:
                   klok: ${name}
                   status: gestopt
-            - script.execute: naar_klokscherm
+            - script.execute: na_wekker
       - text_sensor.template.publish:
           id: wekker_status
           state: Wacht
@@ -1055,7 +1155,14 @@ script:
   # Aangeroepen bij elke aanraking van het scherm
   - id: aangeraakt
     then:
-      - lambda: id(laatste_aanraking_ms) = millis();
+      # Loopt de slaaptimer 's nachts, dan beslist dat scherm zelf: een tik op de
+      # knop onderin is een kwartier erbij, zonder dat het licht aangaat
+      - lambda: |-
+          if (id(slaap_loopt) && id(overlay_zichtbaar))
+            return;
+          id(laatste_aanraking_ms) = millis();
+          if (!id(slaap_loopt))
+            id(slaap_nacht) = false;
       - script.execute: helderheid_regelen
       # Op de klok laat een tik even zien dat je kunt bladeren
       - lambda: |-
@@ -1511,6 +1618,7 @@ script:
                      alarmklok::volgende_wekker_tekst(eerst_minuten, nu.day_of_week, nu_minuut,
                                                       t->hour, t->minute).c_str());
           }
+          id(wekker_tekst) = wekker;
 
           // Digitaal (lcd): onderin alleen cijfers, de dag van de wekker eronder
           if (o == 0) {
@@ -1625,6 +1733,10 @@ script:
     mode: queued
     max_runs: 3
     then:
+      # Wekker gewijzigd: wat er vóór nu was, is niet meer gemist
+      - lambda: |-
+          if (id(gemist_klaar) && !id(gaat_af) && !id(snoozet) && id(klok).now().is_valid())
+            id(wekker_afgehandeld) = id(klok).now().timestamp;
       # De widgets van de wekkerpagina: scherm.yaml en wekker-vierkant.yaml
       - script.execute: toon_klokontwerp
       - script.execute: scherm_bijwerken
@@ -1653,6 +1765,11 @@ script:
           id(licht_donker) = alarmklok::donker(id(licht_lux), id(nacht_lux).state, id(licht_donker));
           if (id(nacht_op_licht).state && id(licht_donker))
             nacht = true;
+          // Slaaptimer: ook buiten het venster donker, tot de nacht het overneemt
+          if (nacht && !id(slaap_loopt))
+            id(slaap_nacht) = false;
+          if (id(slaap_nacht))
+            nacht = true;
           id(nachtstand) = nacht;
       - if:
           condition:
@@ -1660,10 +1777,14 @@ script:
               // "Fel na aanraken" (minuten, 0 = nooit dimmen); bij het
               // opstarten telt dat als aanraking
               const float min = id(fel_na_aanraken).state;
-              if (std::isnan(min) || min <= 0)
+              const bool nooit = std::isnan(min) || min <= 0;
+              if (nooit && !id(slaap_nacht))
                 return false;
-              const uint32_t fel_ms = (uint32_t) (min * 60000.0f);
-              bool actief = id(gaat_af) || millis() - id(laatste_aanraking_ms) < fel_ms;
+              uint32_t fel_ms = nooit ? 20000 : (uint32_t) (min * 60000.0f);
+              // Met de slaaptimer snel weer donker
+              if (id(slaap_nacht))
+                fel_ms = std::min(fel_ms, (uint32_t) 20000);
+              bool actief = id(gaat_af) || id(ochtend_open) || millis() - id(laatste_aanraking_ms) < fel_ms;
               return id(nachtstand) && !actief;
           then:
             - if:
@@ -1671,7 +1792,7 @@ script:
                   # Muziekpagina met muziek (tot 30 s stil, zie klok_na_muziek):
                   # die blijft staan, alleen gedimd
                   lambda: |-
-                    return !id(overlay_zichtbaar) && id(muziek_vasthouden) &&
+                    return !id(overlay_zichtbaar) && !id(slaap_loopt) && id(muziek_vasthouden) &&
                            (id(media_status).state == "playing" || (id(nacht_muziek) && millis() - id(muziek_ms) < 30000)) &&
                            alarmklok::op_pagina(id(pag_volgorde), id(pag_index), alarmklok::P_MUZIEK);
                 then:

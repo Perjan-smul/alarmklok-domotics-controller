@@ -1,0 +1,40 @@
+# De slaaptimer loopt: donker scherm met alleen de tijd (slaaptimer.yaml). Een tik
+# naast de knop laat de gewone klok weer zien; de timer loopt dan door.
+obj:
+  id: slaap_laag
+  x: 0
+  y: 0
+  width: 100%
+  height: 100%
+  bg_color: 0x000000
+  bg_opa: COVER
+  border_width: 0
+  radius: 0
+  pad_all: 0
+  hidden: true
+  clickable: true
+  scrollable: false
+  on_click:
+    - script.execute: slaap_wakker
+  widgets:
+    - label: { id: slaap_tijd, align: TOP_MID, y: '${(118 * (k | float)) | int}', text_font: f_klok, text_color: 0xA8321C, text: "--:--" }
+    - label: { id: slaap_wekker, align: TOP_MID, y: '${(284 * (k | float)) | int}', text_font: f_klein, text_color: 0x6E2415, text: "" }
+    - button:
+        id: slaap_pil
+        align: TOP_MID
+        y: '${(366 * (k | float)) | int}'
+        width: SIZE_CONTENT
+        height: '${(56 * (k | float)) | int}'
+        radius: '${(28 * (k | float)) | int}'
+        pad_left: '${(28 * (k | float)) | int}'
+        pad_right: '${(28 * (k | float)) | int}'
+        bg_opa: TRANSP
+        border_width: '${(1.4 * (k | float)) | int}'
+        border_color: 0x54200F
+        on_short_click:
+          - script.execute: slaap_erbij
+        on_long_press:
+          - script.execute: { id: slaap_stoppen, direct: false }
+        widgets:
+          - label: { id: slaap_pil_tekst, align: CENTER, text_font: f_titel, text_color: 0xA8321C, text: "" }
+    - label: { align: TOP_MID, y: '${(434 * (k | float)) | int}', text_font: f_klein, text_color: 0x54200F, text: "Tik: 15 min erbij \u00B7 houd vast: stop" }

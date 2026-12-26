@@ -90,7 +90,7 @@ media_player:
       - switch.turn_on: speaker_versterker
       - mixer_speaker.apply_ducking:
           id: mix_media
-          decibel_reduction: 20
+          decibel_reduction: !lambda return std::max(20, id(media_demping));
           duration: 0s
     # Klaar met de melding (en geen vraag meer bezig): muziek weer normaal
     on_state:
@@ -103,7 +103,7 @@ media_player:
           then:
             - mixer_speaker.apply_ducking:
                 id: mix_media
-                decibel_reduction: 0
+                decibel_reduction: !lambda return id(media_demping);
                 duration: 1s
     on_idle:
       - script.execute: versterker_uit
@@ -119,6 +119,10 @@ globals:
   - id: spraak_bezig
     type: bool
     initial_value: "false"
+  # Zoveel dB zachter speelt de muziek nu (slaaptimer: slaapgeluid.yaml)
+  - id: media_demping
+    type: int
+    initial_value: "0"
 
 # ---- Wat de kern van de hardware verwacht (zie kern.yaml) --------------------
 binary_sensor:
@@ -166,7 +170,7 @@ script:
       - if:
           condition:
             and:
-              - lambda: return !id(gaat_af);
+              - lambda: return !id(gaat_af) && !id(slaap_loopt);
               - not:
                   rtttl.is_playing:
               - not:

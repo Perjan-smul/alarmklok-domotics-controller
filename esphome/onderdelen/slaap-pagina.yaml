@@ -1,0 +1,81 @@
+# Slaaptimer instellen (vierkante schermen; vanaf de maan op de muziekpagina).
+# De scripts en de uitleg staan in slaaptimer.yaml.
+id: pagina_slaap
+bg_color: 0x0E1118
+bg_opa: COVER
+scrollable: false
+widgets:
+  - button:
+      x: '${(12 * (k | float)) | int}'
+      y: '${(8 * (k | float)) | int}'
+      width: '${(52 * (k | float)) | int}'
+      height: '${(44 * (k | float)) | int}'
+      on_click:
+        - lvgl.page.show: { id: pagina_hoofd, animation: NONE }
+      widgets:
+        - label: { text: "\U000F004D", text_font: f_icoon_tegel, align: CENTER }
+  - label: { text: "Slaaptimer", x: '${(78 * (k | float)) | int}', y: '${(13 * (k | float)) | int}', styles: titel, text_font: f_lied }
+  - label: { text: "zakt langzaam weg", align: TOP_RIGHT, x: '${(-16 * (k | float)) | int}', y: '${(21 * (k | float)) | int}', text_font: f_klein, text_color: 0xB0B6C0 }
+  - !include { file: slaap-tegel.yaml, vars: { nr: 0, naam: Regen, plaatje: pl_regen } }
+  - !include { file: slaap-tegel.yaml, vars: { nr: 1, naam: Golven, plaatje: pl_golven } }
+  - !include { file: slaap-tegel.yaml, vars: { nr: 2, naam: Bos, plaatje: pl_bos } }
+  - !include { file: slaap-tegel.yaml, vars: { nr: 3, naam: Ruis, plaatje: pl_ruis } }
+  - !include { file: slaap-tegel.yaml, vars: { nr: 4, naam: Radio, plaatje: pl_radio } }
+  - !include { file: slaap-tegel.yaml, vars: { nr: 5, naam: Muziek, plaatje: pl_muziek } }
+  - label: { text: "Stopt na, in minuten", x: '${(16 * (k | float)) | int}', y: '${(302 * (k | float)) | int}', text_font: f_klein, text_color: 0xB0B6C0 }
+  - buttonmatrix:
+      id: slaap_chips
+      x: '${(12 * (k | float)) | int}'
+      y: '${(328 * (k | float)) | int}'
+      width: '${(456 * (k | float)) | int}'
+      height: '${(50 * (k | float)) | int}'
+      bg_opa: TRANSP
+      border_width: 0
+      pad_all: 0
+      pad_column: '${(8 * (k | float)) | int}'
+      items:
+        bg_color: 0x3E4350
+        bg_opa: COVER
+        text_color: 0xF0F2F6
+        text_font: f_titel
+        border_width: 0
+        shadow_width: 0
+        radius: '${(16 * (k | float)) | int}'
+        checked:
+          bg_color: 0xE8B23C
+          text_color: 0x1E1E22
+      rows:
+        - buttons:
+            - text: "15"
+            - text: "30"
+            - text: "45"
+            - text: "60"
+            - text: "90"
+  - button:
+      id: slaap_knop
+      x: '${(12 * (k | float)) | int}'
+      y: '${(393 * (k | float)) | int}'
+      width: '${(456 * (k | float)) | int}'
+      height: '${(75 * (k | float)) | int}'
+      radius: '${(22 * (k | float)) | int}'
+      bg_color: 0xDB9628
+      bg_grad_color: 0xF5C450
+      bg_grad_dir: HOR
+      on_click:
+        - script.execute: slaap_schakelen
+      widgets:
+        - obj:
+            align: CENTER
+            width: SIZE_CONTENT
+            height: SIZE_CONTENT
+            styles: leeg
+            clickable: false
+            scrollable: false
+            layout:
+              type: FLEX
+              flex_flow: ROW
+              flex_align_cross: CENTER
+              pad_column: '${(10 * (k | float)) | int}'
+            widgets:
+              - label: { id: slaap_knop_icoon, text: "\U000F040A", text_font: f_icoon_knop, text_color: 0x1E1E22 }
+              - label: { id: slaap_knop_tekst, text: "Start", text_font: f_lied, text_color: 0x1E1E22 }

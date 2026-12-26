@@ -16,6 +16,8 @@ substitutions:
   # Speaker van de klok zelf, zonder "media_player." (media-eigen.yaml); "" = de
   # muziekpagina loopt altijd via Home Assistant
   eigen_speaker: ""
+  # Kan de klok zelf regen, golven, bos en ruis maken? (slaapgeluid.yaml)
+  heeft_slaapgeluid: "false"
   # 4"-klok: 480x480 (zie scherm-vierkant.yaml)
   k: "1.0"
   maat: "480"

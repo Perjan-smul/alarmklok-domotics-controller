@@ -1,0 +1,77 @@
+# Ochtendscherm, na het uitzetten van de wekker (vierkante schermen). De scripts
+# en de uitleg staan in ochtendscherm.yaml. Een tik sluit het.
+id: pagina_ochtend
+bg_color: 0x0E1118
+bg_opa: COVER
+scrollable: false
+on_click:
+  - script.execute: ochtend_sluiten
+widgets:
+  - label: { id: ochtend_groet, x: '${(20 * (k | float)) | int}', y: '${(16 * (k | float)) | int}', text_font: f_lied, text: "Goedemorgen" }
+  - label: { id: ochtend_datum, align: TOP_RIGHT, x: '${(-20 * (k | float)) | int}', y: '${(24 * (k | float)) | int}', text_font: f_klein, text_color: 0xB0B6C0, text: "" }
+  # Kaarten die er niet zijn (geen agenda, geen regen per uur) vallen weg; de rest
+  # schuift naar het midden
+  - obj:
+      x: '${(12 * (k | float)) | int}'
+      y: '${(60 * (k | float)) | int}'
+      width: '${(456 * (k | float)) | int}'
+      height: '${(410 * (k | float)) | int}'
+      styles: leeg
+      clickable: false
+      scrollable: false
+      layout:
+        type: FLEX
+        flex_flow: COLUMN
+        flex_align_main: CENTER
+        flex_align_cross: CENTER
+        pad_row: '${(11 * (k | float)) | int}'
+      widgets:
+        - obj:
+            id: ochtend_weer
+            width: '${(456 * (k | float)) | int}'
+            height: '${(138 * (k | float)) | int}'
+            styles: kaart
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            widgets:
+              - image: { id: ochtend_plaatje, src: weer_wolk, align: LEFT_MID, x: '${(16 * (k | float)) | int}' }
+              - label: { id: ochtend_temp, x: '${(134 * (k | float)) | int}', y: '${(-4 * (k | float)) | int}', text_font: f_wektijd, text: "" }
+              - label: { id: ochtend_toestand, x: '${(134 * (k | float)) | int}', y: '${(100 * (k | float)) | int}', text_font: f_klein, text_color: 0xC4C8D0, text: "" }
+              - label: { id: ochtend_details, align: RIGHT_MID, x: '${(-20 * (k | float)) | int}', text_align: RIGHT, text_line_space: '${(8 * (k | float)) | int}', text_font: f_klein, text_color: 0xD3D8DF, text: "" }
+        - obj:
+            id: ochtend_regen
+            width: '${(456 * (k | float)) | int}'
+            height: '${(130 * (k | float)) | int}'
+            styles: kaart
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            widgets:
+              - label: { id: ochtend_regen_tekst, x: '${(16 * (k | float)) | int}', y: '${(10 * (k | float)) | int}', text_font: f_naam, text: "" }
+              - label: { id: ochtend_regen_mm, align: TOP_RIGHT, x: '${(-16 * (k | float)) | int}', y: '${(10 * (k | float)) | int}', text_font: f_klein, text_color: 0xD3D8DF, text: "" }
+              # De balkjes en uren komen er bij het opstarten in
+              - obj:
+                  id: ochtend_balken
+                  x: '${(16 * (k | float)) | int}'
+                  y: '${(40 * (k | float)) | int}'
+                  width: '${(430 * (k | float)) | int}'
+                  height: '${(82 * (k | float)) | int}'
+                  styles: leeg
+                  clickable: false
+                  scrollable: false
+        - obj:
+            id: ochtend_agenda
+            width: '${(456 * (k | float)) | int}'
+            height: '${(118 * (k | float)) | int}'
+            styles: kaart
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            widgets:
+              - image: { src: pl_agenda, align: LEFT_MID, x: '${(16 * (k | float)) | int}' }
+              - label: { id: ochtend_tijd_1, x: '${(92 * (k | float)) | int}', y: '${(24 * (k | float)) | int}', text_font: f_titel, text_color: 0xFFC85A, text: "" }
+              - label: { id: ochtend_naam_1, x: '${(176 * (k | float)) | int}', y: '${(24 * (k | float)) | int}', width: '${(264 * (k | float)) | int}', height: '${(30 * (k | float)) | int}', long_mode: DOT, text_font: f_titel, text: "" }
+              - label: { id: ochtend_tijd_2, x: '${(92 * (k | float)) | int}', y: '${(66 * (k | float)) | int}', text_font: f_titel, text_color: 0xFFC85A, text: "" }
+              - label: { id: ochtend_naam_2, x: '${(176 * (k | float)) | int}', y: '${(66 * (k | float)) | int}', width: '${(264 * (k | float)) | int}', height: '${(30 * (k | float)) | int}', long_mode: DOT, text_font: f_titel, text: "" }
+              - label: { id: ochtend_meer, align: BOTTOM_RIGHT, x: '${(-14 * (k | float)) | int}', y: '${(-4 * (k | float)) | int}', text_font: f_klein, text_color: 0x9AA4B2, text: "" }
