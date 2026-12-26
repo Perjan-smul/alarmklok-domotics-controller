@@ -41,7 +41,7 @@ substitutions:
   # Beelden getekend voor 480x480 (tools/wijzerplaat.py, tools/achtergrond.py)
   beeldmap: ""
   textuur_maat: ""
-  letter_bpp: "1"
+  letter_bpp: "4"
   lvgl_buffer: 25%
   # Zwakste stand van de backlight (V4, PWM 0-247, hoger = zwakker): de
   # LED-driver gaat bij PWM 239 al uit (gemeten). 1 % helderheid wordt deze

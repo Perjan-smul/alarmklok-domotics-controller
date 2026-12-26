@@ -24,7 +24,7 @@ substitutions:
   # Beelden getekend voor 480x480 (tools/wijzerplaat.py, tools/achtergrond.py)
   beeldmap: ""
   textuur_maat: ""
-  letter_bpp: "1"
+  letter_bpp: "4"
   draaiing: "0"
   lvgl_buffer: 100%
   radio_terugval: 20s

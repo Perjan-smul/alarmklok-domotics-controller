@@ -70,8 +70,7 @@ LVGL-configuratie op de computer gemaakt (`tools/afdrukken.sh`, zie
 
 ![Alle schermen van de 4"-klok](docs/screenshots/4inch/overzicht.png)
 
-En dezelfde schermen op de **4B** (720×720, met eigen beelden en zachte
-letterranden):
+En dezelfde schermen op de **4B** (720×720, met eigen beelden):
 
 ![Alle schermen van de 4B](docs/screenshots/4b/overzicht.png)
 
