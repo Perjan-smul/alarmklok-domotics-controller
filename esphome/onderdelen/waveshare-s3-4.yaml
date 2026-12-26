@@ -23,7 +23,7 @@ substitutions:
   swipe_animatie: RESTORE_DEFAULT_OFF
   # "true": pas herstarten na de knop "Instellingen opslaan" (opslaan-knop.yaml);
   # "false": vanzelf, 5 s na een andere entiteit
-  opslaan_knop: "false"
+  opslaan_knop: "true"
   # Speaker van de klok zelf, zonder "media_player." (media-eigen.yaml); "" = de
   # muziekpagina loopt altijd via Home Assistant
   eigen_speaker: ""
@@ -48,6 +48,9 @@ substitutions:
   # stand, 100 % blijft vol; alleen "uit" is echt uit. Blijft het scherm bij
   # 1 % uit, kies dan een lager getal; is 1 % nog te fel, een hoger.
   backlight_zwakst: "237"
+
+packages:
+  opslaan: !include opslaan-knop.yaml
 
 esphome:
   includes:

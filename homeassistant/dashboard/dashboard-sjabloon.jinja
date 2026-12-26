@@ -23,6 +23,7 @@
 {%- set heeft_camera = entiteiten | select('search', '^text[.](.*_)?camera$') | list | count > 0 -%}
 {%- set heeft_muziekinfo = entiteiten | select('search', '^text[.](.*_)?muziekinformatie$') | list | count > 0 -%}
 {%- set heeft_slaaptimer = entiteiten | select('search', '^switch[.](.*_)?slaaptimer$') | list | count > 0 -%}
+{%- set heeft_zenders = entiteiten | select('search', '^text[.](.*_)?radio_1_naam$') | list | count > 0 -%}
 {%- set heeft_opslaan = entiteiten | select('search', '^button[.](.*_)?instellingen_opslaan$') | list | count > 0 -%}
 {%- macro z(domein, naam) -%}
   {{- entiteiten | select('search', '^' ~ domein ~ '[.](.*_)?' ~ naam ~ '$') | first
@@ -624,6 +625,10 @@ views:
           - type: entities
             entities:
               - entity: {{ z('text', 'muziekinformatie') }}
+{%- endif %}
+{%- if heeft_zenders %}
+          - type: entities
+            entities:
               - entity: {{ z('text', 'radio_1_naam') }}
                 name: Radio 1 naam
               - entity: {{ z('text', 'radio_1_adres') }}

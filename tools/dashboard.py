@@ -10,9 +10,9 @@ homeassistant/blueprints/script/, zie README). View "Klok": wekkers, uiterlijk e
 nachtstand.
 
 Gebruik:
-  python3 tools/dashboard.py "Alarmklok 4 inch"            # friendly_name van de klok
+  python3 tools/dashboard.py "Alarmklok 4 inch" --opslaan  # friendly_name van de klok
   python3 tools/dashboard.py "Alarmklok" --camera          # met camera-instellingen (P4)
-  python3 tools/dashboard.py "Alarmklok 4B" --camera --opslaan  # met opslaan-knop (4B)
+  python3 tools/dashboard.py "Alarmklok 4B" --camera --opslaan  # met camera en opslaan-knop (4B)
   python3 tools/dashboard.py "Alarmklok 4 inch" -o pad.yaml
 
 Zonder -o komt het in homeassistant/dashboard/<naam>.yaml. In HA: Instellingen
@@ -62,6 +62,7 @@ SJABLOON_KOP = """{#- ==========================================================
 {%- set heeft_camera = entiteiten | select('search', '^text[.](.*_)?camera$') | list | count > 0 -%}
 {%- set heeft_muziekinfo = entiteiten | select('search', '^text[.](.*_)?muziekinformatie$') | list | count > 0 -%}
 {%- set heeft_slaaptimer = entiteiten | select('search', '^switch[.](.*_)?slaaptimer$') | list | count > 0 -%}
+{%- set heeft_zenders = entiteiten | select('search', '^text[.](.*_)?radio_1_naam$') | list | count > 0 -%}
 {%- set heeft_opslaan = entiteiten | select('search', '^button[.](.*_)?instellingen_opslaan$') | list | count > 0 -%}
 {%- macro z(domein, naam) -%}
   {{- entiteiten | select('search', '^' ~ domein ~ '[.](.*_)?' ~ naam ~ '$') | first
@@ -173,13 +174,13 @@ def maak(friendly, camera, bestaand=None, sjabloon=False, opslaan=False):
     klimaat = [kop("Klimaat"), kaart(None, [(e("text", "Thermostaat"), None), (e("text", "Rolluik"), None),
                                             (e("text", "Rolluik batterij"), None)]),
                knop("Entiteit kiezen…", "alarmklok_entiteit_kiezen", "mdi:form-select")]
-    info = kaart(None, [(e("text", "Muziekinformatie"), None)] +
-                 [(e("text", f"Radio {n} {wat}"), f"Radio {n} {wat}") for n in range(1, 4) for wat in ("naam", "adres")])
-    # Alleen de 4B
+    info = kaart(None, [(e("text", "Muziekinformatie"), None)])
+    zenders = kaart(None, [(e("text", f"Radio {n} {wat}"), f"Radio {n} {wat}") for n in range(1, 4) for wat in ("naam", "adres")])
     if sjabloon:
-        info = ["{%- if heeft_muziekinfo %}", info, "{%- endif %}"]
+        # Muziekinformatie: alleen de 4B. Zenders: de 4" en de 4B
+        info = ["{%- if heeft_muziekinfo %}", info, "{%- endif %}", "{%- if heeft_zenders %}", zenders, "{%- endif %}"]
     else:
-        info = [info] if opslaan else []
+        info = ([info] if opslaan and camera else []) + ([zenders] if opslaan else [])
     # Alleen de vierkante klokken (4" en 4B)
     openen = [kaart(None, [(e("switch", "Muziekpagina vanzelf openen"), None)])]
     if sjabloon:
@@ -271,7 +272,7 @@ def main():
     p.add_argument("friendly_name", nargs="?", default="Alarmklok 4 inch",
                    help='friendly_name van de klok, bv. "Alarmklok 4 inch"')
     p.add_argument("--camera", action="store_true", help="met de camera-instellingen (7\" en 4B)")
-    p.add_argument("--opslaan", action="store_true", help="met de knop Instellingen opslaan (4B)")
+    p.add_argument("--opslaan", action="store_true", help="met de knop Instellingen opslaan en de radiozenders (4\" en 4B)")
     p.add_argument("-o", "--uit", help="uitvoerbestand")
     p.add_argument("--sjabloon", action="store_true", help=(
         "maak het HA-sjabloon homeassistant/dashboard/dashboard-sjabloon.jinja: Home Assistant zoekt de "

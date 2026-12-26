@@ -34,3 +34,6 @@ packages:
   detail: !include onderdelen/detail-vierkant.yaml
   # Muziekpagina vanzelf openen als de Mediaspeler gaat spelen
   muziek_openen: !include onderdelen/muziek-openen.yaml
+  # Radiozenders instelbaar in HA, en de cover van de Mediaspeler
+  radio: !include onderdelen/radio-namen.yaml
+  cover: !include onderdelen/hoes-ha.yaml

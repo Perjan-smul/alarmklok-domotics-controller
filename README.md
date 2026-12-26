@@ -58,7 +58,7 @@ Een dimbare lamp heeft op de 4" en 4B een balk om te dimmen; een lamp die
 alleen aan en uit kan een schakelaar. Dat leest de klok uit HA (het attribuut
 `supported_color_modes`), je hoeft er niets voor in te stellen.
 
-Op de pagina **Muziek** staan de cover (4B), titel en artiest, een tijdlijn,
+Op de pagina **Muziek** staan de cover, titel en artiest, een tijdlijn,
 shuffle, herhalen, het volume en drie zenders. Tijdlijn, shuffle en herhalen
 werken als de speler in HA ze kent, zoals bij Music Assistant.
 
@@ -301,9 +301,11 @@ esphome/
     klok-lcd.yaml                Klokontwerp Digitaal: lcd-wekker met 7-segmentcijfers
     klok-vierkant.yaml           Klokontwerp Vierkant: analoge klok over het hele scherm
     media-eigen.yaml             Muziekpagina rechtstreeks op de eigen speaker (4B), met buffer
-    opslaan-knop.yaml            Knop "Instellingen opslaan" (4B): één herstart na al je wijzigingen
+    opslaan-knop.yaml            Knop "Instellingen opslaan" (4" en 4B): één herstart na al je wijzigingen
     radio-knop.yaml              Eén radiozender-knop (7")
-    radio-instelling.yaml        Naam en adres van een zender, instelbaar in HA (4B)
+    hoes-ha.yaml                 Cover van de Mediaspeler uit Home Assistant (4")
+    radio-namen.yaml             De drie zenders instelbaar in HA (4" en 4B)
+    radio-instelling.yaml        Naam en adres van een zender, instelbaar in HA (4" en 4B)
 installeren/                     Eén bestand per klok voor de ESPHome-add-on (haalt de rest van GitHub)
 docs/screenshots/                Ontwerpweergaven (7") en in 4inch/, 4b/ en 7b/ echte afdrukken
 homeassistant/
@@ -592,7 +594,7 @@ voor de regel `bluetooth: !include onderdelen/bluetooth-proxy.yaml`.
 | `switch.alarmklok_slaaptimer`, `select.alarmklok_slaapgeluid`, `number.alarmklok_slaaptimer_duur` (4" en 4B) | Slaaptimer starten en stoppen, het geluid en de minuten |
 | `text.alarmklok_agenda` (4" en 4B) | Agenda('s) op het ochtendscherm; werkt meteen, zonder herstart |
 | `number.alarmklok_ochtendscherm`, `button.alarmklok_ochtendscherm_tonen` (4" en 4B) | Hoeveel seconden het ochtendscherm blijft staan (0 = uit), en het nu laten zien |
-| `button.alarmklok_instellingen_opslaan`, `binary_sensor.…_opslaan_nodig` (4B) | Eén herstart nadat je entiteiten hebt gewijzigd |
+| `button.alarmklok_instellingen_opslaan`, `binary_sensor.…_opslaan_nodig` (4" en 4B) | Eén herstart nadat je entiteiten hebt gewijzigd |
 | `update.alarmklok_wifi_chip_c6` | Firmware van de wifi-chip (7" en 4B), zie [Stabiliteit](#stabiliteit) |
 | `sensor.alarmklok_vrij_geheugen`, `…_uptime`, `…_laatste_herstart_oorzaak` e.a. | Diagnose |
 | `text.alarmklok_tegel_verlichting_1_naam`, `…_entiteit`, `select.…_icoon` (1–6, en `tegel_scene_1` t/m `6`) | Tegels instellen, zie hieronder |
@@ -634,20 +636,21 @@ Installatie, stap 4).
 | *Klokontwerp Digitaal* … *Vierkant* | Welke ontwerpen meedoen bij links/rechts swipen op de klok (allemaal uit = allemaal mee) |
 | *Swipe-animatie* | Aan: de pagina schuift mee. Uit: de nieuwe pagina staat er meteen, veel sneller op de 4" (daar standaard uit) |
 | *Thermostaat*, *Rolluik*, *Rolluik batterij*, *Mediaspeler*, *Dimlamp*, *Dimlamp naam* | De entiteiten op Klimaat, Muziek en de dimmerkaart (leeg *Dimlamp* = geen dimmerkaart). 4B: is *Mediaspeler* leeg of de speaker van de klok zelf, dan werken de radioknoppen, pauze en het volume rechtstreeks, zonder Home Assistant; vorige/volgende kiest dan een andere zender |
-| *Radio 1-3 naam* en *adres* (4B) | De drie radioknoppen. Het adres is een directe mp3-stream (`http://` of `https://`), geen afspeellijst (.m3u, .pls) en geen AAC. Leeg = de zender uit `instellingen.yaml`. Werkt meteen, zonder herstart |
+| *Radio 1-3 naam* en *adres* (4" en 4B) | De drie radioknoppen. Het adres is een directe mp3-stream (`http://` of `https://`), geen afspeellijst (.m3u, .pls) en geen AAC. Leeg = de zender uit `instellingen.yaml`. Werkt meteen, zonder herstart |
 | *Cover bij radio* (4B) | De klok toont bij zijn eigen radioknoppen titel en artiest uit de stream (elke 20 s, en de eerste minuut elke 5 s tot er een titel is; niet elke zender stuurt ze mee). Aan: hij zoekt met die titel ook de cover op bij iTunes en anders bij MusicBrainz (zonder account). Ook bij Music Assistant, als daar geen cover bij zit of de klok het plaatje niet kan lezen (WebP). Uit: er gaat niets naar die twee. De laatste 60 covers onthoudt de klok tot een herstart, bij Music Assistant per album |
-| *Cover als achtergrond* (4B) | De cover ook vaag en donker achter de hele muziekpagina. Uit: de gewone achtergrond |
+| *Cover als achtergrond* (4" en 4B) | De cover ook vaag en donker achter de hele muziekpagina. Uit: de gewone achtergrond |
 | *Muziekpagina vanzelf openen* (4" en 4B) | Begint de *Mediaspeler* te spelen, bijvoorbeeld een Sonos die je met zijn eigen app start, dan gaat het scherm van de klok naar de muziekpagina. Daar blijft het zolang het speelt; 30 seconden na het stoppen komt de klok terug. Niet als het scherm al donker is voor de nacht. Voor een scherm in de keuken of woonkamer: zet *Fel na aanraken* op 0, dan wordt het nooit donker |
+| Cover op de 4" | Komt van de *Mediaspeler* in HA, bijvoorbeeld een Sonos of een speler van Music Assistant, via `ha_url` (in `instellingen.yaml`). Geeft die geen cover, dan staat er een muzieknoot |
 | *Muziekinformatie* (4B) | Voor muziek uit Music Assistant: de speler die Music Assistant voor deze klok in HA zet (niet de speaker van ESPHome zelf; de namen lijken vaak op elkaar, kijk bij de integratie *Music Assistant*). Druk daarna op *Instellingen opslaan*. De muziekpagina toont dan titel, artiest en cover, en vorige/volgende en pauze gaan naar Music Assistant. De cover komt van HA via `ha_url` (in `instellingen.yaml`) |
 | *Camera*, *Deurbel*, *Camera verversen* (7" en 4B) | Camera-entiteit, optioneel een deurbel (bij "on" springt de klok naar de camera en gaat het scherm aan, ook 's nachts) en om de hoeveel seconden een nieuw beeld. De klok haalt het beeld bij HA op via `ha_url` (in `instellingen.yaml`); er is geen token nodig. |
 
 Een andere entiteit volgt de klok pas na een herstart; die wacht als er een
 wekker afgaat of snoozet.
 
-- **4B:** vul eerst alles in en druk dan op **Instellingen opslaan** (bij
+- **4" en 4B:** vul eerst alles in en druk dan op **Instellingen opslaan** (bij
   *Configuratie*). De klok herstart dan één keer. *Opslaan nodig* laat zien of
   er nog wijzigingen klaarstaan. Je waarden zijn al bewaard zodra je ze invult.
-- **4" en 7":** de klok herstart vanzelf, ~5 s na de laatste wijziging.
+- **7":** de klok herstart vanzelf, ~5 s na de laatste wijziging.
 
 ### Tegels
 

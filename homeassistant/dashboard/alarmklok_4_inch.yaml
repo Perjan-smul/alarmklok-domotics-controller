@@ -31,6 +31,16 @@ views:
               - entity: select.alarmklok_4_inch_pagina_6
                 name: Pagina 6
               - entity: switch.alarmklok_4_inch_swipe_animatie
+          - type: heading
+            heading: Opslaan
+            heading_style: title
+          - type: markdown
+            content: >-
+              Een andere entiteit werkt pas na <b>Instellingen opslaan</b>. Vul eerst alles in; de klok herstart dan één keer.
+          - type: entities
+            entities:
+              - entity: binary_sensor.alarmklok_4_inch_opslaan_nodig
+              - entity: button.alarmklok_4_inch_instellingen_opslaan
       - type: grid
         cards:
           - type: heading
@@ -572,6 +582,20 @@ views:
           - type: entities
             entities:
               - entity: switch.alarmklok_4_inch_muziekpagina_vanzelf_openen
+          - type: entities
+            entities:
+              - entity: text.alarmklok_4_inch_radio_1_naam
+                name: Radio 1 naam
+              - entity: text.alarmklok_4_inch_radio_1_adres
+                name: Radio 1 adres
+              - entity: text.alarmklok_4_inch_radio_2_naam
+                name: Radio 2 naam
+              - entity: text.alarmklok_4_inch_radio_2_adres
+                name: Radio 2 adres
+              - entity: text.alarmklok_4_inch_radio_3_naam
+                name: Radio 3 naam
+              - entity: text.alarmklok_4_inch_radio_3_adres
+                name: Radio 3 adres
           - type: button
             name: Entiteit kiezen…
             icon: mdi:form-select

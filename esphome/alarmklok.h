@@ -952,7 +952,7 @@ inline std::string hoes_url(const std::string &ha_url, const std::string &plaatj
   return url + pad;
 }
 
-// Radiozenders die in HA zijn ingesteld (4B: media-eigen.yaml); leeg = de
+// Radiozenders die in HA zijn ingesteld (radio-namen.yaml); leeg = de
 // zender uit instellingen.yaml
 struct Radio {
   std::string naam, adres;

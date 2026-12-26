@@ -1,5 +1,5 @@
-# Naam en adres van één radiozender, in te stellen in HA (4B, zie
-# media-eigen.yaml). Leeg = de zender uit instellingen.yaml. Werkt meteen.
+# Naam en adres van één radiozender, in te stellen in HA (4" en 4B, zie
+# radio-namen.yaml). Leeg = de zender uit instellingen.yaml. Werkt meteen.
 text:
   - platform: template
     id: cfg_radio_${nr}_naam
