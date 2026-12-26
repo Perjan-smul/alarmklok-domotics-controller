@@ -1,0 +1,350 @@
+# =============================================================================
+#  Slaaptimer (vierkante schermen): met een geluid in slaap vallen
+#
+#  De maan op de muziekpagina opent slaap-pagina.yaml: kies regen, golven, bos,
+#  ruis, de radio of wat er nu speelt, en na hoeveel minuten het stopt. Aan het
+#  eind zakt het geluid langzaam weg. Zolang de timer loopt is het scherm donker
+#  met alleen de tijd en een knop (slaap-laag.yaml): een tik is een kwartier
+#  erbij, vasthouden is stoppen. Een wekker die afgaat stopt de timer.
+#
+#  Regen, golven, bos en ruis maakt de klok zelf en kunnen dus alleen op een
+#  klok met een speaker (heeft_slaapgeluid; slaapgeluid.yaml). Zonder speaker
+#  gaat het om de Mediaspeler in Home Assistant, en alleen om radio en muziek.
+# =============================================================================
+
+globals:
+  # millis() waarop het stopt, en hoe lang de timer in totaal duurt
+  - id: slaap_eind_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: slaap_totaal_s
+    type: int
+    initial_value: "0"
+  # Wat er nu speelt: index in alarmklok::SLAAPGELUIDEN
+  - id: slaap_bron
+    type: int
+    initial_value: "0"
+  # Mediaspeler in HA: het volume vóór het wegzakken, en wat er het laatst is gezet
+  - id: slaap_volume
+    type: float
+    initial_value: "NAN"
+  - id: slaap_volume_gezet
+    type: int
+    initial_value: "-1"
+
+select:
+  - platform: template
+    id: slaap_geluid
+    name: Slaapgeluid
+    icon: mdi:weather-night
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: '${["Regen", "Golven", "Bos", "Ruis", "Radio", "Muziek"] if heeft_slaapgeluid == "true" else ["Radio", "Muziek"]}'
+    on_value:
+      - if:
+          condition:
+            lambda: return id(ui_klaar);
+          then:
+            # Loopt de timer al, dan meteen een ander geluid
+            - if:
+                condition:
+                  lambda: return id(slaap_loopt) && alarmklok::slaap_index(x) != id(slaap_bron);
+                then:
+                  - script.execute: slaap_geluid_wisselen
+            - script.execute: slaap_tonen
+
+number:
+  - platform: template
+    id: slaap_minuten
+    name: Slaaptimer duur
+    icon: mdi:timer-outline
+    entity_category: config
+    unit_of_measurement: min
+    optimistic: true
+    restore_value: true
+    min_value: 5
+    max_value: 180
+    step: 5
+    initial_value: 30
+    on_value:
+      - if:
+          condition:
+            lambda: return id(ui_klaar);
+          then:
+            - lambda: |-
+                if (id(slaap_loopt)) {
+                  id(slaap_totaal_s) = (int) x * 60;
+                  id(slaap_eind_ms) = millis() + (uint32_t) x * 60000;
+                }
+            - script.execute: slaap_tonen
+
+switch:
+  - platform: template
+    id: slaaptimer
+    name: Slaaptimer
+    icon: mdi:weather-night
+    lambda: return id(slaap_loopt);
+    turn_on_action:
+      - script.execute: slaap_starten
+    turn_off_action:
+      - script.execute: { id: slaap_stoppen, direct: false }
+
+interval:
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: return id(slaap_loopt);
+          then:
+            - script.execute: slaap_tik
+
+esphome:
+  on_boot:
+    - priority: -106
+      then:
+        - lambda: |-
+            // Vegen op deze pagina bladert niet (paginas.yaml)
+            lv_obj_add_flag(id(pagina_slaap)->obj, LV_OBJ_FLAG_USER_4);
+            lv_obj_add_event_cb(id(slaap_chips)->obj, [](lv_event_t *e) {
+              const uint32_t i = lv_buttonmatrix_get_selected_button(id(slaap_chips)->obj);
+              if (i < 5)
+                id(slaap_minuten).make_call().set_value(alarmklok::SLAAP_MINUTEN[i]).perform();
+            }, LV_EVENT_VALUE_CHANGED, nullptr);
+            // Zonder speaker alleen Radio en Muziek, dan groter
+            if (!${heeft_slaapgeluid}) {
+              for (auto *t : {id(slaap_tegel_0), id(slaap_tegel_1), id(slaap_tegel_2), id(slaap_tegel_3)})
+                lv_obj_add_flag(t, LV_OBJ_FLAG_HIDDEN);
+              int i = 0;
+              for (auto *t : {id(slaap_tegel_4), id(slaap_tegel_5)}) {
+                lv_obj_set_pos(t, (int) ((12 + 232 * i++) * ${k}), (int) (62 * ${k}));
+                lv_obj_set_size(t, (int) (224 * ${k}), (int) (230 * ${k}));
+              }
+            }
+        - script.execute: slaap_tonen
+
+script:
+  - id: slaap_openen
+    then:
+      - script.execute: slaap_tonen
+      - lvgl.page.show: { id: pagina_slaap, animation: NONE }
+
+  - id: slaap_kiezen
+    parameters:
+      nr: int
+    then:
+      - lambda: id(slaap_geluid).make_call().set_option(alarmklok::SLAAPGELUIDEN[nr]).perform();
+
+  - id: slaap_schakelen
+    then:
+      - if:
+          condition:
+            lambda: return id(slaap_loopt);
+          then:
+            - script.execute: { id: slaap_stoppen, direct: false }
+          else:
+            - script.execute: slaap_starten
+
+  - id: slaap_starten
+    then:
+      - if:
+          condition:
+            lambda: return !id(slaap_loopt) && !id(gaat_af);
+          then:
+            - lambda: |-
+                id(slaap_totaal_s) = (int) id(slaap_minuten).state * 60;
+                id(slaap_eind_ms) = millis() + (uint32_t) id(slaap_totaal_s) * 1000;
+                id(slaap_bron) = alarmklok::slaap_index(id(slaap_geluid).current_option().str());
+                id(slaap_volume) = NAN;
+                id(slaap_volume_gezet) = -1;
+                id(slaap_loopt) = true;
+                id(slaap_nacht) = true;
+                // Alsof het scherm al even niet is aangeraakt: meteen donker
+                id(laatste_aanraking_ms) = millis() - 20000;
+            - script.execute: slaap_geluid_starten
+            - script.execute: naar_klokscherm
+            - script.execute: slaap_tik
+            - script.execute: slaap_tonen
+            - script.execute: helderheid_regelen
+            - lambda: id(slaaptimer).publish_state(true);
+
+  # direct = er komt meteen ander geluid (de wekker)
+  - id: slaap_stoppen
+    parameters:
+      direct: bool
+    then:
+      - if:
+          condition:
+            lambda: return id(slaap_loopt);
+          then:
+            - lambda: id(slaap_loopt) = false;
+            - script.execute:
+                id: slaap_geluid_stoppen
+                direct: !lambda return direct;
+            - script.execute: slaap_tonen
+            - script.execute: helderheid_regelen
+            - lambda: id(slaaptimer).publish_state(false);
+
+  # Een tik op de knop in het donker: een kwartier langer, tot drie uur
+  - id: slaap_erbij
+    then:
+      - lambda: |-
+          const int over = (int32_t) (id(slaap_eind_ms) - millis()) / 1000;
+          const int erbij = std::min(15 * 60, 180 * 60 - over);
+          if (erbij > 0) {
+            id(slaap_eind_ms) += erbij * 1000;
+            id(slaap_totaal_s) = std::max(id(slaap_totaal_s), over + erbij);
+          }
+      - script.execute: slaap_tik
+
+  # Een tik naast de knop: de gewone klok, even helder
+  - id: slaap_wakker
+    then:
+      - lambda: id(laatste_aanraking_ms) = millis();
+      - script.execute: helderheid_regelen
+
+  # Elke seconde zolang de timer loopt
+  - id: slaap_tik
+    then:
+      - if:
+          condition:
+            lambda: return (int32_t) (id(slaap_eind_ms) - millis()) <= 0;
+          then:
+            - script.execute: { id: slaap_stoppen, direct: false }
+          else:
+            - script.execute:
+                id: slaap_sterkte_zetten
+                deel: !lambda |-
+                  return alarmklok::slaap_sterkte((int32_t) (id(slaap_eind_ms) - millis()) / 1000, id(slaap_totaal_s));
+            - lambda: |-
+                auto zet = [](lv_obj_t *label, const char *tekst) {
+                  if (strcmp(lv_label_get_text(label), tekst) != 0)
+                    lv_label_set_text(label, tekst);
+                };
+                const int over = (int32_t) (id(slaap_eind_ms) - millis()) / 1000;
+                auto nu = id(klok).now();
+                zet(id(slaap_tijd), nu.is_valid() ? nu.strftime("%H:%M").c_str() : "--:--");
+                zet(id(slaap_wekker), id(wekker_tekst).c_str());
+                zet(id(slaap_pil_tekst),
+                    alarmklok::slaap_tekst(alarmklok::SLAAPGELUIDEN[id(slaap_bron)], over).c_str());
+                zet(id(slaap_knop_tekst), alarmklok::slaap_tekst("Stop", over).c_str());
+
+  # De pagina gelijkzetten met de instellingen
+  - id: slaap_tonen
+    then:
+      - lambda: |-
+          lv_obj_t *tegels[] = {id(slaap_tegel_0), id(slaap_tegel_1), id(slaap_tegel_2),
+                                id(slaap_tegel_3), id(slaap_tegel_4), id(slaap_tegel_5)};
+          const int nr = alarmklok::slaap_index(id(slaap_geluid).current_option().str());
+          for (int i = 0; i < 6; i++) {
+            if (i == nr)
+              lv_obj_add_state(tegels[i], LV_STATE_CHECKED);
+            else
+              lv_obj_remove_state(tegels[i], LV_STATE_CHECKED);
+          }
+          for (int i = 0; i < 5; i++) {
+            if ((int) id(slaap_minuten).state == alarmklok::SLAAP_MINUTEN[i])
+              lv_buttonmatrix_set_button_ctrl(id(slaap_chips)->obj, i, LV_BUTTONMATRIX_CTRL_CHECKED);
+            else
+              lv_buttonmatrix_clear_button_ctrl(id(slaap_chips)->obj, i, LV_BUTTONMATRIX_CTRL_CHECKED);
+          }
+          // Okergeel om te starten, grijs om te stoppen
+          const bool loopt = id(slaap_loopt);
+          lv_obj_set_style_bg_color(id(slaap_knop), lv_color_hex(loopt ? 0x3E4350 : 0xDB9628), 0);
+          lv_obj_set_style_bg_grad_color(id(slaap_knop), lv_color_hex(loopt ? 0x3E4350 : 0xF5C450), 0);
+          const lv_color_t tekst = lv_color_hex(loopt ? 0xF0F2F6 : 0x1E1E22);
+          lv_obj_set_style_text_color(id(slaap_knop_icoon), tekst, 0);
+          lv_obj_set_style_text_color(id(slaap_knop_tekst), tekst, 0);
+          lv_label_set_text(id(slaap_knop_icoon), loopt ? "\U000F04DB" : "\U000F040A");
+          if (!loopt)
+            lv_label_set_text(id(slaap_knop_tekst), "Start");
+
+  # Het donkere scherm hoort bij de nachtstand
+  - id: !extend helderheid_regelen
+    then:
+      - lambda: |-
+          const bool donker = id(slaap_loopt) && id(overlay_zichtbaar);
+          if (donker == lv_obj_has_flag(id(slaap_laag), LV_OBJ_FLAG_HIDDEN)) {
+            if (donker)
+              lv_obj_remove_flag(id(slaap_laag), LV_OBJ_FLAG_HIDDEN);
+            else
+              lv_obj_add_flag(id(slaap_laag), LV_OBJ_FLAG_HIDDEN);
+          }
+
+  - id: !extend voor_wekker
+    then:
+      - script.execute: { id: slaap_stoppen, direct: true }
+
+  # ---- Het geluid zelf: hier de Mediaspeler in Home Assistant; de speaker van
+  #      de klok vult dit aan in slaapgeluid.yaml ----
+  - id: slaap_geluid_wisselen
+    then:
+      - lambda: id(slaap_bron) = alarmklok::slaap_index(id(slaap_geluid).current_option().str());
+      - script.execute: slaap_geluid_starten
+      - script.execute: slaap_tik
+
+  # Speelt er al iets, dan gaat dat gewoon door
+  - id: slaap_geluid_starten
+    then:
+      - if:
+          condition:
+            lambda: |-
+              return !id(media_eigen) && id(slaap_bron) >= alarmklok::SLAAP_RADIO &&
+                     id(media_status).state != "playing";
+          then:
+            - if:
+                condition:
+                  lambda: return id(slaap_bron) == alarmklok::SLAAP_RADIO;
+                then:
+                  - lambda: id(media_radio).execute(0, alarmklok::radio_adres(0, "${radio_1_url}"));
+                else:
+                  - script.execute: media_speelpauze
+
+  - id: slaap_sterkte_zetten
+    parameters:
+      deel: float
+    then:
+      - lambda: |-
+          if (id(media_eigen) || id(slaap_bron) < alarmklok::SLAAP_RADIO)
+            return;
+          // Via HA: in stapjes van een paar procent, en alleen als er iets verandert
+          if (deel >= 1) {
+            if (id(slaap_volume_gezet) >= 0) {
+              id(slaap_volume_gezet) = -1;
+              id(media_volume_zetten).execute(id(slaap_volume) * 100);
+            } else {
+              id(slaap_volume) = id(media_volume).state;
+            }
+            return;
+          }
+          if (std::isnan(id(slaap_volume)))
+            return;
+          const int procent = std::max(1, (int) std::lround(id(slaap_volume) * 100 * deel));
+          if (id(slaap_volume_gezet) < 0 || std::abs(procent - id(slaap_volume_gezet)) >= 2) {
+            id(slaap_volume_gezet) = procent;
+            id(media_volume_zetten).execute(procent);
+          }
+
+  - id: slaap_geluid_stoppen
+    mode: restart
+    parameters:
+      direct: bool
+    then:
+      - if:
+          condition:
+            lambda: return !id(media_eigen) && id(slaap_bron) >= alarmklok::SLAAP_RADIO;
+          then:
+            - homeassistant.action:
+                action: media_player.media_stop
+                data:
+                  entity_id: !lambda return id(cfg_mediaspeler).state;
+            # Pas als het stil is het volume terug
+            - if:
+                condition:
+                  lambda: return !direct;
+                then:
+                  - delay: 3s
+            - lambda: |-
+                if (id(slaap_volume_gezet) >= 0 && !id(slaap_loopt))
+                  id(media_volume_zetten).execute(id(slaap_volume) * 100);
+                id(slaap_volume_gezet) = -1;

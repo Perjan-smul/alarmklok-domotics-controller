@@ -221,6 +221,80 @@ image:
     transparency: alpha_channel
     resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
 
+  # Slaaptimer en ochtendscherm
+  - platform: file
+    file: ../afbeeldingen/plaatjes/regen.svg
+    id: pl_regen
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/golven.svg
+    id: pl_golven
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/bos.svg
+    id: pl_bos
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/ruis.svg
+    id: pl_ruis
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/agenda.svg
+    id: pl_agenda
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(60 * (k | float)) | int}x${(60 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/weer-zon.svg
+    id: weer_zon
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/weer-zon-wolk.svg
+    id: weer_zon_wolk
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/weer-wolk.svg
+    id: weer_wolk
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/regen.svg
+    id: weer_regen
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/weer-sneeuw.svg
+    id: weer_sneeuw
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/weer-onweer.svg
+    id: weer_onweer
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
+  - platform: file
+    file: ../afbeeldingen/plaatjes/maan.svg
+    id: weer_maan
+    type: RGB565
+    transparency: alpha_channel
+    resize: '${(100 * (k | float)) | int}x${(100 * (k | float)) | int}'
+
 esphome:
   on_boot:
     # Na LVGL, vóór de eerste opmaak van de tegels (kern.yaml)

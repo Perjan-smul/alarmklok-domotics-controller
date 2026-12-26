@@ -425,6 +425,53 @@ int main() {
     CONTROLEER(t.nu(10001, true) == 1);
   }
 
+  // Gemiste wekker (dag 5 = donderdag, 07:20:30)
+  {
+    const int64_t nu = 1792732830, wek = nu - 30 - 20 * 60;  // 07:00:00
+    WekkerInfo w[3] = {{true, "Werkdagen", 420}, {false, "Elke dag", 430}, {true, "Weekend", 435}};
+    int g;
+    CONTROLEER(gemiste_wekker(w, 3, 5, 440, nu, wek - 3600, 60, g) == 0 && g == 20);
+    CONTROLEER(gemiste_wekker(w, 3, 5, 440, nu, wek, 60, g) == -1);       // al afgehandeld
+    CONTROLEER(gemiste_wekker(w, 3, 5, 440, nu, 0, 60, g) == -1);         // net geflasht
+    CONTROLEER(gemiste_wekker(w, 3, 5, 440, nu, wek - 3600, 15, g) == -1);  // te lang geleden
+    CONTROLEER(gemiste_wekker(w, 3, 7, 440, nu, wek - 3600, 60, g) == 2 && g == 5);  // zaterdag
+    w[1].aan = true;
+    CONTROLEER(gemiste_wekker(w, 3, 5, 440, nu, wek - 3600, 60, g) == 1 && g == 10);  // de laatste
+    // Deze minuut zelf, en over middernacht (vrijdag 00:10, wekker van donderdag 23:50)
+    WekkerInfo n[1] = {{true, "Donderdag", 1430}};
+    CONTROLEER(gemiste_wekker(n, 1, 6, 10, nu, 1, 60, g) == 0 && g == 20);
+    CONTROLEER(gemiste_wekker(n, 1, 5, 10, nu, 1, 60, g) == -1);
+    CONTROLEER(gemiste_wekker(n, 1, 5, 1430, nu, 1, 60, g) == 0 && g == 0);
+    CONTROLEER(gemiste_wekker(n, 1, 5, 1429, nu, 1, 60, g) == -1);
+    WekkerInfo z[1] = {{true, "Zaterdag", 1430}};
+    CONTROLEER(gemiste_wekker(z, 1, 1, 10, nu, 1, 60, g) == 0);  // zondag na middernacht
+  }
+
+  // Slaaptimer
+  CONTROLEER(slaap_index("Bos") == 2 && slaap_index("Muziek") == SLAAP_MUZIEK && slaap_index("?") == SLAAP_RADIO);
+  CONTROLEER(slaap_sterkte(1800, 1800) == 1 && slaap_sterkte(900, 1800) == 1 && slaap_sterkte(450, 1800) == 0.5f);
+  CONTROLEER(slaap_sterkte(900, 5400) == 1 && slaap_sterkte(0, 1800) == 0 && slaap_sterkte(-5, 0) == 0);
+  CONTROLEER(slaap_demping(1) == 0 && slaap_demping(0.5f) == 12 && slaap_demping(0) == 50 && slaap_demping(0.06f) <= 50);
+  CONTROLEER(slaap_tekst("Regen", 1440) == "Regen \u00B7 24 min" && slaap_tekst("Bos", 5) == "Bos \u00B7 1 min");
+
+  // Ochtendscherm
+  CONTROLEER(std::string(groet(7)) == "Goedemorgen" && std::string(groet(12)) == "Goedemiddag");
+  CONTROLEER(windkracht(18, "km/h") == 3 && windkracht(5, "m/s") == 3 && windkracht(NAN, "") == -1 && windkracht(130, "km/h") == 12);
+  CONTROLEER(std::string(weer_naam("rainy")) == "Regen" && weer_plaatje("fog") == 2 && weer_plaatje("sunny") == 0);
+  {
+    Ochtend o;
+    CONTROLEER(!o.lees_dag("None") && !o.lees_uren("") && !o.lees_agenda("None"));
+    CONTROLEER(o.lees_dag("D;14.2;None;18;km/h") && o.max == 14.2f && std::isnan(o.min) && o.wind == 3);
+    CONTROLEER(o.lees_uren("U;7:0.0;11:0.5;12:3;24:9;x") && o.uren_bekend);
+    CONTROLEER(o.regen_tekst(7) == "Regen vanaf 11:00" && o.regen_tekst(11) == "Regen tot 13:00" && o.regen_tekst(13) == "Droog vandaag");
+    CONTROLEER(o.regen_totaal(7) == 3.5f && o.regen_totaal(12) == 3);
+    CONTROLEER(o.lees_uren("U;23:2") && o.regen_tekst(23) == "De hele dag regen");
+    CONTROLEER(o.lees_agenda("A\n|Vrij\n09:30|Overleg | zaal 2") && o.agenda.size() == 2);
+    CONTROLEER(o.agenda[0].first.empty() && o.agenda[1].first == "09:30" && o.agenda[1].second == "Overleg | zaal 2");
+    CONTROLEER(o.lees_agenda("A") && o.agenda.empty() && o.agenda_bekend);
+  }
+  CONTROLEER(millimeter(0) == "0 mm" && millimeter(0.04f) == "0,1 mm" && millimeter(3.6f) == "4 mm");
+
   if (fouten == 0)
     std::printf("Alle tests geslaagd\n");
   return fouten == 0 ? 0 : 1;

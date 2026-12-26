@@ -14,6 +14,7 @@ substitutions:
   beeldmap: "/720"
   textuur_maat: "_720"
   letter_bpp: "4"
+  heeft_slaapgeluid: "true"
 
 packages:
   voorbeeld: !include voorbeeld-4inch.yaml

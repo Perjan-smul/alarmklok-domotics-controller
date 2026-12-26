@@ -19,6 +19,8 @@ def verloop(naam, *stops, op=False):
 DEFS = {
     "w": verloop("w", (0, "#ffffff"), (0.55, "#e4e0da"), (1, "#a49d94")),
     "m": verloop("m", (0, "#e6c08a"), (1, "#9a713c")),
+    "b": verloop("b", (0, "#7fc0ea"), (1, "#2f6fa8"), op=True),
+    "n": verloop("n", (0, "#7fb77e"), (1, "#356b45")),
     "d": verloop("d", (0, "#646c7d"), (1, "#343a47")),
     "o": verloop("o", (0, "#ffd879"), (1, "#f08c3a"), op=True),
     "s": verloop("s", (0, "#cdbfa8"), (0.5, "#f6efe2"), (1, "#cdbfa8")),
@@ -37,8 +39,29 @@ BOL = ('<path d="M50 6C32 6 22 19 22 34c0 16 13 22 15 37h26c2-15 15-21 15-37C78 
 LAMEL = "".join(f'<rect x="12" y="{y}" width="76" height="8" rx="2" fill="url(#w)"/>' for y in range(18, 84, 11))
 PLOOI = "".join(f'<rect x="{x}" y="13" width="9" height="78" fill="url(#s)"/>' for x in (6, 15, 24, 67, 76, 85))
 BLAD = '<path d="M50 50C40 34 42 12 56 10c14 0 16 20-6 40z" fill="url(#w)"/>'
+WOLK = '<path d="M26 62a18 18 0 0 1 2-36 25 25 0 0 1 47 5 16 16 0 0 1 1 31z" fill="url(#w)"/>'
+VLOK = "".join(f'<circle cx="{x}" cy="{y}" r="4" fill="#cfe8f8"/>' for x, y in ((30, 74), (50, 72), (70, 74), (40, 87), (60, 87)))
 
 P = {
+    # Slaaptimer (slaap-pagina.yaml) en ochtendscherm (ochtend-pagina.yaml)
+    "regen": WOLK + '<path d="M32 72l-5 14M51 72l-5 14M70 72l-5 14" stroke="#6db4e6" stroke-width="5.5" stroke-linecap="round"/>',
+    "golven": '<path d="M6 60c12-26 34-34 52-20 9 7 9 18 0 20 10 6 24 4 36-4v30H6z" fill="url(#b)"/>'
+              '<path d="M8 58c12-24 32-31 50-18 9 7 9 18 0 20-6-1-9-6-7-11" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>'
+              '<path d="M12 76c10-6 18-6 28 0s18 6 28 0 16-5 22-2" fill="none" stroke="#cfe8f8" stroke-width="3.5" stroke-linecap="round"/>',
+    "bos": '<rect x="29" y="66" width="7" height="22" rx="2" fill="url(#m)"/><rect x="66" y="66" width="7" height="22" rx="2" fill="url(#m)"/>'
+           '<path d="M70 26l18 26h-9l13 20H48l13-20h-9z" fill="url(#n)"/><path d="M32 12l22 32H42l16 26H8l15-26H11z" fill="url(#n)"/>',
+    "ruis": '<circle cx="50" cy="50" r="40" fill="url(#d)" stroke="#767e90" stroke-width="2"/>'
+            '<path d="M24 45v10M33 36v28M42 42v16M51 28v44M60 40v20M69 34v32M78 45v10" stroke="#f1ece4" stroke-width="5" stroke-linecap="round"/>',
+    "agenda": '<rect x="12" y="18" width="76" height="70" rx="10" fill="url(#w)"/><path d="M12 38V28a10 10 0 0 1 10-10h56a10 10 0 0 1 10 10v10z" fill="#e8823a"/>'
+              '<path d="M32 10v16M68 10v16" stroke="#a49d94" stroke-width="6" stroke-linecap="round"/><path d="M26 50h12v10H26zM44 50h12v10H44zM26 66h12v10H26zM44 66h12v10H44z" fill="#3a404e"/>'
+              '<rect x="62" y="50" width="12" height="10" fill="#f0a23a"/>',
+    "weer-zon": '<path d="M50 6v10M50 84v10M6 50h10M84 50h10M19 19l7 7M74 74l7 7M81 19l-7 7M26 74l-7 7" stroke="#f5b945" stroke-width="6" stroke-linecap="round"/>'
+                '<circle cx="50" cy="50" r="24" fill="url(#o)"/>',
+    "weer-zon-wolk": '<path d="M66 4v8M94 32h-8M86 12l-6 6M46 12l6 6" stroke="#f5b945" stroke-width="5" stroke-linecap="round"/>'
+                     f'<circle cx="66" cy="34" r="18" fill="url(#o)"/><g transform="translate(-6 24)">{WOLK}</g>',
+    "weer-wolk": f'<g transform="translate(0 8)">{WOLK}</g>',
+    "weer-sneeuw": WOLK + VLOK,
+    "weer-onweer": WOLK + '<path d="M54 56L38 78h12l-5 17 20-25H52z" fill="url(#o)"/>',
     "bureaulamp": '<path d="M38 88L30 52L60 24" fill="none" stroke="#c0935a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
                   '<circle cx="30" cy="52" r="5" fill="#d8ad74"/><ellipse cx="38" cy="90" rx="24" ry="5" fill="url(#w)"/>'
                   '<g transform="rotate(35 64 26)"><path d="M46 46C46 26 54 14 66 14s20 12 20 32z" fill="url(#w)"/>'

@@ -61,6 +61,7 @@ SJABLOON_KOP = """{#- ==========================================================
 {%- set entiteiten = device_entities(ns.apparaat) if ns.apparaat else [] -%}
 {%- set heeft_camera = entiteiten | select('search', '^text[.](.*_)?camera$') | list | count > 0 -%}
 {%- set heeft_muziekinfo = entiteiten | select('search', '^text[.](.*_)?muziekinformatie$') | list | count > 0 -%}
+{%- set heeft_slaaptimer = entiteiten | select('search', '^switch[.](.*_)?slaaptimer$') | list | count > 0 -%}
 {%- set heeft_opslaan = entiteiten | select('search', '^button[.](.*_)?instellingen_opslaan$') | list | count > 0 -%}
 {%- macro z(domein, naam) -%}
   {{- entiteiten | select('search', '^' ~ domein ~ '[.](.*_)?' ~ naam ~ '$') | first
@@ -181,6 +182,15 @@ def maak(friendly, camera, bestaand=None, sjabloon=False, opslaan=False):
         info = [info] if opslaan else []
     muziek = [kop("Muziek"), kaart(None, [(e("text", "Mediaspeler"), None)])] + info + [
               knop("Entiteit kiezen…", "alarmklok_entiteit_kiezen", "mdi:form-select")]
+    # Alleen de vierkante klokken (4" en 4B); de 7" heeft ze niet
+    slaap = [kop("Slaaptimer"), kaart(None, [(e("switch", "Slaaptimer"), None), (e("select", "Slaapgeluid"), None),
+                                             (e("number", "Slaaptimer duur"), None)]),
+             kop("Ochtendscherm"), kaart(None, [(e("text", "Agenda"), None), (e("number", "Ochtendscherm"), None),
+                                                (e("button", "Ochtendscherm tonen"), None)])]
+    if sjabloon:
+        muziek += ["{%- if heeft_slaaptimer %}"] + slaap + ["{%- endif %}"]
+    elif opslaan or not camera:
+        muziek += slaap
     if camera or sjabloon:
         cam = [kop("Camera"), kaart(None, [(e("text", "Camera"), None), (e("text", "Deurbel"), None),
                                            (e("number", "Camera verversen"), None)])]

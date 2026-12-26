@@ -43,7 +43,6 @@ lvgl:
     - id: pagina_detail
       bg_color: 0x0E1118
       bg_opa: COVER
-      bg_image_src: img_achtergrond
       scrollable: false
       widgets:
         - button:

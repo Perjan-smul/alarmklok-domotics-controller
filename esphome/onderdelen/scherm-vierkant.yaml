@@ -22,6 +22,8 @@ packages:
   wekker_vierkant: !include wekker-vierkant.yaml
   muziek_extra: !include muziek-extra.yaml
   klok_instellen: !include klok-instellen.yaml
+  slaaptimer: !include slaaptimer.yaml
+  ochtendscherm: !include ochtendscherm.yaml
 
 # letter_bpp (hardwarebestand): 1 = harde randen, 4 = zachte (kost meer flash)
 font:
@@ -74,12 +76,12 @@ font:
     bpp: ${letter_bpp | int}
     glyphsets: [GF_Latin_Core]
     ignore_missing_glyphs: true
-  # Tijd op de wekkerpagina
+  # Tijd op de wekkerpagina, temperatuur op het ochtendscherm
   - file: "gfonts://Inter@600"
     id: f_wektijd
     size: '${(92 * (k | float)) | int}'
     bpp: ${letter_bpp | int}
-    glyphs: "0123456789:-"
+    glyphs: "0123456789:-°"
   # Temperatuur van de airco
   - file: "gfonts://Inter@600"
     id: f_temp
@@ -328,12 +330,13 @@ font:
 # een beeld alleen kleiner, nooit groter: beeldmap (hardwarebestand) kiest daarom een
 # set die op de maat van dit scherm is getekend.
 image:
-  # Achtergrond van alle pagina's (stijl D, tools/achtergrond.py)
+  # Achtergrond van alle pagina's (stijl D, tools/achtergrond.py). Klein opgeslagen;
+  # bij het opstarten uitgerekt tot het hele scherm (achtergrond.h)
   - platform: file
-    file: ../afbeeldingen${beeldmap}/achtergrond.png
+    file: ../afbeeldingen/achtergrond.png
     id: img_achtergrond
-    type: RGB565
-    resize: '${(480 * (k | float)) | int}x${(480 * (k | float)) | int}'
+    type: RGB
+    resize: 96x96
   - platform: file
     file: ../afbeeldingen${beeldmap}/wijzer_uur.png
     id: img_wijzer_uur
@@ -378,7 +381,7 @@ lvgl:
     then:
       - if:
           condition:
-            lambda: return !id(gaat_af) && !id(overlay_zichtbaar);
+            lambda: return !id(gaat_af) && !id(overlay_zichtbaar) && !id(ochtend_open);
           then:
             - if:
                 condition:
@@ -590,13 +593,14 @@ lvgl:
           styles: leeg
           hidden: true
           clickable: true
+      # De slaaptimer loopt: alleen de tijd en een knop (slaaptimer.yaml)
+      - !include slaap-laag.yaml
 
   pages:
     - id: pagina_hoofd
       styles: pagina_stijl
       bg_color: 0x0E1118
       bg_opa: COVER
-      bg_image_src: img_achtergrond
       widgets:
         - tileview:
             id: tv_hoofd
@@ -915,10 +919,15 @@ lvgl:
     # Geluid en licht van de wekker (vanaf de pagina Wekker)
     - !include wekker-extra-pagina.yaml
 
+    # Slaaptimer (de maan op de muziekpagina)
+    - !include slaap-pagina.yaml
+
+    # Weer, regen en agenda na het uitzetten van de wekker
+    - !include ochtend-pagina.yaml
+
     - id: pagina_wekker_gaat_af
       bg_color: 0x0E1118
       bg_opa: COVER
-      bg_image_src: img_achtergrond
       scrollable: false
       widgets:
         - label:
@@ -956,7 +965,17 @@ lvgl:
               - label: { align: CENTER, text_font: f_titel, text: "Stop (lang indrukken)" }
 
 esphome:
+  includes:
+    - ../achtergrond.h
   on_boot:
+    # Achtergrond op alle pagina's, na LVGL
+    - priority: -80
+      then:
+        - lambda: |-
+            achtergrond::zetten(id(img_achtergrond)->get_lv_image_dsc(),
+                                {id(pagina_hoofd)->obj, id(pagina_airco)->obj, id(pagina_instellen)->obj,
+                                 id(pagina_wekker_extra)->obj, id(pagina_slaap)->obj, id(pagina_ochtend)->obj,
+                                 id(pagina_wekker_gaat_af)->obj, id(pagina_detail)->obj});
     # Vóór de eerste opmaak van de tegels (kern.yaml): stijl van de kamerpagina
     - priority: 800
       then:

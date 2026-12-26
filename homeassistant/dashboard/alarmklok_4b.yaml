@@ -605,6 +605,20 @@ views:
             hold_action:
               action: more-info
           - type: heading
+            heading: Slaaptimer
+          - type: entities
+            entities:
+              - entity: switch.alarmklok_4b_slaaptimer
+              - entity: select.alarmklok_4b_slaapgeluid
+              - entity: number.alarmklok_4b_slaaptimer_duur
+          - type: heading
+            heading: Ochtendscherm
+          - type: entities
+            entities:
+              - entity: text.alarmklok_4b_agenda
+              - entity: number.alarmklok_4b_ochtendscherm
+              - entity: button.alarmklok_4b_ochtendscherm_tonen
+          - type: heading
             heading: Camera
           - type: entities
             entities:

@@ -1,0 +1,106 @@
+# =============================================================================
+#  Slaaptimer op de speaker van de klok zelf (4B)
+#
+#  Regen, golven, bos en ruis maakt de klok zelf (slaapgeluid.h) en gaan naar
+#  een eigen ingang van de mixer. Ze werken dus ook zonder wifi. Radio en muziek
+#  zakken weg met de demping van de mixer; het ingestelde volume blijft staan.
+#  Hoe hard: het volume van de muziekpagina.
+# =============================================================================
+
+esphome:
+  includes:
+    - ../slaapgeluid.h
+  on_boot:
+    - priority: -106
+      then:
+        - lambda: slaapgeluid::speaker = id(slaap_resampler);
+
+speaker:
+  - id: !extend audio_mixer
+    source_speakers:
+      - id: mix_slaap
+  - platform: resampler
+    id: slaap_resampler
+    output_speaker: mix_slaap
+
+script:
+  - id: !extend slaap_geluid_starten
+    then:
+      - if:
+          condition:
+            lambda: return id(slaap_bron) < alarmklok::SLAAP_RADIO;
+          then:
+            # Wat er nog speelde stopt
+            - script.execute: slaap_media_stoppen
+            - switch.turn_on: speaker_versterker
+            - lambda: |-
+                // De wekker kan de speaker op een ander volume hebben gezet
+                id(speler).make_call().set_volume(id(speler).volume).perform();
+                slaapgeluid::sterkte = 1.0f;
+                slaapgeluid::speel(id(slaap_bron));
+          else:
+            - lambda: |-
+                slaapgeluid::speel(-1);
+                if (!id(media_eigen) || id(eigen_buffert) || id(media_status).state == "playing")
+                  return;
+                if (id(slaap_bron) == alarmklok::SLAAP_RADIO)
+                  id(eigen_radio_starten).execute(id(eigen_zender));
+                else
+                  id(media_speelpauze).execute();
+
+  - id: !extend slaap_sterkte_zetten
+    then:
+      - lambda: |-
+          if (id(slaap_bron) < alarmklok::SLAAP_RADIO) {
+            // Zelf een zender of Music Assistant gestart: dan is dat het slaapgeluid
+            if (id(media_eigen) && id(speler).state == media_player::MEDIA_PLAYER_STATE_PLAYING) {
+              slaapgeluid::speel(-1);
+              id(slaap_bron) = alarmklok::SLAAP_MUZIEK;
+              return;
+            }
+            const bool praat = id(spraak_bezig) || id(speler).state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING;
+            slaapgeluid::sterkte = deel * deel * (praat ? 0.1f : 1.0f);
+          }
+          const int demping =
+              id(media_eigen) && id(slaap_bron) >= alarmklok::SLAAP_RADIO ? alarmklok::slaap_demping(deel) : 0;
+          if (demping != id(media_demping)) {
+            id(media_demping) = demping;
+            if (id(speler).state != media_player::MEDIA_PLAYER_STATE_ANNOUNCING && !id(spraak_bezig))
+              id(mix_media).apply_ducking(demping, 1000);
+          }
+
+  - id: !extend slaap_geluid_stoppen
+    then:
+      - lambda: slaapgeluid::speel(-1);
+      - if:
+          condition:
+            lambda: return id(media_eigen) && id(slaap_bron) >= alarmklok::SLAAP_RADIO;
+          then:
+            - script.execute: slaap_media_stoppen
+      - delay: 1s
+      # Pas als het stil is de muziek weer op volle sterkte
+      - lambda: |-
+          if (!id(slaap_loopt) && id(media_demping) != 0) {
+            id(media_demping) = 0;
+            id(mix_media).apply_ducking(0, 0);
+          }
+      - script.execute: versterker_uit
+
+  - id: slaap_media_stoppen
+    then:
+      - if:
+          condition:
+            lambda: return id(ma_aan);
+          then:
+            - homeassistant.action:
+                action: media_player.media_pause
+                data:
+                  entity_id: !lambda return id(cfg_muziekinfo).state;
+      - script.stop: eigen_radio_starten
+      - lambda: id(eigen_buffert) = false;
+      - if:
+          condition:
+            not:
+              media_player.is_idle: speler
+          then:
+            - media_player.stop: speler

@@ -32,6 +32,8 @@ substitutions:
   radio_buffer: 4s
 
 packages:
+  # Regen, golven, bos en ruis voor de slaaptimer
+  slaapgeluid: !include slaapgeluid.yaml
   radio_1: !include { file: radio-instelling.yaml, vars: { nr: 1, naam: "${radio_1_naam}", url: "${radio_1_url}" } }
   radio_2: !include { file: radio-instelling.yaml, vars: { nr: 2, naam: "${radio_2_naam}", url: "${radio_2_url}" } }
   radio_3: !include { file: radio-instelling.yaml, vars: { nr: 3, naam: "${radio_3_naam}", url: "${radio_3_url}" } }

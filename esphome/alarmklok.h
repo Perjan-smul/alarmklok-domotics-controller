@@ -1,5 +1,6 @@
 #pragma once
 // Hulpfuncties voor de alarmklok (gebruikt vanuit de lambda's in de YAML).
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
@@ -7,6 +8,7 @@
 #include <cstdlib>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace alarmklok {
@@ -149,6 +151,33 @@ inline int wekker_na_overslaan(const WekkerInfo *wekkers, int aantal, int nu_dag
   if (i >= 0)
     minuten = eerste_minuten + verder;
   return i;
+}
+
+// Wekker die is gemist doordat de klok uit stond of geen tijd had (stroomstoring):
+// de laatste die binnen `max` minuten geleden had moeten afgaan en die nog niet
+// is afgehandeld. `afgehandeld` is het laatste moment waarop de wekkers klopten:
+// een wekker gestopt of overgeslagen, of een instelling gewijzigd (0 = onbekend).
+// Index of -1; `geleden` krijgt het aantal minuten.
+inline int gemiste_wekker(const WekkerInfo *wekkers, int aantal, int nu_dag, int nu_minuut, int64_t nu,
+                          int64_t afgehandeld, int max, int &geleden) {
+  int beste = -1;
+  geleden = -1;
+  if (afgehandeld <= 0)
+    return -1;
+  const int64_t minuut_begin = nu - nu % 60;
+  for (int i = 0; i < aantal; i++) {
+    if (!wekkers[i].aan)
+      continue;
+    const int g = (nu_minuut - wekkers[i].minuut + 1440) % 1440;
+    const int dag = wekkers[i].minuut > nu_minuut ? (nu_dag + 5) % 7 + 1 : nu_dag;  // gisteren of vandaag
+    if (g > max || minuut_begin - (int64_t) g * 60 <= afgehandeld || !wekdag_actief(wekkers[i].dagen, dag))
+      continue;
+    if (beste < 0 || g < geleden) {
+      beste = i;
+      geleden = g;
+    }
+  }
+  return beste;
 }
 
 // Feestdagen: een werkdagen-wekker gaat niet af als Home Assistant zegt dat
@@ -944,6 +973,193 @@ inline std::string bijgeknipt(const std::string &t) {
 // Staat pagina `p` nu in beeld?
 inline bool op_pagina(const std::vector<int> &volgorde, int index, int p) {
   return index >= 0 && index < (int) volgorde.size() && volgorde[index] == p;
+}
+
+// ---- Slaaptimer (slaaptimer.yaml) ----
+
+// Slaapgeluiden, in de volgorde van de tegels. De eerste vier maakt de klok zelf.
+static const char *const SLAAPGELUIDEN[] = {"Regen", "Golven", "Bos", "Ruis", "Radio", "Muziek"};
+constexpr int SLAAP_RADIO = 4, SLAAP_MUZIEK = 5;
+constexpr int SLAAP_MINUTEN[] = {15, 30, 45, 60, 90};
+
+inline int slaap_index(const std::string &naam) {
+  for (int i = 0; i < 6; i++)
+    if (naam == SLAAPGELUIDEN[i])
+      return i;
+  return SLAAP_RADIO;
+}
+
+// Hoe hard nog (0-1): aan het eind zakt het geluid langzaam weg, over de
+// tweede helft van de tijd maar nooit langer dan een kwartier.
+inline float slaap_sterkte(int over_s, int totaal_s) {
+  const int weg = std::min(totaal_s / 2, 15 * 60);
+  if (over_s <= 0)
+    return 0;
+  return over_s >= weg ? 1.0f : (float) over_s / weg;
+}
+
+// Dezelfde sterkte als demping in dB, 0-50. In het kwadraat: het oor hoort
+// verhoudingen, dus zo zakt het gelijkmatig.
+inline int slaap_demping(float sterkte) {
+  if (sterkte <= 0.056f)
+    return 50;
+  return (int) std::lround(-40.0f * std::log10(std::min(sterkte, 1.0f)));
+}
+
+inline std::string slaap_tekst(const std::string &naam, int over_s) {
+  return naam + " \u00B7 " + std::to_string(std::max(1, (over_s + 59) / 60)) + " min";
+}
+
+// ---- Ochtendscherm (ochtendscherm.yaml) ----
+
+inline const char *groet(int uur) {
+  return uur < 12 ? "Goedemorgen" : uur < 18 ? "Goedemiddag" : "Goedenavond";
+}
+
+inline const char *weer_naam(const std::string &toestand) {
+  static const char *const NAMEN[][2] = {
+      {"sunny", "Zonnig"},          {"clear-night", "Helder"},
+      {"partlycloudy", "Half bewolkt"}, {"cloudy", "Bewolkt"},
+      {"rainy", "Regen"},           {"pouring", "Zware regen"},
+      {"snowy", "Sneeuw"},          {"snowy-rainy", "Natte sneeuw"},
+      {"hail", "Hagel"},            {"fog", "Mist"},
+      {"lightning", "Onweer"},      {"lightning-rainy", "Onweer met regen"},
+      {"windy", "Veel wind"},       {"windy-variant", "Bewolkt met wind"},
+      {"exceptional", "Bijzonder weer"},
+  };
+  for (const auto &paar : NAMEN)
+    if (toestand == paar[0])
+      return paar[1];
+  return "";
+}
+
+// Plaatje bij het weer: 0 zon, 1 zon met wolk, 2 wolk, 3 regen, 4 sneeuw, 5 onweer, 6 maan
+inline int weer_plaatje(const std::string &toestand) {
+  if (toestand == "sunny")
+    return 0;
+  if (toestand == "clear-night")
+    return 6;
+  if (toestand == "partlycloudy" || toestand == "windy")
+    return 1;
+  if (toestand == "rainy" || toestand == "pouring")
+    return 3;
+  if (toestand == "snowy" || toestand == "snowy-rainy" || toestand == "hail")
+    return 4;
+  if (toestand == "lightning" || toestand == "lightning-rainy")
+    return 5;
+  return 2;
+}
+
+// Windkracht (Beaufort) uit de snelheid en eenheid van Home Assistant, of -1
+inline int windkracht(float snelheid, const std::string &eenheid) {
+  if (std::isnan(snelheid) || snelheid < 0)
+    return -1;
+  const float ms = eenheid == "m/s" ? snelheid : eenheid == "mph" ? snelheid * 0.44704f
+                 : eenheid == "kn" ? snelheid * 0.51444f : eenheid == "ft/s" ? snelheid * 0.3048f
+                 : snelheid / 3.6f;
+  return std::min(12, (int) std::lround(std::pow(ms / 0.836f, 2.0f / 3.0f)));
+}
+
+inline std::vector<std::string> splits(const std::string &t, char teken) {
+  std::vector<std::string> uit;
+  size_t van = 0;
+  while (true) {
+    const size_t tot = t.find(teken, van);
+    uit.push_back(t.substr(van, tot == std::string::npos ? tot : tot - van));
+    if (tot == std::string::npos)
+      return uit;
+    van = tot + 1;
+  }
+}
+
+// Getal, of NaN als er geen staat ("None", leeg)
+inline float getal(const std::string &t) {
+  char *eind = nullptr;
+  const float x = std::strtof(t.c_str(), &eind);
+  return eind == t.c_str() ? NAN : x;
+}
+
+// Wat het ochtendscherm laat zien. De teksten komen van de sjablonen in
+// ochtendscherm.yaml:
+//   dag     "D;max;min;wind;eenheid"
+//   uren    "U;8:0.0;9:1.2;..."         regen in mm per uur
+//   agenda  "A\n09:30|Overleg\n|Vrij"   zonder tijd = de hele dag
+struct Ochtend {
+  float max = NAN, min = NAN;
+  int wind = -1;
+  bool uren_bekend = false, agenda_bekend = false;
+  float regen[24] = {};
+  std::vector<std::pair<std::string, std::string>> agenda;
+
+  bool lees_dag(const std::string &t) {
+    const auto d = splits(t, ';');
+    if (d.size() < 5 || d[0] != "D")
+      return false;
+    max = getal(d[1]);
+    min = getal(d[2]);
+    wind = windkracht(getal(d[3]), d[4]);
+    return true;
+  }
+
+  bool lees_uren(const std::string &t) {
+    const auto d = splits(t, ';');
+    if (d.size() < 2 || d[0] != "U")
+      return false;
+    std::fill(std::begin(regen), std::end(regen), 0.0f);
+    for (size_t i = 1; i < d.size(); i++) {
+      const auto deel = splits(d[i], ':');
+      const float uur = getal(deel[0]), mm = deel.size() > 1 ? getal(deel[1]) : NAN;
+      if (uur >= 0 && uur < 24 && mm > 0)
+        regen[(int) uur] = mm;
+    }
+    return uren_bekend = true;
+  }
+
+  bool lees_agenda(const std::string &t) {
+    if (t.empty() || t[0] != 'A')
+      return false;
+    agenda.clear();
+    const auto d = splits(t, '\n');
+    for (size_t i = 1; i < d.size(); i++) {
+      const size_t streep = d[i].find('|');
+      if (streep != std::string::npos)
+        agenda.push_back({bijgeknipt(d[i].substr(0, streep)), bijgeknipt(d[i].substr(streep + 1))});
+    }
+    return agenda_bekend = true;
+  }
+
+  float regen_totaal(int vanaf) const {
+    float som = 0;
+    for (int u = std::max(0, vanaf); u < 24; u++)
+      som += regen[u];
+    return som;
+  }
+
+  // "Regen vanaf 11:00", "Regen tot 10:00", "Droog vandaag", ...
+  std::string regen_tekst(int nu_uur) const {
+    constexpr float NAT = 0.1f;
+    nu_uur = std::clamp(nu_uur, 0, 23);
+    int u = nu_uur;
+    const bool nat = regen[u] >= NAT;
+    while (u < 24 && (regen[u] >= NAT) == nat)
+      u++;
+    char buf[32];
+    if (u == 24)
+      return nat ? "De hele dag regen" : "Droog vandaag";
+    snprintf(buf, sizeof(buf), nat ? "Regen tot %02d:00" : "Regen vanaf %02d:00", u);
+    return buf;
+  }
+};
+
+inline Ochtend ochtend;
+
+inline std::string millimeter(float mm) {
+  char buf[16];
+  if (mm > 0 && mm < 1)
+    snprintf(buf, sizeof(buf), "0,%d mm", std::clamp((int) std::lround(mm * 10), 1, 9));
+  else
+    snprintf(buf, sizeof(buf), "%d mm", (int) std::lround(mm));
+  return buf;
 }
 
 }  // namespace alarmklok

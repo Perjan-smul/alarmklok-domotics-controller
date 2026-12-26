@@ -1,0 +1,17 @@
+# Eén geluid op de pagina Slaaptimer (slaap-pagina.yaml); warm = gekozen
+button:
+  id: slaap_tegel_${nr}
+  x: '${((12 + (nr % 3) * 154.67) * (k | float)) | int}'
+  y: '${((62 + (nr // 3) * 118.67) * (k | float)) | int}'
+  width: '${(147 * (k | float)) | int}'
+  height: '${(111 * (k | float)) | int}'
+  styles: kaart
+  pad_all: 0
+  checked:
+    bg_color: 0x5E4B22
+    border_color: 0x7D6227
+  on_click:
+    - script.execute: { id: slaap_kiezen, nr: !lambda "return ${nr};" }
+  widgets:
+    - image: { src: "${plaatje}", align: CENTER, y: '${(-13 * (k | float)) | int}' }
+    - label: { text: "${naam}", align: BOTTOM_MID, y: '${(-10 * (k | float)) | int}', text_font: f_naam }

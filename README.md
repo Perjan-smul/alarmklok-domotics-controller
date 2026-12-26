@@ -34,6 +34,7 @@ maar zijn **nog niet op de echte borden getest**; zie [Bekende aandachtspunten](
 | **Links/rechts slepen over een lamp** (indeling *Rijen*) | Dimmen; loslaten stuurt het naar HA. Op de 4" en 4B kan ook een tik op de balk: meteen naar die helderheid |
 | **Tik op de tijd** (pagina Wekker, 4" en 4B) | Wekker aan/uit; − en + verzetten 5 minuten, vasthouden gaat per kwartier door. De rondjes zijn de dagen; geen dag aan = eenmalig |
 | **Lang drukken op een lamp** | Detailpagina: groot plaatje of icoon, status, schuif voor helderheid (of positie/snelheid) en knoppen Aan/Uit. Terug met de pijl. |
+| **Tik op de maan** (pagina Muziek, 4" en 4B) | Slaaptimer: kies een geluid en hoe lang. Loopt hij, dan is het scherm donker; een tik op de knop is een kwartier erbij, vasthouden is stoppen |
 | 30 s niets aanraken | Terug naar de klok |
 
 Tijdens het bladeren verschijnen er even stippen: rechts zie je op welke pagina
@@ -172,6 +173,24 @@ Verder:
 - **Wekgeluid:** drie ingebouwde melodieën, of **Radio**: dan speelt Home
   Assistant een radiostream af via de speaker van de klok. Speelt er na 20 s
   nog niets, dan valt de klok terug op het gewone wekgeluid.
+- **Gemiste wekker:** had de wekker af moeten gaan terwijl de klok uit stond
+  (stroomstoring, of net aan het herstarten), dan gaat hij alsnog af zodra de
+  tijd weer bekend is, tot 60 minuten te laat (`gemist_max_minuten` in
+  `instellingen.yaml`, 0 = nooit). Overslaan, feestdagen en eenmalig tellen mee.
+- **Slaaptimer** (4" en 4B, [screenshot](docs/screenshots/4b/23-slaaptimer.png)):
+  in slaap vallen met regen, golven, bos, ruis, de radio of wat er al speelt.
+  Na 15 tot 90 minuten zakt het geluid langzaam weg. Zolang hij loopt staat
+  alleen de tijd er, donkerrood op zwart
+  ([screenshot](docs/screenshots/4b/24-slaaptimer-loopt.png)). Gaat de wekker
+  af, dan stopt de timer. Regen, golven, bos en ruis maakt de klok zelf, ook
+  zonder wifi. De 4" heeft geen speaker: daar zijn het radio en muziek via de
+  *Mediaspeler* in Home Assistant.
+- **Ochtendscherm** (4" en 4B, [screenshot](docs/screenshots/4b/25-ochtendscherm.png)):
+  na het uitzetten van de wekker een minuut lang het weer van vandaag, de regen
+  per uur en de eerste twee afspraken. Een tik sluit het. Het weer komt van
+  `weer_entiteit` (`instellingen.yaml`); vul voor de afspraken in HA bij *Agenda*
+  je agenda in, bijvoorbeeld `calendar.thuis` (meer mag, met een komma ertussen).
+  Wat er niet is, blijft weg.
 - **Meldingen:** Home Assistant kan een melding op het scherm zetten met de
   actie `esphome.alarmklok_melding` (4": `esphome.alarmklok_4inch_melding`),
   met `titel`, `tekst` en `icoon`. Overdag verschijnt hij meteen, 's nachts en
@@ -226,6 +245,8 @@ esphome/
   instellingen.yaml              Standaardwaarden voor tegels en pagina's (hier pas je dingen aan)
   alarmklok.h                    Hulpfuncties in C++ (datum, wekdagen, volgende wekker, iconen, maanfase)
   radio_info.h                   Titel, artiest en cover van de radiozender (4B)
+  slaapgeluid.h                  Maakt regen, golven, bos en ruis (4B)
+  achtergrond.h                  Rekt de kleine achtergrond uit tot het hele scherm
   maan_textuur.h                 De maan in grijstinten (gemaakt met tools/maan_textuur.py)
   wijzerplaat_textuur.h          Plaat van de klok Vierkant (gemaakt met tools/wijzerplaat.py)
   wijzerplaat_textuur_600.h      Dezelfde plaat, getekend voor de 7"
@@ -264,6 +285,9 @@ esphome/
     wekker-vierkant.yaml         Scripts van die twee pagina's
     plaatjes.yaml                Koppelt de plaatjes aan de iconen
     vak-muziek.yaml, radio-pil.yaml  Muziekpagina van de 4" en 4B
+    slaaptimer.yaml, slaap-pagina.yaml, slaap-tegel.yaml, slaap-laag.yaml  Slaaptimer van de 4" en 4B
+    slaapgeluid.yaml             Regen, golven, bos en ruis op de eigen speaker (4B)
+    ochtendscherm.yaml, ochtend-pagina.yaml  Ochtendscherm van de 4" en 4B
     muziek-extra.yaml            Tijdlijn, shuffle en herhalen
     instel-pagina.yaml, klok-instellen.yaml  Basisinstellingen op het scherm (lang drukken op de klok)
     ha-bediening.yaml            Haalt thermostaat, rolluik en muziek uit HA
@@ -564,6 +588,9 @@ voor de regel `bluetooth: !include onderdelen/bluetooth-proxy.yaml`.
 | `select.alarmklok_nachtklok` | Klok in de nachtstand: Vierkant zwart (vierkante klok, zwarte plaat, kleine maan) / Maan (maanscherm) / Rood filter (eigen ontwerp onder een rood filter) / Digitaal (lcd-klok met rode cijfers) |
 | `sensor.alarmklok_wekker_status` | Wacht / Gaat af / Snooze |
 | `button.alarmklok_snooze`, `button.alarmklok_wekker_stoppen`, `button.alarmklok_wekker_testen` | Bediening op afstand |
+| `switch.alarmklok_slaaptimer`, `select.alarmklok_slaapgeluid`, `number.alarmklok_slaaptimer_duur` (4" en 4B) | Slaaptimer starten en stoppen, het geluid en de minuten |
+| `text.alarmklok_agenda` (4" en 4B) | Agenda('s) op het ochtendscherm; werkt meteen, zonder herstart |
+| `number.alarmklok_ochtendscherm`, `button.alarmklok_ochtendscherm_tonen` (4" en 4B) | Hoeveel seconden het ochtendscherm blijft staan (0 = uit), en het nu laten zien |
 | `button.alarmklok_instellingen_opslaan`, `binary_sensor.…_opslaan_nodig` (4B) | Eén herstart nadat je entiteiten hebt gewijzigd |
 | `update.alarmklok_wifi_chip_c6` | Firmware van de wifi-chip (7" en 4B), zie [Stabiliteit](#stabiliteit) |
 | `sensor.alarmklok_vrij_geheugen`, `…_uptime`, `…_laatste_herstart_oorzaak` e.a. | Diagnose |
@@ -772,7 +799,7 @@ paar uur wisselend beeld zien; bij LCD trekt dat meestal weg.
   voor de 7": `tools/afdrukken.sh docs/screenshots/7b voorbeeld-7b`.
   Controleer na een wijziging in de indeling altijd beide.
 - **Beelden per schermmaat:** ESPHome's `resize` maakt een beeld alleen kleiner,
-  nooit groter. `tools/wijzerplaat.py` en `tools/achtergrond.py` maken daarom een
+  nooit groter. `tools/wijzerplaat.py` maakt daarom een
   set voor 480×480 en een voor 720×720; `beeldmap` en `textuur_maat` in het
   hardwarebestand kiezen welke.
 - **Vegen testen:** `esphome/veegtraag.yaml` speelt op de computer vegen af
