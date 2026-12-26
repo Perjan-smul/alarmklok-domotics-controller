@@ -569,6 +569,9 @@ views:
           - type: entities
             entities:
               - entity: text.alarmklok_4_inch_mediaspeler
+          - type: entities
+            entities:
+              - entity: switch.alarmklok_4_inch_muziekpagina_vanzelf_openen
           - type: button
             name: Entiteit kiezen…
             icon: mdi:form-select

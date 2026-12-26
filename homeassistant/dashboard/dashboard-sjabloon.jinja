@@ -615,6 +615,11 @@ views:
           - type: entities
             entities:
               - entity: {{ z('text', 'mediaspeler') }}
+{%- if heeft_slaaptimer %}
+          - type: entities
+            entities:
+              - entity: {{ z('switch', 'muziekpagina_vanzelf_openen') }}
+{%- endif %}
 {%- if heeft_muziekinfo %}
           - type: entities
             entities:

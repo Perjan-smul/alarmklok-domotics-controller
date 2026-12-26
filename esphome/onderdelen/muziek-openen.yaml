@@ -1,0 +1,79 @@
+# =============================================================================
+#  Muziekpagina vanzelf openen, en daar blijven zolang het speelt (4" en 4B)
+#
+#  Begint de Mediaspeler (de klok zelf, of bijvoorbeeld een Sonos) te spelen,
+#  waar je hem ook aanzet, dan gaat het scherm naar de muziekpagina. Is het 30
+#  seconden stil, dan komt de klok terug (klok_na_muziek in ha-bediening.yaml).
+#
+#  Dat gebeurt alleen vanaf het klokscherm: ben je iets aan het bedienen, dan
+#  wacht hij tot je klaar bent. Niet als het scherm al donker is voor de nacht,
+#  tijdens de slaaptimer of als de wekker gaat. Veeg je tijdens de muziek terug
+#  naar de klok, dan blijft die staan, ook bij het volgende nummer.
+# =============================================================================
+
+globals:
+  # Tijdens muziek blijft de muziekpagina staan (ha-bediening.yaml, kern.yaml)
+  - id: !extend muziek_vasthouden
+    initial_value: "true"
+  # Wanneer de muziek voor het laatst stopte (muziek_speelde: sinds het opstarten)
+  - id: muziek_speelde_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: muziek_speelde
+    type: bool
+    initial_value: "false"
+  - id: muziek_speelt_nu
+    type: bool
+    initial_value: "false"
+
+switch:
+  - platform: template
+    id: muziek_vanzelf
+    name: Muziekpagina vanzelf openen
+    icon: mdi:music-box-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+text_sensor:
+  - id: !extend media_status
+    on_value:
+      - lambda: |-
+          const bool speelt = x == "playing";
+          if (speelt && !id(muziek_speelt_nu)) {
+            // Een korte onderbreking (pauze, volgend nummer) is geen nieuw begin
+            const bool nieuw = !id(muziek_speelde) || millis() - id(muziek_speelde_ms) >= 30000;
+            if (nieuw && id(muziek_vanzelf).state)
+              id(muziek_openen).execute();
+          }
+          if (speelt)
+            id(muziek_speelde) = true;
+          if (id(muziek_speelt_nu) && !speelt)
+            id(muziek_speelde_ms) = millis();
+          id(muziek_speelt_nu) = speelt;
+
+script:
+  - id: muziek_openen
+    mode: restart
+    then:
+      # Een korte melding op een speaker in huis telt niet als muziek
+      - delay: 3s
+      - wait_until:
+          condition:
+            lambda: |-
+              return !id(muziek_speelt_nu) || id(gaat_af) || id(slaap_loopt) ||
+                     alarmklok::op_pagina(id(pag_volgorde), id(pag_index), alarmklok::P_MUZIEK) ||
+                     (id(ui_klaar) && id(pag_index) == 0 && lv_screen_active() == id(pagina_hoofd)->obj);
+          timeout: 2min
+      - lambda: |-
+          if (!id(ui_klaar) || !id(muziek_speelt_nu) || id(gaat_af) || id(slaap_loopt) || id(overlay_zichtbaar) ||
+              id(pag_index) != 0 || lv_screen_active() != id(pagina_hoofd)->obj)
+            return;
+          const auto &v = id(pag_volgorde);
+          for (int i = 1; i < (int) v.size(); i++) {
+            if (v[i] == alarmklok::P_MUZIEK) {
+              id(pagina_naar).execute(i, false);
+              id(klok_na_muziek).execute();
+              return;
+            }
+          }
