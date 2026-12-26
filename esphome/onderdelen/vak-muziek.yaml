@@ -2,7 +2,7 @@
 #  Muziekpagina (tegel vak_muziek) van de vierkante schermen: cover links, titel
 #  rechts, tijdlijn, een okergele balk met knoppen, volume en drie zenders.
 #  De tijdlijn, shuffle en herhalen: muziek-extra.yaml. De cover: media-eigen.yaml
-#  (alleen 4B; anders staat er een muzieknoot).
+#  (4B) of hoes-ha.yaml (4"); zonder cover staat er een muzieknoot.
 # =============================================================================
 - obj:
     id: media_hoes_vak

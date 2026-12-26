@@ -1,0 +1,183 @@
+# =============================================================================
+#  Cover op de muziekpagina, uit Home Assistant (4")
+#
+#  De cover van de Mediaspeler (entity_picture): die van bijvoorbeeld een Sonos
+#  geeft HA zelf door, dus de klok haalt hem in huis op, bij ha_url. Ook vaag
+#  achter de hele pagina (hoes_waas.h; uit te zetten met "Cover als
+#  achtergrond"). Lukt het niet, dan blijft de muzieknoot staan.
+#
+#  De 4B heeft hiervoor media-eigen.yaml, dat ook covers bij de radio zoekt en
+#  bewaart. Dat past niet in het werkgeheugen van de 4".
+# =============================================================================
+
+globals:
+  - id: hoes_plaatje
+    type: std::string
+  - id: hoes_lokaal
+    type: std::string
+  # Het adres dat in beeld is, en dat wordt opgehaald
+  - id: hoes_geladen
+    type: std::string
+  - id: hoes_bezig
+    type: std::string
+  - id: hoes_fouten
+    type: int
+    initial_value: "0"
+  - id: waas_van
+    type: std::string
+  - id: waas_bezig
+    type: bool
+    initial_value: "false"
+  - id: hoes_img
+    type: lv_obj_t *
+    initial_value: "nullptr"
+
+# In het adres van de cover staat een toegangscode van HA (alleen voor dat
+# plaatje): niet bij elk nummer in het log
+logger:
+  logs:
+    online_image: INFO
+
+http_request:
+  id: http_verzoek
+  # Zolang staat het scherm hooguit stil als HA niet antwoordt
+  timeout: 5s
+  verify_ssl: false
+
+esphome:
+  includes:
+    - ../hoes_waas.h
+  on_boot:
+    # Het coverplaatje, over het muziekicoon heen
+    - priority: -105
+      then:
+        - lambda: |-
+            waas::maken(id(vak_muziek));
+            lv_obj_t *vak = id(media_hoes_vak);
+            lv_obj_set_style_clip_corner(vak, true, 0);
+            lv_obj_clear_flag(vak, LV_OBJ_FLAG_SCROLLABLE);
+            id(hoes_img) = lv_image_create(vak);
+            lv_obj_center(id(hoes_img));
+            lv_obj_add_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
+
+switch:
+  - platform: template
+    id: hoes_achtergrond
+    name: Cover als achtergrond
+    icon: mdi:image-filter-hdr
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - script.execute: hoes_tonen
+    on_turn_off:
+      - script.stop: waas_maken
+      - lambda: |-
+          id(waas_van).clear();
+          waas::tonen(false);
+
+image:
+  - platform: online_image
+    id: hoes_beeld
+    # Wordt gezet door hoes_tonen
+    url: http://homeassistant.local:8123/
+    format: AUTO
+    type: RGB565
+    resize: '${(200 * (k | float)) | int}x${(200 * (k | float)) | int}'
+    http_request_id: http_verzoek
+    on_download_finished:
+      - lambda: id(hoes_geladen) = id(hoes_bezig);
+      - script.execute: hoes_tonen
+    on_error:
+      - lambda: |-
+          ESP_LOGW("media", "Cover ophalen mislukt (klopt ha_url?)");
+          id(hoes_geladen).clear();
+          lv_obj_add_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
+          // Nog twee keer proberen
+          if (id(hoes_fouten)++ < 2)
+            id(hoes_opnieuw).execute();
+          else
+            waas::tonen(false);
+
+text_sensor:
+  - id: !extend media_status
+    on_value:
+      - script.execute: hoes_tonen
+
+script:
+  # Vóór de verbinding met HA (na het deel in ha-bediening.yaml)
+  - id: !extend bediening_volgen
+    then:
+      - lambda: |-
+          const std::string bron = id(cfg_mediaspeler).state;
+          if (bron.empty())
+            return;
+          auto volg = [&](const char *attr, std::string *doel) {
+            api::global_api_server->subscribe_home_assistant_state(
+                bron, optional<std::string>(attr), std::function<void(StringRef)>([doel](StringRef w) {
+                  *doel = w.str() == "None" ? "" : w.str();
+                  id(hoes_tonen).execute();
+                }));
+          };
+          volg("entity_picture", &id(hoes_plaatje));
+          volg("entity_picture_local", &id(hoes_lokaal));
+
+  - id: hoes_opnieuw
+    mode: restart
+    then:
+      - delay: 5s
+      - script.execute: hoes_tonen
+
+  # De vage achtergrond, in stukjes (hoes_waas.h)
+  - id: waas_maken
+    mode: restart
+    then:
+      - lambda: id(waas_bezig) = waas::beginnen((const lv_image_dsc_t *) lv_image_get_src(id(hoes_img)));
+      - while:
+          condition:
+            lambda: return id(waas_bezig);
+          then:
+            - delay: 10ms
+            - lambda: id(waas_bezig) = !waas::verder(20);
+
+  # Cover ophalen als het adres nieuw is, en tonen of verbergen
+  - id: hoes_tonen
+    mode: restart
+    then:
+      # Titel, adres en stand komen los van elkaar binnen
+      - delay: 500ms
+      - wait_until:
+          condition:
+            lambda: return !id(hoes_beeld)->is_decoding();
+          timeout: 40s
+      - lambda: |-
+          if (id(hoes_img) == nullptr)
+            return;
+          const std::string stand = id(media_status).state;
+          const bool aan = stand == "playing" || stand == "paused" || stand == "buffering";
+          const std::string adres = aan ? alarmklok::hoes_url("${ha_url}", id(hoes_plaatje), id(hoes_lokaal)) : "";
+          if (!adres.empty() && adres == id(hoes_geladen)) {
+            lv_image_set_src(id(hoes_img), id(hoes_beeld)->get_lv_image_dsc());
+            lv_obj_clear_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
+            if (id(hoes_achtergrond).state && adres != id(waas_van)) {
+              id(waas_van) = adres;
+              id(waas_maken).execute();
+            } else if (id(hoes_achtergrond).state && !id(waas_maken).is_running()) {
+              waas::tonen(true);
+            }
+            return;
+          }
+          lv_obj_add_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
+          // Geen cover: ook geen achtergrond. Anders blijft de vorige tot de nieuwe er is
+          if (adres.empty()) {
+            id(waas_maken).stop();
+            id(waas_van).clear();
+            waas::tonen(false);
+            return;
+          }
+          id(hoes_geladen).clear();
+          if (adres != id(hoes_bezig))
+            id(hoes_fouten) = 0;
+          id(hoes_bezig) = adres;
+          id(hoes_beeld)->set_url(adres);
+          id(hoes_beeld)->update();

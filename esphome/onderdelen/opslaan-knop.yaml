@@ -1,5 +1,5 @@
 # =============================================================================
-#  Knop "Instellingen opslaan" (4B)
+#  Knop "Instellingen opslaan" (4" en 4B)
 #
 #  Een andere entiteit (tegel, thermostaat, lamp, camera, ...) werkt pas na een
 #  herstart: Home Assistant vraagt de gevolgde entiteiten alleen op bij het

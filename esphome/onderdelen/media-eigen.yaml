@@ -36,9 +36,8 @@ packages:
   slaapgeluid: !include slaapgeluid.yaml
   # Muziekpagina vanzelf openen als er iets gaat spelen, en daar blijven
   openen: !include muziek-openen.yaml
-  radio_1: !include { file: radio-instelling.yaml, vars: { nr: 1, naam: "${radio_1_naam}", url: "${radio_1_url}" } }
-  radio_2: !include { file: radio-instelling.yaml, vars: { nr: 2, naam: "${radio_2_naam}", url: "${radio_2_url}" } }
-  radio_3: !include { file: radio-instelling.yaml, vars: { nr: 3, naam: "${radio_3_naam}", url: "${radio_3_url}" } }
+  # Naam en adres van de zenders, in te stellen in HA
+  radio: !include radio-namen.yaml
 
 globals:
   # Gekozen zender, 0-2
@@ -316,7 +315,6 @@ esphome:
             id(hoes_img) = lv_image_create(vak);
             lv_obj_center(id(hoes_img));
             lv_obj_add_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
-        - script.execute: radio_tonen
     # Na ui_klaar (kern.yaml)
     - priority: -200
       then:
@@ -500,25 +498,8 @@ script:
             - delay: 8s
             - script.execute: eigen_tonen
 
-  # Zenders uit HA overnemen en de namen op de knoppen zetten
-  - id: radio_tonen
+  - id: !extend radio_tonen
     then:
-      - lambda: |-
-          text::Text *naam[3] = {id(cfg_radio_1_naam), id(cfg_radio_2_naam), id(cfg_radio_3_naam)};
-          text::Text *adres[3] = {id(cfg_radio_1_adres), id(cfg_radio_2_adres), id(cfg_radio_3_adres)};
-          const char *const std_naam[3] = {"${radio_1_naam}", "${radio_2_naam}", "${radio_3_naam}"};
-          const char *const std_adres[3] = {"${radio_1_url}", "${radio_2_url}", "${radio_3_url}"};
-          lv_obj_t *label[3] = {id(lbl_radio_0), id(lbl_radio_1), id(lbl_radio_2)};
-          for (int i = 0; i < 3; i++) {
-            auto &r = alarmklok::radio[i];
-            r.naam = alarmklok::bijgeknipt(naam[i]->state);
-            r.adres = alarmklok::bijgeknipt(adres[i]->state);
-            if (r.naam.empty())
-              r.naam = std_naam[i];
-            if (r.adres.empty())
-              r.adres = std_adres[i];
-            lv_label_set_text(label[i], r.naam.c_str());
-          }
       - script.execute: eigen_tonen
 
   # Toestand van de speaker op de muziekpagina
