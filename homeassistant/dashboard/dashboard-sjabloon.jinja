@@ -22,6 +22,7 @@
 {%- set entiteiten = device_entities(ns.apparaat) if ns.apparaat else [] -%}
 {%- set heeft_camera = entiteiten | select('search', '^text[.](.*_)?camera$') | list | count > 0 -%}
 {%- set heeft_muziekinfo = entiteiten | select('search', '^text[.](.*_)?muziekinformatie$') | list | count > 0 -%}
+{%- set heeft_slaaptimer = entiteiten | select('search', '^switch[.](.*_)?slaaptimer$') | list | count > 0 -%}
 {%- set heeft_opslaan = entiteiten | select('search', '^button[.](.*_)?instellingen_opslaan$') | list | count > 0 -%}
 {%- macro z(domein, naam) -%}
   {{- entiteiten | select('search', '^' ~ domein ~ '[.](.*_)?' ~ naam ~ '$') | first
@@ -641,6 +642,22 @@ views:
               action: more-info
             hold_action:
               action: more-info
+{%- if heeft_slaaptimer %}
+          - type: heading
+            heading: Slaaptimer
+          - type: entities
+            entities:
+              - entity: {{ z('switch', 'slaaptimer') }}
+              - entity: {{ z('select', 'slaapgeluid') }}
+              - entity: {{ z('number', 'slaaptimer_duur') }}
+          - type: heading
+            heading: Ochtendscherm
+          - type: entities
+            entities:
+              - entity: {{ z('text', 'agenda') }}
+              - entity: {{ z('number', 'ochtendscherm') }}
+              - entity: {{ z('button', 'ochtendscherm_tonen') }}
+{%- endif %}
 {%- if heeft_camera %}
           - type: heading
             heading: Camera

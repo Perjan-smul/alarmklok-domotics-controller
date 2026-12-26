@@ -87,7 +87,8 @@ script:
             lambda: |-
               // Zonder Home Assistant valt er niets te laten zien
               return id(ochtend_seconden).state > 0 && !id(gaat_af) &&
-                     (!std::isnan(id(buitentemperatuur).state) || alarmklok::ochtend.agenda_bekend);
+                     (!std::isnan(id(buitentemperatuur).state) || !std::isnan(alarmklok::ochtend.max) ||
+                      alarmklok::ochtend.uren_bekend || alarmklok::ochtend.agenda_bekend);
           then:
             - lambda: |-
                 id(ochtend_open) = true;
@@ -193,7 +194,8 @@ script:
 
           // ---- Weer ----
           const std::string toestand = id(weer_toestand).state;
-          const float temp = id(buitentemperatuur).state;
+          // Meldt de buitensensor niets, dan het maximum van vandaag
+          const float temp = std::isnan(id(buitentemperatuur).state) ? o.max : id(buitentemperatuur).state;
           lv_image_dsc_t *beelden[] = {id(weer_zon)->get_lv_image_dsc(), id(weer_zon_wolk)->get_lv_image_dsc(),
                                        id(weer_wolk)->get_lv_image_dsc(), id(weer_regen)->get_lv_image_dsc(),
                                        id(weer_sneeuw)->get_lv_image_dsc(), id(weer_onweer)->get_lv_image_dsc(),

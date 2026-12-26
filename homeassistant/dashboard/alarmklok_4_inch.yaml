@@ -579,6 +579,20 @@ views:
               action: more-info
             hold_action:
               action: more-info
+          - type: heading
+            heading: Slaaptimer
+          - type: entities
+            entities:
+              - entity: switch.alarmklok_4_inch_slaaptimer
+              - entity: select.alarmklok_4_inch_slaapgeluid
+              - entity: number.alarmklok_4_inch_slaaptimer_duur
+          - type: heading
+            heading: Ochtendscherm
+          - type: entities
+            entities:
+              - entity: text.alarmklok_4_inch_agenda
+              - entity: number.alarmklok_4_inch_ochtendscherm
+              - entity: button.alarmklok_4_inch_ochtendscherm_tonen
   - title: Klok
     path: klok
     icon: mdi:alarm

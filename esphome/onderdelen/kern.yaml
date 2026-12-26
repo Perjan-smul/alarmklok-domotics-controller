@@ -1765,9 +1765,12 @@ script:
           id(licht_donker) = alarmklok::donker(id(licht_lux), id(nacht_lux).state, id(licht_donker));
           if (id(nacht_op_licht).state && id(licht_donker))
             nacht = true;
-          // Slaaptimer: ook buiten het venster donker, tot de nacht het overneemt
-          if (nacht && !id(slaap_loopt))
+          // Slaaptimer: ook buiten het venster donker, en na afloop donker blijven tot
+          // een aanraking of het eind van de nacht
+          static bool venster = false;
+          if (venster && !nacht && !id(slaap_loopt))
             id(slaap_nacht) = false;
+          venster = nacht;
           if (id(slaap_nacht))
             nacht = true;
           id(nachtstand) = nacht;
