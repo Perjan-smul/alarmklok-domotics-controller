@@ -173,14 +173,20 @@ def maak(friendly, camera, bestaand=None, sjabloon=False, opslaan=False):
     klimaat = [kop("Klimaat"), kaart(None, [(e("text", "Thermostaat"), None), (e("text", "Rolluik"), None),
                                             (e("text", "Rolluik batterij"), None)]),
                knop("Entiteit kiezen…", "alarmklok_entiteit_kiezen", "mdi:form-select")]
-    info = kaart(None, [(e("text", "Muziekinformatie"), None), (e("switch", "Muziekpagina vanzelf openen"), None)] +
+    info = kaart(None, [(e("text", "Muziekinformatie"), None)] +
                  [(e("text", f"Radio {n} {wat}"), f"Radio {n} {wat}") for n in range(1, 4) for wat in ("naam", "adres")])
     # Alleen de 4B
     if sjabloon:
         info = ["{%- if heeft_muziekinfo %}", info, "{%- endif %}"]
     else:
         info = [info] if opslaan else []
-    muziek = [kop("Muziek"), kaart(None, [(e("text", "Mediaspeler"), None)])] + info + [
+    # Alleen de vierkante klokken (4" en 4B)
+    openen = [kaart(None, [(e("switch", "Muziekpagina vanzelf openen"), None)])]
+    if sjabloon:
+        openen = ["{%- if heeft_slaaptimer %}"] + openen + ["{%- endif %}"]
+    elif camera and not opslaan:
+        openen = []
+    muziek = [kop("Muziek"), kaart(None, [(e("text", "Mediaspeler"), None)])] + openen + info + [
               knop("Entiteit kiezen…", "alarmklok_entiteit_kiezen", "mdi:form-select")]
     # Alleen de vierkante klokken (4" en 4B); de 7" heeft ze niet
     slaap = [kop("Slaaptimer"), kaart(None, [(e("switch", "Slaaptimer"), None), (e("select", "Slaapgeluid"), None),

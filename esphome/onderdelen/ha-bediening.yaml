@@ -269,7 +269,7 @@ globals:
   - id: media_eigen
     type: bool
     initial_value: "false"
-  # Op de muziekpagina blijven zolang er muziek speelt (4B: media-eigen.yaml)
+  # Op de muziekpagina blijven zolang er muziek speelt (4" en 4B: muziek-openen.yaml)
   - id: muziek_vasthouden
     type: bool
     initial_value: "false"

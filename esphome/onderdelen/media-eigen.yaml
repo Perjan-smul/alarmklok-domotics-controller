@@ -34,7 +34,7 @@ substitutions:
 packages:
   # Regen, golven, bos en ruis voor de slaaptimer
   slaapgeluid: !include slaapgeluid.yaml
-  # Muziekpagina vanzelf openen als er iets gaat spelen
+  # Muziekpagina vanzelf openen als er iets gaat spelen, en daar blijven
   openen: !include muziek-openen.yaml
   radio_1: !include { file: radio-instelling.yaml, vars: { nr: 1, naam: "${radio_1_naam}", url: "${radio_1_url}" } }
   radio_2: !include { file: radio-instelling.yaml, vars: { nr: 2, naam: "${radio_2_naam}", url: "${radio_2_url}" } }
@@ -146,9 +146,6 @@ globals:
   - id: hoes_img
     type: lv_obj_t *
     initial_value: "nullptr"
-  # De klok mag tijdens muziek op de muziekpagina blijven (ha-bediening.yaml)
-  - id: !extend muziek_vasthouden
-    initial_value: "true"
 
 # In het adres van de cover staat een toegangscode van HA (alleen voor dat
 # plaatje): niet bij elk nummer in het log

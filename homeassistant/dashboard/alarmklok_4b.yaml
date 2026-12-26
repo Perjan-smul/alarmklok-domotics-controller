@@ -581,8 +581,10 @@ views:
               - entity: text.alarmklok_4b_mediaspeler
           - type: entities
             entities:
-              - entity: text.alarmklok_4b_muziekinformatie
               - entity: switch.alarmklok_4b_muziekpagina_vanzelf_openen
+          - type: entities
+            entities:
+              - entity: text.alarmklok_4b_muziekinformatie
               - entity: text.alarmklok_4b_radio_1_naam
                 name: Radio 1 naam
               - entity: text.alarmklok_4b_radio_1_adres

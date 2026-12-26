@@ -1,5 +1,5 @@
 # =============================================================================
-#  Muziekpagina vanzelf openen (4B)
+#  Muziekpagina vanzelf openen, en daar blijven zolang het speelt (4" en 4B)
 #
 #  Begint de Mediaspeler (de klok zelf, of bijvoorbeeld een Sonos) te spelen,
 #  waar je hem ook aanzet, dan gaat het scherm naar de muziekpagina. Is het 30
@@ -12,6 +12,9 @@
 # =============================================================================
 
 globals:
+  # Tijdens muziek blijft de muziekpagina staan (ha-bediening.yaml, kern.yaml)
+  - id: !extend muziek_vasthouden
+    initial_value: "true"
   # Wanneer de muziek voor het laatst stopte (muziek_speelde: sinds het opstarten)
   - id: muziek_speelde_ms
     type: uint32_t

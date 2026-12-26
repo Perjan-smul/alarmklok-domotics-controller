@@ -32,3 +32,5 @@ packages:
   hardware: !include onderdelen/waveshare-s3-4.yaml
   scherm: !include onderdelen/scherm-vierkant.yaml
   detail: !include onderdelen/detail-vierkant.yaml
+  # Muziekpagina vanzelf openen als de Mediaspeler gaat spelen
+  muziek_openen: !include onderdelen/muziek-openen.yaml

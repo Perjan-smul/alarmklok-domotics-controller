@@ -615,11 +615,15 @@ views:
           - type: entities
             entities:
               - entity: {{ z('text', 'mediaspeler') }}
+{%- if heeft_slaaptimer %}
+          - type: entities
+            entities:
+              - entity: {{ z('switch', 'muziekpagina_vanzelf_openen') }}
+{%- endif %}
 {%- if heeft_muziekinfo %}
           - type: entities
             entities:
               - entity: {{ z('text', 'muziekinformatie') }}
-              - entity: {{ z('switch', 'muziekpagina_vanzelf_openen') }}
               - entity: {{ z('text', 'radio_1_naam') }}
                 name: Radio 1 naam
               - entity: {{ z('text', 'radio_1_adres') }}
