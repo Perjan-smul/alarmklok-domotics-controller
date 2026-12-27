@@ -8,7 +8,7 @@
 // Alles met netwerk draait in een eigen taak, zodat het scherm niet hapert:
 //   vraag(...)   vanuit de hoofdlus: haal op voor deze zender
 //   antwoord(..) vanuit de hoofdlus: is er iets binnen?
-// Gebruikt vanuit onderdelen/media-eigen.yaml.
+// Gebruikt vanuit onderdelen/media-eigen.yaml (4B) en radio-ha.yaml (4").
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
@@ -26,6 +26,7 @@
 #include <esp_http_client.h>
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
+#include <freertos/idf_additions.h>
 #include <freertos/task.h>
 #else
 #include <thread>
@@ -896,15 +897,21 @@ inline bool starten(const Opdracht &o) {
 #ifdef USE_ESP32
   // Blijvende taak met lage prioriteit: de muziek gaat voor
   static TaskHandle_t taak = nullptr;
+#if CONFIG_IDF_TARGET_ESP32S3
+  // 4": weinig intern geheugen, dus de stapel van de taak in PSRAM
+  const uint32_t soort = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
+#else
+  const uint32_t soort = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+#endif
   if (taak == nullptr &&
-      xTaskCreate(
+      xTaskCreateWithCaps(
           [](void *) {
             while (true) {
               ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
               uitvoeren();
             }
           },
-          "radioinfo", 10240, nullptr, 1, &taak) != pdPASS) {
+          "radioinfo", 10240, nullptr, 1, &taak, soort) != pdPASS) {
     taak = nullptr;
     std::lock_guard<std::mutex> l(slot);
     bezig = false;

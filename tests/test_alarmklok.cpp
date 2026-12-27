@@ -273,6 +273,14 @@ int main() {
   CONTROLEER(radio_adres(1, "s") == "s" && radio_adres(7, "s") == "s");
   radio[1].adres = "http://x";
   CONTROLEER(radio_adres(1, "s") == "http://x" && radio_adres(0, "s") == "s");
+  {
+    const auto bewaard = radio[2];
+    radio[2].adres = "https://ice.nl/radio2";
+    CONTROLEER(radio_van("https://ice.nl/radio2") == 2 && radio_van("x-rincon-mp3radio://ice.nl/radio2") == 2);
+    CONTROLEER(radio_van("aac://https://ice.nl/radio2?a=1") == 2);
+    CONTROLEER(radio_van("https://ice.nl/radio2-extra") == -1 && radio_van("") == -1 && radio_van("x-sonos-spotify:abc") == -1);
+    radio[2] = bewaard;
+  }
   CONTROLEER(op_pagina({0, 3}, 1, P_MUZIEK) && !op_pagina({0, 3}, 0, P_MUZIEK) && !op_pagina({}, 0, P_MUZIEK));
   CONTROLEER(camera_url("http://ha:8123", "", 800).empty() && camera_url("http://ha", "None", 8).empty());
 

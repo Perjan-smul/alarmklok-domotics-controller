@@ -963,6 +963,21 @@ inline std::string radio_adres(int nr, const std::string &standaard) {
   return nr < 0 || nr > 2 || radio[nr].adres.empty() ? standaard : radio[nr].adres;
 }
 
+// Welke van de drie zenders speelt een speaker in huis af? Te zien aan het
+// adres dat HA meldt (media_content_id). Sonos zet er soms iets anders voor dan
+// "https://", dus dat telt niet mee. -1 = iets anders.
+inline int radio_van(const std::string &inhoud) {
+  for (int i = 0; i < 3; i++) {
+    const auto p = radio[i].adres.find("://");
+    const std::string kaal = p == std::string::npos ? "" : radio[i].adres.substr(p + 3);
+    const auto q = kaal.empty() ? std::string::npos : inhoud.find(kaal);
+    // Niet ".../radio2" herkennen in ".../radio2-extra"
+    if (q != std::string::npos && (q + kaal.size() == inhoud.size() || inhoud[q + kaal.size()] == '?'))
+      return i;
+  }
+  return -1;
+}
+
 // Zonder spaties en regeleinden eromheen (geplakte tekst)
 inline std::string bijgeknipt(const std::string &t) {
   const char *const wit = " \t\r\n";

@@ -6,8 +6,9 @@
 #  achter de hele pagina (hoes_waas.h; uit te zetten met "Cover als
 #  achtergrond"). Lukt het niet, dan blijft de muzieknoot staan.
 #
-#  De 4B heeft hiervoor media-eigen.yaml, dat ook covers bij de radio zoekt en
-#  bewaart. Dat past niet in het werkgeheugen van de 4".
+#  Speelt één van de drie radiozenders, dan zoekt radio-ha.yaml titel en cover.
+#
+#  De 4B heeft hiervoor media-eigen.yaml, dat covers ook bewaart.
 # =============================================================================
 
 globals:
@@ -42,7 +43,9 @@ http_request:
   id: http_verzoek
   # Zolang staat het scherm hooguit stil als HA niet antwoordt
   timeout: 5s
-  verify_ssl: false
+
+packages:
+  radio_info: !include radio-ha.yaml
 
 esphome:
   includes:
@@ -90,7 +93,7 @@ image:
       - script.execute: hoes_tonen
     on_error:
       - lambda: |-
-          ESP_LOGW("media", "Cover ophalen mislukt (klopt ha_url?)");
+          ESP_LOGW("media", "Cover ophalen mislukt (bij muziek uit HA: klopt ha_url?)");
           id(hoes_geladen).clear();
           lv_obj_add_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
           // Nog twee keer proberen
@@ -155,7 +158,10 @@ script:
             return;
           const std::string stand = id(media_status).state;
           const bool aan = stand == "playing" || stand == "paused" || stand == "buffering";
-          const std::string adres = aan ? alarmklok::hoes_url("${ha_url}", id(hoes_plaatje), id(hoes_lokaal)) : "";
+          std::string adres = aan ? alarmklok::hoes_url("${ha_url}", id(hoes_plaatje), id(hoes_lokaal)) : "";
+          // Eén van de drie radiozenders: de cover die de klok zelf vond
+          if (aan && !id(radio_cover).empty())
+            adres = id(radio_cover);
           if (!adres.empty() && adres == id(hoes_geladen)) {
             lv_image_set_src(id(hoes_img), id(hoes_beeld)->get_lv_image_dsc());
             lv_obj_clear_flag(id(hoes_img), LV_OBJ_FLAG_HIDDEN);
