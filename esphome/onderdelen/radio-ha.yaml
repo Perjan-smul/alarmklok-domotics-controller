@@ -1,0 +1,213 @@
+# =============================================================================
+#  Wat speelt er op de radio? (4", hoort bij hoes-ha.yaml)
+#
+#  Speelt een speaker in huis (bijvoorbeeld een Sonos) één van de drie zenders,
+#  dan meldt Home Assistant geen titel en geen cover. De klok kijkt daarom zelf
+#  bij de zender, net als de 4B (radio_info.h). De zender herkent hij aan het
+#  adres dat de speaker afspeelt, dus ook als je hem niet op de klok startte.
+#  Speelt er iets anders, dan blijft staan wat Home Assistant meldt.
+# =============================================================================
+
+globals:
+  # Wat de Mediaspeler afspeelt volgens HA (media_content_id)
+  - id: radio_inhoud
+    type: std::string
+  # De zender die nu speelt (0-2), of -1
+  - id: radio_nu
+    type: int
+    initial_value: "-1"
+  # De zender die op de klok is gekozen, en wanneer
+  - id: radio_gekozen
+    type: int
+    initial_value: "-1"
+  - id: radio_gekozen_ms
+    type: uint32_t
+    initial_value: "0"
+  # Sinds wanneer deze zender in beeld is
+  - id: radio_sinds_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: radio_ruw
+    type: std::string
+  - id: radio_titel
+    type: std::string
+  - id: radio_artiest
+    type: std::string
+  - id: radio_cover
+    type: std::string
+  # Zo vaak is de cover van dit nummer opnieuw gezocht (catalogus te druk)
+  - id: radio_opnieuw
+    type: int
+    initial_value: "0"
+  - id: radio_zoek_opnieuw
+    type: bool
+    initial_value: "false"
+  # Volgende keer kijken (millis), en of de zender titels meestuurt
+  - id: radio_kijk_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: radio_heeft_titels
+    type: bool
+    initial_value: "true"
+
+esphome:
+  includes:
+    - ../radio_info.h
+
+switch:
+  # Uit: alleen titel en artiest, en er gaat niets naar iTunes en MusicBrainz
+  - platform: template
+    id: radio_cover_zoeken
+    name: Cover bij radio
+    icon: mdi:album
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - lambda: |-
+          id(radio_ruw).clear();
+          id(radio_kijk_ms) = millis();
+    on_turn_off:
+      - lambda: id(radio_cover).clear();
+      - script.execute: hoes_tonen
+
+text_sensor:
+  # Na de tekst uit HA zelf (ha-bediening.yaml)
+  - id: !extend media_status
+    on_value:
+      - script.execute: radio_bepalen
+  - id: !extend media_titel
+    on_value:
+      - script.execute: radio_bepalen
+  - id: !extend media_artiest
+    on_value:
+      - script.execute: radio_bepalen
+
+# Elke 20 s kijken wat er op de zender speelt; de eerste minuut na het starten
+# elke 5 s tot er een titel is
+interval:
+  - interval: 1s
+    then:
+      - script.execute: radio_bepalen
+      - lambda: |-
+          auto straks = [](bool titel) {
+            return millis() + (!titel && millis() - id(radio_sinds_ms) < 60000 ? 5000 : 20000);
+          };
+          radioinfo::Info i;
+          const int nr = id(radio_nu);
+          if (radioinfo::antwoord(i) && nr >= 0 && i.adres == alarmklok::radio[nr].adres) {
+            id(radio_kijk_ms) = straks(!i.ruw.empty());
+            if (!i.gelukt) {
+              ESP_LOGW("media", "Titel ophalen mislukt: geen contact met de zender");
+            } else if (!i.heeft) {
+              ESP_LOGI("media", "Deze zender stuurt geen titels mee");
+              id(radio_heeft_titels) = false;
+            } else if (i.nieuw) {
+              if (i.ruw != id(radio_ruw))
+                id(radio_opnieuw) = 0;
+              // Catalogus te druk of geen contact: nog twee keer, na 20 en 60 s
+              id(radio_zoek_opnieuw) = i.druk && id(radio_opnieuw) < 2;
+              if (id(radio_zoek_opnieuw) && id(radio_opnieuw)++ > 0)
+                id(radio_kijk_ms) = millis() + 60000;
+              ESP_LOGI("media", "Op de radio: %s%s", i.ruw.c_str(), i.cover.empty() ? "" : " (met cover)");
+              id(radio_ruw) = i.ruw;
+              id(radio_titel) = i.titel;
+              id(radio_artiest) = i.artiest;
+              id(radio_cover) = id(radio_cover_zoeken).state ? i.cover : "";
+              id(radio_tekst).execute();
+              id(hoes_tonen).execute();
+            }
+          }
+          if (id(ui_klaar) && nr >= 0 && id(radio_heeft_titels) && id(media_status).state == "playing" &&
+              (int32_t) (millis() - id(radio_kijk_ms)) >= 0) {
+            id(radio_kijk_ms) = straks(!id(radio_ruw).empty());
+            const auto &zender = alarmklok::radio[nr];
+            if (radioinfo::vraag(zender.adres, zender.naam, id(radio_zoek_opnieuw) ? "" : id(radio_ruw),
+                                 id(radio_cover_zoeken).state, (int) (200 * ${k})))
+              id(radio_zoek_opnieuw) = false;
+          }
+
+script:
+  # Zender gekozen op de klok: meteen laten zien
+  - id: !extend media_radio
+    then:
+      - lambda: |-
+          id(radio_gekozen) = nr;
+          id(radio_gekozen_ms) = millis();
+      - script.execute: radio_bepalen
+
+  # Vóór de verbinding met HA (na het deel in ha-bediening.yaml)
+  - id: !extend bediening_volgen
+    then:
+      - lambda: |-
+          const std::string bron = id(cfg_mediaspeler).state;
+          if (!bron.empty())
+            api::global_api_server->subscribe_home_assistant_state(
+                bron, optional<std::string>("media_content_id"), std::function<void(StringRef)>([](StringRef w) {
+                  id(radio_inhoud) = w.str() == "None" ? "" : w.str();
+                  id(radio_bepalen).execute();
+                }));
+
+  # Speelt één van de drie zenders?
+  - id: radio_bepalen
+    then:
+      - lambda: |-
+          const std::string &stand = id(media_status).state;
+          const bool aan = stand == "playing" || stand == "paused" || stand == "buffering";
+          // Net gekozen: de speaker heeft even nodig
+          const bool net = id(radio_gekozen) >= 0 && millis() - id(radio_gekozen_ms) < 10000;
+          int nr = aan ? alarmklok::radio_van(id(radio_inhoud)) : -1;
+          if (net) {
+            nr = id(radio_gekozen);
+          } else if (nr < 0 && id(radio_gekozen) >= 0) {
+            // Meldt de speaker niet wat hij speelt, dan is het nog die zender
+            if (aan && id(radio_inhoud).empty() && id(media_titel).state.empty())
+              nr = id(radio_gekozen);
+            else
+              id(radio_gekozen) = -1;
+          }
+          const bool anders = nr != id(radio_nu);
+          if (anders) {
+            id(radio_nu) = nr;
+            id(radio_ruw).clear();
+            id(radio_titel).clear();
+            id(radio_artiest).clear();
+            id(radio_cover).clear();
+            id(radio_zoek_opnieuw) = false;
+            id(radio_heeft_titels) = true;
+            id(radio_sinds_ms) = id(radio_kijk_ms) = millis();
+            id(hoes_tonen).execute();
+          }
+          if (anders || nr >= 0)
+            id(radio_tekst).execute();
+
+  # Titel en artiest op de muziekpagina
+  - id: radio_tekst
+    then:
+      - lambda: |-
+          if (!id(ui_klaar))
+            return;
+          const std::string &stand = id(media_status).state;
+          std::string titel = id(media_titel).state, artiest = id(media_artiest).state;
+          const int nr = id(radio_nu);
+          if (nr >= 0) {
+            const std::string &zender = alarmklok::radio[nr].naam;
+            if (stand == "playing" && !id(radio_titel).empty()) {
+              // Titel, en daaronder "Artiest · Zender"
+              titel = id(radio_titel);
+              const std::string &a = id(radio_artiest);
+              artiest = a.empty() || radioinfo::norm(a) == radioinfo::norm(zender) ? zender : a + " \u00B7 " + zender;
+            } else {
+              titel = zender;
+              artiest = stand == "paused" ? "Gepauzeerd" : stand == "playing" ? "" : "Even laden...";
+            }
+          }
+          if (titel.empty())
+            titel = "Niets aan het afspelen";
+          auto zet = [](lv_obj_t *l, const std::string &t) {
+            if (t != lv_label_get_text(l))
+              lv_label_set_text(l, t.c_str());
+          };
+          zet(id(lbl_media_bron), nr >= 0 ? "RADIO" : "MUZIEK");
+          zet(id(lbl_media_titel), titel);
+          zet(id(lbl_media_artiest), artiest);
